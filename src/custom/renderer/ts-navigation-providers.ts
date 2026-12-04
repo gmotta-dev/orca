@@ -1,6 +1,7 @@
 import type * as Monaco from 'monaco-editor'
 import { detectLanguage } from '../../shared/editor-language/editor-language-detect'
 import type { TsNavLocation } from '../shared/ts-navigation-types'
+import { registerEnhancedCSharpSyntax } from './csharp-monaco-syntax'
 import {
   getTsNavModelContext,
   openTsNavTargetInOrcaEditor,
@@ -116,6 +117,7 @@ async function ensurePreviewModelsForReferences(
 }
 
 export function installMonacoTsNavigationProviders(monaco: typeof Monaco): void {
+  registerEnhancedCSharpSyntax(monaco)
   if (providersInstalled || !window.api?.tsNav) {
     return
   }

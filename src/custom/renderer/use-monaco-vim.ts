@@ -7,6 +7,7 @@ import {
   triggerTsGoToDefinition,
   useTsReferencesStore
 } from './ts-references-store'
+import { closeWorkspaceEditorTabs } from './vim-tab-close-commands'
 
 type VimCodeMirrorAdapter = {
   editor?: editor.IStandaloneCodeEditor
@@ -21,6 +22,7 @@ type VimGlobalApi = {
     args?: Record<string, unknown>,
     extra?: Record<string, unknown>
   ) => void
+  unmap: (lhs: string, ctx?: string) => boolean
   defineEx: (name: string, prefix: string, fn: (cm: VimCodeMirrorAdapter) => void) => void
 }
 
@@ -84,6 +86,30 @@ function ensureCustomVimBindings(): void {
     })
   })
   vim.mapCommand('L', 'action', 'orcaNextTab', {}, { context: 'normal' })
+
+  // LazyVim-style leader (<Space>) buffer/tab closing in Normal mode:
+  // <Space>bo (close other tabs), <Space>br (close right), <Space>bl (close left), <Space>bd (close current).
+  vim.unmap('<Space>')
+
+  vim.defineAction('orcaCloseOtherTabs', () => {
+    closeWorkspaceEditorTabs('others')
+  })
+  vim.mapCommand('<Space>bo', 'action', 'orcaCloseOtherTabs', {}, { context: 'normal' })
+
+  vim.defineAction('orcaCloseTabsRight', () => {
+    closeWorkspaceEditorTabs('right')
+  })
+  vim.mapCommand('<Space>br', 'action', 'orcaCloseTabsRight', {}, { context: 'normal' })
+
+  vim.defineAction('orcaCloseTabsLeft', () => {
+    closeWorkspaceEditorTabs('left')
+  })
+  vim.mapCommand('<Space>bl', 'action', 'orcaCloseTabsLeft', {}, { context: 'normal' })
+
+  vim.defineAction('orcaCloseCurrentTab', () => {
+    closeWorkspaceEditorTabs('current')
+  })
+  vim.mapCommand('<Space>bd', 'action', 'orcaCloseCurrentTab', {}, { context: 'normal' })
 
   vim.defineEx('write', 'w', (cm) => {
     if (cm.editor) {

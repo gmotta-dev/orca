@@ -25,9 +25,10 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
 ### 3. Vim Motions (`monaco-vim`) + Hybrid Relative Line Numbers
 
 - **How it works:** Enables Vim keybindings in file editors with a compact bottom status bar, hybrid relative line numbers (`lineNumbers: 'relative'`, LazyVim-style), and toggles under **Settings -> Editor** (both enabled by default).
-- **Integrated Normal-mode mappings:** `gd` (Go to Definition), `gr` (Find All References in sidebar), `K` (Hover), `H` / `L` (`Shift+H` / `Shift+L`, previous/next open editor tab—LazyVim style), `:w` (Save). _(Orca also supports `Ctrl+Shift+[` / `Ctrl+Shift+]` globally for tab switching.)_
+- **Integrated Normal-mode mappings:** `gd` (Go to Definition), `gr` (Find All References in sidebar), `gR` (Close References sidebar), `K` (Hover), `H` / `L` (`Shift+H` / `Shift+L`, previous/next open editor tab—LazyVim style), `<Space>bo` (close other editor tabs), `<Space>br` (close editor tabs to the right), `<Space>bl` (close editor tabs to the left), `<Space>bd` (close current editor tab), `:w` (Save). _(Orca also supports `Ctrl+Shift+[` / `Ctrl+Shift+]` globally for tab switching.)_
 - **Files in `src/custom/`:**
   - `renderer/use-monaco-vim.ts` — `monaco-vim` initialization and custom key mappings.
+  - `renderer/vim-tab-close-commands.ts` — LazyVim-style editor tab closing (`others`, `right`, `left`, `current`).
   - `renderer/EditorVimModeSetting.tsx` — Settings toggles for Vim motions and Line numbers (`Absolute` / `Relative`).
   - `shared/custom-editor-settings.ts` — custom settings type extension.
 
@@ -53,6 +54,12 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
   - `renderer/ts-problems-store.ts` — Zustand store for Problems panel state and syncing project-wide error counts into `ts-diagnostics-store`.
   - `renderer/TsProblemsPanel.tsx` — toolbar button and Problems panel UI.
 
+### 7. Enhanced C# / .NET Syntax Highlighting
+
+- **How it works:** Replaces Monaco's minimal built-in C# Monarch grammar with a richer tokenizer that highlights modern C# 10–13 constructs—attributes (`[ApiController]`, `[HttpGet]`, `[ProducesResponseType<T>]`), PascalCase types/classes/interfaces, method declarations and calls, member properties, control-flow keywords, operators, raw string literals, and XML doc comments.
+- **Files in `src/custom/`:**
+  - `renderer/csharp-monaco-syntax.ts` — enhanced C# Monarch tokenizer registered via `registerTokensProviderFactory('csharp', ...)`.
+
 ---
 
 ## Plug-in Points in Upstream Orca Files
@@ -77,7 +84,7 @@ When syncing with upstream Orca, these are the only upstream files touched:
 
 ---
 
-## Building & Running After Making Changes
+## Building, Committing & Running After Making Changes
 
 ### 1. Test changes in Dev mode (isolated profile)
 
@@ -87,67 +94,94 @@ pnpm dev -- --seed-profile
 
 _(Copies projects/settings from official Orca into an isolated dev profile without bots/automations so you can test safely alongside official Orca.)_
 
-### 2. Verify types & lint
+### 2. Format, lint & typecheck
 
 ```powershell
+pnpm exec oxfmt --write src/custom
+pnpm exec oxlint src/custom
 pnpm tc:node
 pnpm tc:web
-pnpm exec oxlint src/custom
 ```
 
-### 3. Rebuild your packaged desktop `Orca.exe`
-
-> **Building from outside the custom app:** Close any running `pnpm dev` or custom `Orca.exe`, then run the commands below to overwrite `dist\win-unpacked\Orca.exe`.
->
-> **Building from inside the running custom `Orca.exe`:** Windows locks the currently running `Orca.exe` folder, so pass `-c.directories.output=dist-next` (or alternate between `dist` and `dist-next`) to `electron-builder`. After the build finishes, close the old window, launch the new one, and delete the old output folder.
+### 3. Commit & push to your fork (`origin custom`)
 
 ```powershell
-# 1. Build desktop assets (main, preload, renderer, CLI, WSL, mobile-web)
+git status -sb
+git add -A
+git commit -m "feat(custom): describe your change"
+git push
+```
+
+_(You work on the `custom` branch, which tracks `origin/custom` on `gmotta-dev/orca`. Husky runs format/lint checks automatically on commit.)_
+
+### 4. Rebuild your packaged desktop `Orca.exe`
+
+> **Which folder to build into?** Windows locks the folder of whichever `Orca.exe` is currently open:
+>
+> - If you are running from **`dist\win-unpacked\Orca.exe`** → build into **`dist-next`** (add `-c.directories.output=dist-next`).
+> - If you are running from **`dist-next\win-unpacked\Orca.exe`** (or closed Orca completely) → build into **`dist`** (default, no extra flag).
+> - Setting `$env:ORCA_REUSE_PREPARED_NATIVE_RUNTIME = "1"` reuses the native runtime built by `ensure:electron-runtime` so packaging is faster and avoids `EPERM` locks on `orca_windows_registry.node`.
+
+```powershell
+# 1. Build desktop assets & ensure Electron native runtime
 pnpm run build:desktop
 pnpm run ensure:electron-runtime
 
-# 2. Package dist\win-unpacked\Orca.exe (requires Visual Studio C++ + Rust on PATH)
-cmd /c "set PATH=%USERPROFILE%\.cargo\bin;%PATH% && `"C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat`" && pnpm exec electron-builder --config config/electron-builder.config.cjs --win --dir"
+# 2. Reuse prepared native runtime
+$env:ORCA_REUSE_PREPARED_NATIVE_RUNTIME = "1"
 
-# Or, if running this build from inside the currently open custom Orca.exe (alternate dist / dist-next):
-cmd /c "set PATH=%USERPROFILE%\.cargo\bin;%PATH% && `"C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat`" && pnpm exec electron-builder --config config/electron-builder.config.cjs --win --dir -c.directories.output=dist-next"
+# 3A. Package into dist\win-unpacked\Orca.exe (use when Orca is closed OR running from dist-next)
+cmd /c 'set PATH=%USERPROFILE%\.cargo\bin;%PATH% && "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat" && pnpm exec electron-builder --config config/electron-builder.config.cjs --win --dir'
+
+# 3B. OR package into dist-next\win-unpacked\Orca.exe (use when Orca is currently running from dist)
+cmd /c 'set PATH=%USERPROFILE%\.cargo\bin;%PATH% && "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat" && pnpm exec electron-builder --config config/electron-builder.config.cjs --win --dir -c.directories.output=dist-next'
 ```
 
-Your updated executable will be ready at `H:\dev\repos\orca\dist\win-unpacked\Orca.exe` (uses your real `%APPDATA%\orca` profile with all projects, bots, and settings).
+### 5. Switch to the new build
+
+1. Close the currently open `Orca.exe` (and any `pnpm dev` window).
+2. Launch the newly built `dist\win-unpacked\Orca.exe` (or `dist-next\win-unpacked\Orca.exe`).
+3. _(Optional)_ Delete the old output folder to free disk space.
+
+Your packaged app uses your real `%APPDATA%\orca` profile with all projects, bots, and settings.
 
 ---
 
 ## Syncing with Upstream Orca Updates
 
-### One-time remote setup (if you haven't added `upstream` yet)
+Your remotes are configured as:
 
-```powershell
-git remote add upstream https://github.com/stablyai/orca.git
-```
+- `origin` → `https://github.com/gmotta-dev/orca.git` (your fork, working branch: `custom`)
+- `upstream` → `https://github.com/stablyai/orca.git` (official Orca, push disabled)
 
 ### Pulling an official Orca update
 
 ```powershell
-# 1. Fetch latest upstream commits
+# 1. Make sure you are on your custom branch with a clean working tree
+git checkout custom
+
+# 2. Fetch latest official Orca commits
 git fetch upstream
 
-# 2. Rebase (or merge) your fork branch onto upstream/main
+# 3. Rebase (or merge) your custom branch onto upstream/main
 git rebase upstream/main
 # (If you prefer merge commits instead of rebase: git merge upstream/main)
 
-# 3. Install any updated dependencies / native rebuilds
+# 4. Install any updated dependencies
 pnpm install
 
-# 4. Verify types and lint
+# 5. Verify types and lint
 pnpm tc:node
 pnpm tc:web
 pnpm exec oxlint src/custom
 
-# 5. Test in dev (isolated profile seeded from your official Orca)
+# 6. Test in dev (isolated profile seeded from your official Orca)
 pnpm dev -- --seed-profile
 
-# 6. Build desktop package when ready
-pnpm build:win
+# 7. Push your updated custom branch to GitHub
+git push --force-with-lease origin custom   # (or plain `git push` if you used merge)
+
+# 8. Rebuild desktop Orca.exe using Step 4 above
 ```
 
 ---
