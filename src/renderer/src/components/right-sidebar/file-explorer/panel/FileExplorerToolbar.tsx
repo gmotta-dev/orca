@@ -15,6 +15,7 @@ import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { useOptionalShortcutLabel } from '@/lib/keyboard/useShortcutLabel'
 import { cn } from '@/lib/class-names'
+import { TsProjectCheckToolbarButton } from '../../../../../../custom/renderer/TsProblemsPanel'
 
 type FileExplorerToolbarProps = {
   repoName: string
@@ -141,6 +142,7 @@ export function FileExplorerToolbar({
           {t('auto.components.right.sidebar.FileExplorerToolbar.d95e30fe28', 'Refresh Explorer')}
         </TooltipContent>
       </Tooltip>
+      <TsProjectCheckToolbarButton workspaceId={workspaceId} worktreePath={worktreePath} />
       <DropdownMenu>
         <Tooltip>
           <TooltipTrigger asChild>

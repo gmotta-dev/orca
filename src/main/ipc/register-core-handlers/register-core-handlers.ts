@@ -47,6 +47,7 @@ import { registerAgentHookHandlers } from '../agent-hooks/agent-hooks'
 import { getPtyIdForPaneKey } from '../pty/pane/key-state'
 import { registerLazyClaudeAccountHandlers } from '../accounts/lazy-claude-accounts-handlers'
 import { registerUpdaterHandlers } from '../../updater/lifecycle/updater-ipc-handlers'
+import { registerEditorTsNavigationHandlers } from '../../../custom/main/editor-ts-navigation'
 import { registerLazyClipboardHandlers } from '../../window/clipboard/lazy-clipboard-ipc-handlers'
 import { setTrustedClipboardRendererWebContentsId } from '../../window/clipboard/clipboard-ipc-sender-trust'
 import { isDashboardPopoutRenderer } from '../../window/dashboard-popout-window'
@@ -205,6 +206,7 @@ export async function registerCoreHandlers(
       }
     })
     registerUpdaterHandlers()
+    registerEditorTsNavigationHandlers()
     registerLazySpeechHandlers(store, commitMessageAgentEnv)
     void hostsReady.catch((error: unknown) =>
       console.warn('[startup] Host initialization failed:', error)

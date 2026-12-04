@@ -24,6 +24,11 @@ import { FileExplorerFilesTreePane } from '../tree/FileExplorerFilesTreePane'
 import { FileExplorerNameFilter } from './FileExplorerNameFilter'
 import { FileExplorerQueryStrip } from './FileExplorerQueryStrip'
 import { FileExplorerToolbar } from './FileExplorerToolbar'
+import { TsReferencesPanel } from '../../../../../../custom/renderer/TsReferencesPanel'
+import { TsProblemsPanel } from '../../../../../../custom/renderer/TsProblemsPanel'
+import { UnsavedFilesSection } from '../../../../../../custom/renderer/UnsavedFilesSection'
+import { useTsReferencesStore } from '../../../../../../custom/renderer/ts-references-store'
+import { useTsProblemsStore } from '../../../../../../custom/renderer/ts-problems-store'
 import { SearchFilters } from '../content-search/SearchFilters'
 import { SearchQueryRow } from '../content-search/SearchQueryRow'
 import { SearchResultsPane } from '../content-search/SearchResultsPane'
@@ -292,7 +297,14 @@ function FileExplorerFiles(): React.JSX.Element {
             sparse={!!activeWorktree?.isSparse}
           />
         )}
-        <FileExplorerQueryStrip view={explorerView} onSelectView={setRightSidebarExplorerView}>
+        <FileExplorerQueryStrip
+          view={explorerView}
+          onSelectView={(nextView) => {
+            useTsReferencesStore.getState().close()
+            useTsProblemsStore.getState().close()
+            setRightSidebarExplorerView(nextView)
+          }}
+        >
           {/* Keep query rows mounted to preserve input selection when switching modes. */}
           <div className="relative min-h-8">
             <div hidden={explorerView !== 'files'}>
@@ -312,6 +324,7 @@ function FileExplorerFiles(): React.JSX.Element {
             </div>
           </div>
         </FileExplorerQueryStrip>
+        <UnsavedFilesSection activeWorktreeId={activeWorktreeId} />
         {/* Layer Files/Contents in one body slot to retain heavy virtualized panes at full height. */}
         <div className="relative min-h-0 flex-1 overflow-hidden">
           <FileExplorerFilesTreePane
@@ -353,6 +366,8 @@ function FileExplorerFiles(): React.JSX.Element {
               </div>
             )}
           </div>
+          <TsReferencesPanel />
+          <TsProblemsPanel />
         </div>
       </div>
 

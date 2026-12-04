@@ -19,6 +19,7 @@ import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-a
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import { createMultiSelectDragGhost } from '../mutations/file-explorer-multi-drag-image'
 import { FileExplorerRowContextMenu } from './file-explorer-row-context-menu'
+import { usePathDiagnosticCounts } from '../../../../../../custom/renderer/ts-diagnostics-store'
 
 export type FileExplorerRowProps = {
   node: TreeNode
@@ -113,6 +114,9 @@ export function FileExplorerRow({
   onNativeDragExpandDir
 }: FileExplorerRowProps): React.JSX.Element {
   const t = useTranslate()
+  const diagCounts = usePathDiagnosticCounts(node.path, node.isDirectory)
+  const hasDiagErrors = diagCounts.errors > 0
+  const hasDiagWarnings = !hasDiagErrors && diagCounts.warnings > 0
   const showLoadError = node.isDirectory && isExpanded && !isLoading && loadError !== null
   const rowDropDir = node.isDirectory ? node.path : targetDir
   const { setRowDragNode, handleDragOver, handleDragEnter, handleDragLeave, handleDrop } =
@@ -228,20 +232,44 @@ export function FileExplorerRow({
           <span
             className={cn(
               'truncate',
-              isSelected && !nodeStatus && !isIgnored && 'text-accent-foreground',
+              hasDiagErrors && 'text-destructive',
+              hasDiagWarnings && 'text-amber-500',
+              !hasDiagErrors &&
+                !hasDiagWarnings &&
+                isSelected &&
+                !nodeStatus &&
+                !isIgnored &&
+                'text-accent-foreground',
               // Reserve space for italic overhang so truncation does not clip the final letter.
               isIgnored && 'italic pr-0.5'
             )}
             style={
-              nodeStatus
-                ? { color: statusColor ?? undefined }
-                : isIgnored
-                  ? { color: 'var(--git-decoration-ignored)' }
-                  : undefined
+              hasDiagErrors || hasDiagWarnings
+                ? undefined
+                : nodeStatus
+                  ? { color: statusColor ?? undefined }
+                  : isIgnored
+                    ? { color: 'var(--git-decoration-ignored)' }
+                    : undefined
             }
           >
             {node.name}
           </span>
+          {hasDiagErrors ? (
+            <span
+              className="ml-auto shrink-0 rounded bg-destructive/15 px-1 text-[10px] font-medium text-destructive"
+              title={`${diagCounts.errors} error${diagCounts.errors === 1 ? '' : 's'}`}
+            >
+              {diagCounts.errors}
+            </span>
+          ) : hasDiagWarnings ? (
+            <span
+              className="ml-auto shrink-0 rounded bg-amber-500/15 px-1 text-[10px] font-medium text-amber-500"
+              title={`${diagCounts.warnings} warning${diagCounts.warnings === 1 ? '' : 's'}`}
+            >
+              {diagCounts.warnings}
+            </span>
+          ) : null}
           {showLoadError ? (
             <span className="w-0 flex-1 truncate text-destructive" title={loadError}>
               {loadError}

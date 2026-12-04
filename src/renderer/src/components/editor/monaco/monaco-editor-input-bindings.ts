@@ -1,5 +1,6 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
-import type { editor } from 'monaco-editor'
+import { KeyCode, KeyMod, type editor } from 'monaco-editor'
+import { triggerTsFindReferencesInSidebar } from '../../../../../custom/renderer/ts-references-store'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
@@ -79,6 +80,16 @@ export function installMonacoEditorInputBindings(params: MonacoEditorInputBindin
     setCommentPopover(target)
     setSelectionAnnotationTarget(null)
     return true
+  })
+  const findReferencesInSidebarAction = editorInstance.addAction({
+    id: 'orca.findReferencesInSidebar',
+    label: 'Find All References (Sidebar)',
+    keybindings: [KeyMod.Shift | KeyCode.F12],
+    contextMenuGroupId: 'navigation',
+    contextMenuOrder: 1.5,
+    run: () => {
+      void triggerTsFindReferencesInSidebar(editorInstance)
+    }
   })
   const searchInFilesAction = editorInstance.addAction({
     id: 'orca.searchInFiles',
@@ -167,6 +178,7 @@ export function installMonacoEditorInputBindings(params: MonacoEditorInputBindin
       cleanupFindShortcut()
       cleanupAddReviewNoteShortcut()
       pasteCaptureNode.removeEventListener('paste', onLargeTextPaste, { capture: true })
+      findReferencesInSidebarAction.dispose()
       searchInFilesAction.dispose()
       addToChatAction.dispose()
     }

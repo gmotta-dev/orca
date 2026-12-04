@@ -193,7 +193,8 @@ export class UpdaterSetup extends UpdaterDownloadInstall {
       })
     }
 
-    if (!app.isPackaged) {
+    // Custom fork: disable official auto-updater so upstream releases never overwrite this build.
+    if (!app.isPackaged || process.env.ORCA_ENABLE_UPSTREAM_AUTO_UPDATER !== '1') {
       return
     }
 
