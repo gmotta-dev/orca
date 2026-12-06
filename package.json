@@ -40,6 +40,7 @@
     "lint:rust": "node config/scripts/native-build/rust-clippy.mjs",
     "test:rust": "node config/scripts/native-build/rust-clippy.mjs --test",
     "prepare": "husky",
+    "custom:deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File src/custom/scripts/deploy.ps1",
     "test": "node config/scripts/workspace-package-build/build-workspace-packages.mjs && node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=node && node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts",
     "test:changed": "node config/scripts/workspace-package-build/build-workspace-packages.mjs && node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=node && node config/scripts/test-runtime/execution-policy/run-vitest.mjs run --config config/vitest.config.ts --changed=HEAD",
     "test:node": "pnpm run build:packages && node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=node && vitest run --config config/vitest.config.ts",

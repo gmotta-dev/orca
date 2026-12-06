@@ -149,6 +149,9 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
           /* Replace native Windows/Linux chrome with logo and application-menu access. */
           <>
             <img src={logo} alt="" aria-hidden className="titlebar-logo" />
+            <span className="select-none rounded bg-accent/80 px-1.5 py-0.5 text-[10px] font-medium leading-none text-muted-foreground">
+              Custom
+            </span>
             <Tooltip>
               <TooltipTrigger asChild>
                 <button

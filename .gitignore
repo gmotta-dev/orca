@@ -18,6 +18,7 @@ node_modules
 
 dist/
 dist-next/
+dist-staging/
 # The declarative sample ships its prebuilt bundle so it installs without a build step.
 !examples/plugins/hello-components/dist/
 dist-electron/

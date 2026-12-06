@@ -67,7 +67,8 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
 When syncing with upstream Orca, these are the only upstream files touched:
 
 - **Dependencies & TypeScript config:**
-  - `package.json` (`monaco-vim`)
+  - `package.json` (`monaco-vim`, `custom:deploy` script)
+  - `.gitignore` (`dist-next/`, `dist-staging/`)
   - `config/tsconfig.node.json`, `config/tsconfig.web.json`, `config/tsconfig.tc.web.json` (`src/custom/*` includes)
 - **Main / Preload:**
   - `src/main/ipc/register-core-handlers/register-core-handlers.ts` — calls `registerEditorTsNavigationHandlers()`.
@@ -80,6 +81,7 @@ When syncing with upstream Orca, these are the only upstream files touched:
   - `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx` — mounts `<TsReferencesPanel />`, `<TsProblemsPanel />`, and `<UnsavedFilesSection />`.
   - `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorerToolbar.tsx` — adds the **Run TypeScript check** button.
   - `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorerRow.tsx` — highlights files/folders with TS/ESLint errors and warnings.
+  - `src/renderer/index.html` and `src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx` — sets window title to **Orca Custom** and adds a subtle `Custom` badge in the titlebar.
   - `src/shared/settings/global-settings-types.ts`, `src/shared/settings/default-global-settings.ts`, `src/renderer/src/components/settings/editor/GeneralEditorSettingsSection.tsx` — `editorVimMode` and `editorLineNumbers` settings.
 
 ---
@@ -114,34 +116,30 @@ git push
 
 _(You work on the `custom` branch, which tracks `origin/custom` on `gmotta-dev/orca`. Husky runs format/lint checks automatically on commit.)_
 
-### 4. Rebuild your packaged desktop `Orca.exe`
-
-> **Which folder to build into?** Windows locks the folder of whichever `Orca.exe` is currently open:
->
-> - If you are running from **`dist\win-unpacked\Orca.exe`** → build into **`dist-next`** (add `-c.directories.output=dist-next`).
-> - If you are running from **`dist-next\win-unpacked\Orca.exe`** (or closed Orca completely) → build into **`dist`** (default, no extra flag).
-> - Setting `$env:ORCA_REUSE_PREPARED_NATIVE_RUNTIME = "1"` reuses the native runtime built by `ensure:electron-runtime` so packaging is faster and avoids `EPERM` locks on `orca_windows_registry.node`.
+### 4. One-command deploy (`Orca Custom`)
 
 ```powershell
-# 1. Build desktop assets & ensure Electron native runtime
-pnpm run build:desktop
-pnpm run ensure:electron-runtime
-
-# 2. Reuse prepared native runtime
-$env:ORCA_REUSE_PREPARED_NATIVE_RUNTIME = "1"
-
-# 3A. Package into dist\win-unpacked\Orca.exe (use when Orca is closed OR running from dist-next)
-cmd /c 'set PATH=%USERPROFILE%\.cargo\bin;%PATH% && "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat" && pnpm exec electron-builder --config config/electron-builder.config.cjs --win --dir'
-
-# 3B. OR package into dist-next\win-unpacked\Orca.exe (use when Orca is currently running from dist)
-cmd /c 'set PATH=%USERPROFILE%\.cargo\bin;%PATH% && "C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat" && pnpm exec electron-builder --config config/electron-builder.config.cjs --win --dir -c.directories.output=dist-next'
+pnpm custom:deploy
 ```
 
-### 5. Switch to the new build
+What `src/custom/scripts/deploy.ps1` does automatically:
 
-1. Close the currently open `Orca.exe` (and any `pnpm dev` window).
-2. Launch the newly built `dist\win-unpacked\Orca.exe` (or `dist-next\win-unpacked\Orca.exe`).
-3. _(Optional)_ Delete the old output folder to free disk space.
+1. Builds desktop assets (`pnpm run build:desktop`) and ensures the Electron native runtime (`pnpm run ensure:electron-runtime`).
+2. Packages `Orca.exe` (reusing the prepared native runtime via `ORCA_REUSE_PREPARED_NATIVE_RUNTIME=1` and loading Visual Studio C++ + Rust automatically).
+3. **Single `dist` folder, always:**
+   - If `dist\win-unpacked\Orca.exe` is closed → builds straight into `dist\` and launches it.
+   - If `dist\win-unpacked\Orca.exe` is currently running (e.g. you ran `pnpm custom:deploy` from inside Orca) → builds into a temporary `dist-staging\`, then automatically closes the old `dist` Orca, swaps `dist-staging` → `dist`, and relaunches `dist\win-unpacked\Orca.exe`!
+4. Creates/updates the Start Menu shortcut **`Orca Custom`** (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Orca Custom.lnk`) pointing to `H:\dev\repos\orca\dist\win-unpacked\Orca.exe` so **Raycast** always launches your latest custom build without confusion.
+
+Optional flags:
+
+```powershell
+# Skip asset rebuild if you already ran `pnpm run build:desktop`
+.\src\custom\scripts\deploy.ps1 -SkipAssets
+
+# Build/swap without auto-relaunching Orca
+.\src\custom\scripts\deploy.ps1 -NoRestart
+```
 
 Your packaged app uses your real `%APPDATA%\orca` profile with all projects, bots, and settings.
 
