@@ -141,7 +141,10 @@ export function setLeftPaneCollapsed(worktreeId: string, collapsed: boolean): bo
 
 export function toggleLeftPaneCollapse(worktreeId?: string | null): boolean {
   const appState = useAppStore.getState()
-  const resolvedWorktreeId = worktreeId ?? appState.activeWorkspaceKey ?? appState.activeWorktreeId
+  const candidates = [worktreeId, appState.activeWorktreeId, appState.activeWorkspaceKey]
+  const resolvedWorktreeId = candidates.find((id): id is string =>
+    Boolean(id && appState.layoutByWorktree[id])
+  )
   if (!resolvedWorktreeId) {
     return false
   }
