@@ -8,25 +8,35 @@
 }
 
 /* Disable code block word wrap by default so ASCII trees/diagrams and code align cleanly. */
-.rich-markdown-editor .rich-markdown-code-block-wrapper pre,
-.markdown-body .code-block-wrapper pre {
-  white-space: pre;
-  overflow-x: auto;
-  overflow-wrap: normal;
-  word-break: normal;
+.rich-markdown-editor .rich-markdown-code-block-wrapper,
+.markdown-body .code-block-wrapper {
+  max-width: 100%;
+  min-width: 0;
 }
 
+.rich-markdown-editor .rich-markdown-code-block-wrapper pre,
+.markdown-body .code-block-wrapper pre {
+  white-space: pre !important;
+  overflow-x: auto !important;
+  overflow-wrap: normal !important;
+  word-break: normal !important;
+}
+
+.rich-markdown-editor .rich-markdown-code-block-wrapper pre > *,
 .rich-markdown-editor .rich-markdown-code-block-wrapper pre code,
+.markdown-body .code-block-wrapper pre > *,
 .markdown-body .code-block-wrapper pre code {
-  white-space: inherit;
+  white-space: inherit !important;
+  overflow-wrap: inherit !important;
+  word-break: inherit !important;
 }
 
 /* Per-block opt-in word wrap toggle. */
 .rich-markdown-editor .rich-markdown-code-block-wrapper[data-code-wrap='true'] pre,
 .markdown-body .code-block-wrapper[data-code-wrap='true'] pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  word-break: normal;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  word-break: normal !important;
 }
 
 /* Grouped action buttons (word wrap + copy) inside code blocks. */

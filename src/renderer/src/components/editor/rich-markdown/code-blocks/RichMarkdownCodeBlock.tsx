@@ -221,7 +221,11 @@ export function RichMarkdownCodeBlock({
           )}
         </button>
       </div>
-      <NodeViewContent<'pre'> as="pre" spellCheck={false} />
+      <NodeViewContent<'pre'>
+        as="pre"
+        spellCheck={false}
+        style={{ whiteSpace: wordWrap ? 'pre-wrap' : 'pre' }}
+      />
       {/* Keep Mermaid and carousel source editable; the rendered view below is read-only output. */}
       {isMermaid && node.textContent.trim() && (
         <div contentEditable={false} className="mermaid-preview">
