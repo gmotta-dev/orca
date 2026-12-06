@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next'
 import type { Editor } from '@tiptap/core'
 import { NodeViewContent, NodeViewWrapper } from '@tiptap/react'
 import type { NodeViewProps } from '@tiptap/react'
-import { Copy, Check } from 'lucide-react'
+import { Copy, Check, WrapText } from 'lucide-react'
 import MermaidBlock from '../../diagrams/MermaidBlock'
 import { useMermaidDiagramExpand } from '../../diagrams/use-mermaid-diagram-expand'
 import { DocumentMarkdownImageCarousel } from '../../document-images/MarkdownImageCarousel'
@@ -89,6 +89,7 @@ export function RichMarkdownCodeBlock({
   useTranslation()
   const language = (node.attrs.language as string) || ''
   const [copied, setCopied] = useState(false)
+  const [wordWrap, setWordWrap] = useState(false)
   // ProseMirror mounts every node view; defer full language options so large documents avoid per-block DOM cost on each keystroke.
   const [languageListMounted, setLanguageListMounted] = useState(false)
   const copiedResetTimerRef = useRef<number | null>(null)
@@ -156,7 +157,10 @@ export function RichMarkdownCodeBlock({
   )
 
   return (
-    <NodeViewWrapper className="rich-markdown-code-block-wrapper">
+    <NodeViewWrapper
+      className="rich-markdown-code-block-wrapper"
+      data-code-wrap={wordWrap ? 'true' : 'false'}
+    >
       <select
         className="rich-markdown-code-block-lang"
         contentEditable={false}
@@ -182,27 +186,42 @@ export function RichMarkdownCodeBlock({
           </option>
         ) : null}
       </select>
-      <button
-        ref={setCopyButtonRef}
-        type="button"
-        className="code-block-copy-btn"
-        contentEditable={false}
-        onClick={handleCopy}
-        aria-label={t('auto.components.editor.RichMarkdownCodeBlock.c72beafc0f', 'Copy code')}
-        title={t('auto.components.editor.RichMarkdownCodeBlock.c72beafc0f', 'Copy code')}
-      >
-        {copied ? (
-          <>
-            <Check size={14} />
-            <span className="code-block-copy-label">
-              {t('auto.components.editor.RichMarkdownCodeBlock.232d9ed853', 'Copied')}
-            </span>
-          </>
-        ) : (
-          <Copy size={14} />
-        )}
-      </button>
-      <NodeViewContent<'pre'> as="pre" />
+      <div className="custom-code-block-actions" contentEditable={false}>
+        <button
+          type="button"
+          className={`custom-code-block-wrap-btn${wordWrap ? ' is-active' : ''}`}
+          data-orca-export-hide=""
+          onClick={(e) => {
+            e.stopPropagation()
+            setWordWrap((prev) => !prev)
+          }}
+          aria-pressed={wordWrap}
+          aria-label={wordWrap ? 'Disable word wrap' : 'Enable word wrap'}
+          title={wordWrap ? 'Disable word wrap' : 'Enable word wrap'}
+        >
+          <WrapText size={14} />
+        </button>
+        <button
+          ref={setCopyButtonRef}
+          type="button"
+          className="code-block-copy-btn"
+          onClick={handleCopy}
+          aria-label={t('auto.components.editor.RichMarkdownCodeBlock.c72beafc0f', 'Copy code')}
+          title={t('auto.components.editor.RichMarkdownCodeBlock.c72beafc0f', 'Copy code')}
+        >
+          {copied ? (
+            <>
+              <Check size={14} />
+              <span className="code-block-copy-label">
+                {t('auto.components.editor.RichMarkdownCodeBlock.232d9ed853', 'Copied')}
+              </span>
+            </>
+          ) : (
+            <Copy size={14} />
+          )}
+        </button>
+      </div>
+      <NodeViewContent<'pre'> as="pre" spellCheck={false} />
       {/* Keep Mermaid and carousel source editable; the rendered view below is read-only output. */}
       {isMermaid && node.textContent.trim() && (
         <div contentEditable={false} className="mermaid-preview">

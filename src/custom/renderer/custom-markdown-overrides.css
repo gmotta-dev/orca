@@ -1,0 +1,97 @@
+/* Custom Markdown reading width modes (applies to both Rich Markdown and Markdown Preview). */
+:root[data-custom-markdown-width='wide'] {
+  --markdown-reading-measure-em: 88;
+}
+
+:root[data-custom-markdown-width='full'] {
+  --markdown-reading-measure-em: 1000;
+}
+
+/* Disable code block word wrap by default so ASCII trees/diagrams and code align cleanly. */
+.rich-markdown-editor .rich-markdown-code-block-wrapper pre,
+.markdown-body .code-block-wrapper pre {
+  white-space: pre;
+  overflow-x: auto;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.rich-markdown-editor .rich-markdown-code-block-wrapper pre code,
+.markdown-body .code-block-wrapper pre code {
+  white-space: inherit;
+}
+
+/* Per-block opt-in word wrap toggle. */
+.rich-markdown-editor .rich-markdown-code-block-wrapper[data-code-wrap='true'] pre,
+.markdown-body .code-block-wrapper[data-code-wrap='true'] pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+/* Grouped action buttons (word wrap + copy) inside code blocks. */
+.rich-markdown-code-block-wrapper .custom-code-block-actions {
+  position: absolute;
+  top: 6px;
+  right: 115px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.rich-markdown-code-block-wrapper .custom-code-block-actions .code-block-copy-btn,
+.code-block-wrapper .custom-code-block-actions .code-block-copy-btn {
+  position: static;
+}
+
+.code-block-wrapper .custom-code-block-actions {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.code-block-wrapper-diagram > .custom-code-block-actions {
+  top: 0;
+  right: 28px;
+}
+
+.custom-code-block-wrap-btn {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 2px;
+  cursor: pointer;
+  color: var(--muted-foreground);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.code-block-wrapper .custom-code-block-wrap-btn {
+  padding: 4px;
+}
+
+.rich-markdown-code-block-wrapper:hover .custom-code-block-wrap-btn,
+.code-block-wrapper:hover .custom-code-block-wrap-btn,
+.custom-code-block-wrap-btn.is-active {
+  opacity: 1;
+}
+
+.custom-code-block-wrap-btn:hover,
+.custom-code-block-wrap-btn.is-active {
+  background: var(--accent);
+  color: var(--foreground);
+}
+
+@media (hover: none) {
+  .custom-code-block-wrap-btn {
+    opacity: 1;
+  }
+}

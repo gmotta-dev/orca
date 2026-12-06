@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react'
-import { Copy, Check } from 'lucide-react'
+import { Copy, Check, WrapText } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { toCodeClipboardText } from '@/lib/clipboard/clipboard-line-endings'
 
@@ -15,6 +15,7 @@ export default function CodeBlockCopyButton({
 }: CodeBlockCopyButtonProps): React.JSX.Element {
   const t = useTranslate()
   const [copied, setCopied] = useState(false)
+  const [wordWrap, setWordWrap] = useState(false)
   const copiedResetTimerRef = useRef<number | null>(null)
   // Clipboard IPC may settle after unmount; do not start an orphan reset timer.
   const isMountedRef = useRef(false)
@@ -69,27 +70,43 @@ export default function CodeBlockCopyButton({
   return (
     <div
       className={wrapInPre ? 'code-block-wrapper' : 'code-block-wrapper code-block-wrapper-diagram'}
+      data-code-wrap={wrapInPre ? (wordWrap ? 'true' : 'false') : undefined}
     >
       {wrapInPre ? <pre {...props}>{children}</pre> : children}
-      <button
-        ref={setCopyButtonRef}
-        type="button"
-        className="code-block-copy-btn"
-        onClick={handleCopy}
-        aria-label={t('auto.components.editor.CodeBlockCopyButton.1f9f4def45', 'Copy code')}
-        title={t('auto.components.editor.CodeBlockCopyButton.1f9f4def45', 'Copy code')}
-      >
-        {copied ? (
-          <>
-            <Check size={14} />
-            <span className="code-block-copy-label">
-              {t('auto.components.editor.CodeBlockCopyButton.28921f5bf9', 'Copied')}
-            </span>
-          </>
-        ) : (
-          <Copy size={14} />
-        )}
-      </button>
+      <div className="custom-code-block-actions">
+        {wrapInPre ? (
+          <button
+            type="button"
+            className={`custom-code-block-wrap-btn${wordWrap ? ' is-active' : ''}`}
+            data-orca-export-hide=""
+            onClick={() => setWordWrap((prev) => !prev)}
+            aria-pressed={wordWrap}
+            aria-label={wordWrap ? 'Disable word wrap' : 'Enable word wrap'}
+            title={wordWrap ? 'Disable word wrap' : 'Enable word wrap'}
+          >
+            <WrapText size={14} />
+          </button>
+        ) : null}
+        <button
+          ref={setCopyButtonRef}
+          type="button"
+          className="code-block-copy-btn"
+          onClick={handleCopy}
+          aria-label={t('auto.components.editor.CodeBlockCopyButton.1f9f4def45', 'Copy code')}
+          title={t('auto.components.editor.CodeBlockCopyButton.1f9f4def45', 'Copy code')}
+        >
+          {copied ? (
+            <>
+              <Check size={14} />
+              <span className="code-block-copy-label">
+                {t('auto.components.editor.CodeBlockCopyButton.28921f5bf9', 'Copied')}
+              </span>
+            </>
+          ) : (
+            <Copy size={14} />
+          )}
+        </button>
+      </div>
     </div>
   )
 }

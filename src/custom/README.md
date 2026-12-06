@@ -60,6 +60,23 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
 - **Files in `src/custom/`:**
   - `renderer/csharp-monaco-syntax.ts` — enhanced C# Monarch tokenizer registered via `registerTokensProviderFactory('csharp', ...)`.
 
+### 8. Collapsible Left Split Pane (`Ctrl+Alt+B`)
+
+- **How it works:** Minimizes/hides the leftmost split column (typically AI chat + terminal) without closing tabs or killing running processes/PTYs/chats, letting the right-side IDE panes (single editor or stacked splits) fill the workspace width. Uses Orca's retained-pane visibility (`display: none`, `inert`, automatic terminal refit on restore) for zero idle overhead and shows a discreet left-edge strip with a tab count badge to restore with the mouse.
+- **Shortcuts:** `Ctrl+Alt+B` (toggle collapse/restore of the left split pane).
+- **Files in `src/custom/`:**
+  - `renderer/left-pane-collapse-store.ts` — per-workspace collapse state, leftmost horizontal split resolution, focus handoff, and `useIsTabGroupHidden` hook.
+  - `renderer/left-pane-collapse-shortcut.ts` — global `Ctrl+Alt+B` keyboard listener via `app-keyboard-router`.
+  - `renderer/CollapsedLeftPaneStrip.tsx` — slim left-edge restore strip with `PanelLeftOpen` button and hidden tab count.
+
+### 9. Markdown Reading Width Modes & Code Block Word Wrap Control
+
+- **How it works:** Adds a header toggle next to Table of Contents in Markdown rich/preview modes to cycle reading width between **Compact** (`60em`), **Wide** (`88em`), and **Full** (100% width with 32px side padding), persisted in `localStorage`. Disables word wrap by default inside Markdown code blocks (`white-space: pre` + horizontal scroll) so ASCII trees and diagrams never break alignment, disables spellcheck inside code blocks, and adds a per-block **Wrap** toggle button next to Copy.
+- **Files in `src/custom/`:**
+  - `renderer/markdown-reading-width-store.ts` — persisted width mode state synced to `document.documentElement.dataset.customMarkdownWidth`.
+  - `renderer/MarkdownReadingWidthToggleButton.tsx` — header toggle button for Compact / Wide / Full width.
+  - `renderer/custom-markdown-overrides.css` — width variable overrides, no-wrap default for code blocks, and grouped wrap/copy button styles.
+
 ---
 
 ## Plug-in Points in Upstream Orca Files
@@ -82,6 +99,11 @@ When syncing with upstream Orca, these are the only upstream files touched:
   - `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorerToolbar.tsx` — adds the **Run TypeScript check** button.
   - `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorerRow.tsx` — highlights files/folders with TS/ESLint errors and warnings.
   - `src/renderer/index.html` and `src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx` — sets window title to **Orca Custom** and adds a subtle `Custom` badge in the titlebar.
+  - `src/renderer/src/components/tab-group/TabGroupSplitNodeTree.tsx` — collapses the leftmost horizontal split branch and mounts `<CollapsedLeftPaneStrip />`.
+  - `src/renderer/src/components/tab-group/retained-pane/RetainedPaneHost.tsx`, `src/renderer/src/components/browser-pane/assemble-chrome/BrowserPaneOverlayLayer.tsx`, `src/renderer/src/components/emulator-pane/EmulatorPaneOverlayLayer.tsx` — hides retained overlays belonging to a collapsed left pane without unmounting live sessions.
+  - `src/renderer/src/assets/main.css` — imports `src/custom/renderer/custom-markdown-overrides.css`.
+  - `src/renderer/src/components/editor/panel/header/EditorPanelHeader.tsx` — mounts `<MarkdownReadingWidthToggleButton />` beside Table of Contents.
+  - `src/renderer/src/components/editor/rich-markdown/code-blocks/RichMarkdownCodeBlock.tsx` and `src/renderer/src/components/editor/markdown-preview/render-tree/CodeBlockCopyButton.tsx` — adds per-block word wrap toggle and disables default wrap/spellcheck in code blocks.
   - `src/shared/settings/global-settings-types.ts`, `src/shared/settings/default-global-settings.ts`, `src/renderer/src/components/settings/editor/GeneralEditorSettingsSection.tsx` — `editorVimMode` and `editorLineNumbers` settings.
 
 ---

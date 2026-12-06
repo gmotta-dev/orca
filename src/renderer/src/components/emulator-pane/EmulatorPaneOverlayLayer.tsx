@@ -4,6 +4,7 @@ import { useAppStore } from '@/store'
 import type { Tab, TabGroup } from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import EmulatorPane from './EmulatorPane'
 import { tabGroupBodyAnchorName } from '../tab-group/retained-pane/tab-group-body-anchor'
+import { useIsTabGroupHidden } from '../../../../custom/renderer/left-pane-collapse-store'
 
 const EMPTY_UNIFIED_TABS: readonly Tab[] = []
 const EMPTY_GROUPS: readonly TabGroup[] = []
@@ -21,6 +22,8 @@ const SimulatorOverlaySlot = memo(function SimulatorOverlaySlot({
   isActive,
   onFocusOwningGroup
 }: SimulatorOverlaySlotProps): React.JSX.Element {
+  const isGroupHidden = useIsTabGroupHidden(groupId)
+  const effectiveIsActive = isActive && !isGroupHidden
   const anchorName = groupId !== undefined ? tabGroupBodyAnchorName(groupId) : undefined
   const style: React.CSSProperties = useMemo(
     () =>
@@ -32,12 +35,12 @@ const SimulatorOverlaySlot = memo(function SimulatorOverlaySlot({
             left: `anchor(${anchorName} left)`,
             width: `anchor-size(${anchorName} width)`,
             height: `anchor-size(${anchorName} height)`,
-            zIndex: isActive ? 2 : 1,
-            visibility: isActive ? 'visible' : 'hidden',
-            pointerEvents: isActive ? 'auto' : 'none'
+            zIndex: effectiveIsActive ? 2 : 1,
+            visibility: effectiveIsActive ? 'visible' : 'hidden',
+            pointerEvents: effectiveIsActive ? 'auto' : 'none'
           }
         : { display: 'none' },
-    [anchorName, isActive]
+    [anchorName, effectiveIsActive]
   )
 
   return (
