@@ -3,6 +3,7 @@ import { SYNC_FIT_PANES_EVENT } from '@/constants/terminal'
 import { tabGroupBodyAnchorName } from './tab-group-body-anchor'
 import { subscribeTabGroupBodyRect, type TabGroupBodyRect } from './tab-group-body-geometry'
 import { UNFOCUSED_SPLIT_GROUP_OPACITY } from '../panel/split-group-dim'
+import { useIsTabGroupHidden } from '../../../../../custom/renderer/left-pane-collapse-store'
 
 const HAS_CSS_ANCHOR_POSITIONING =
   typeof CSS !== 'undefined' &&
@@ -45,12 +46,16 @@ export function RetainedPaneHost({
   children,
   ...identity
 }: RetainedPaneHostProps): React.JSX.Element {
+  const isGroupHidden = useIsTabGroupHidden(groupId)
+  const effectiveIsVisible = isVisible && !isGroupHidden
   const anchorName = groupId !== undefined ? tabGroupBodyAnchorName(groupId) : undefined
   const overlayRef = useRef<HTMLDivElement | null>(null)
   const [measuredFallbackRect, setMeasuredFallbackRect] = useState<TabGroupBodyRect | null>(null)
   // Why: a hidden host renders display:none, so it has no use for group geometry until shown.
   const measuresFallbackRect =
-    groupId !== undefined && !shouldUseCssAnchorPositioning() && (isVisible || measureWhileHidden)
+    groupId !== undefined &&
+    !shouldUseCssAnchorPositioning() &&
+    (effectiveIsVisible || measureWhileHidden)
   // Measure before mounting child xterms: child layout effects run first and would fit a placeholder rectangle.
   const [awaitsFirstFallbackRect, setAwaitsFirstFallbackRect] = useState(measuresFallbackRect)
   useLayoutEffect(() => {
@@ -66,7 +71,7 @@ export function RetainedPaneHost({
   }, [groupId, measuresFallbackRect])
 
   useLayoutEffect(() => {
-    if (!fitTerminal || !isVisible || !anchorName) {
+    if (!fitTerminal || !effectiveIsVisible || !anchorName) {
       return
     }
     const dispatchFitIfMeasurable = (): void => {
@@ -96,7 +101,7 @@ export function RetainedPaneHost({
       window.clearTimeout(retryId)
       window.clearTimeout(settledRetryId)
     }
-  }, [anchorName, fitTerminal, isVisible, measuredFallbackRect])
+  }, [anchorName, fitTerminal, effectiveIsVisible, measuredFallbackRect])
 
   const visibleOpacity = dimmed ? UNFOCUSED_SPLIT_GROUP_OPACITY : 1
   const style: React.CSSProperties = useMemo(
@@ -110,9 +115,9 @@ export function RetainedPaneHost({
             left: `anchor(${anchorName} left, 0px)`,
             width: `anchor-size(${anchorName} width, 0px)`,
             height: `anchor-size(${anchorName} height, 0px)`,
-            display: isVisible || measureWhileHidden ? 'flex' : 'none',
-            opacity: isVisible ? visibleOpacity : 0,
-            pointerEvents: isVisible ? 'auto' : 'none'
+            display: effectiveIsVisible || measureWhileHidden ? 'flex' : 'none',
+            opacity: effectiveIsVisible ? visibleOpacity : 0,
+            pointerEvents: effectiveIsVisible ? 'auto' : 'none'
           }
         : anchorName
           ? {
@@ -122,9 +127,9 @@ export function RetainedPaneHost({
               left: measuredFallbackRect?.left ?? 0,
               width: measuredFallbackRect?.width ?? '100%',
               height: measuredFallbackRect?.height ?? 'calc(100% - 32px)',
-              display: isVisible || measureWhileHidden ? 'flex' : 'none',
-              opacity: isVisible ? visibleOpacity : 0,
-              pointerEvents: isVisible ? 'auto' : 'none'
+              display: effectiveIsVisible || measureWhileHidden ? 'flex' : 'none',
+              opacity: effectiveIsVisible ? visibleOpacity : 0,
+              pointerEvents: effectiveIsVisible ? 'auto' : 'none'
             }
           : {
               position: 'absolute',
@@ -135,13 +140,13 @@ export function RetainedPaneHost({
               display: 'none',
               pointerEvents: 'none'
             },
-    [anchorName, isVisible, measuredFallbackRect, measureWhileHidden, visibleOpacity]
+    [anchorName, effectiveIsVisible, measuredFallbackRect, measureWhileHidden, visibleOpacity]
   )
   useLayoutEffect(() => {
-    if (isVisible && overlayRef.current) {
+    if (effectiveIsVisible && overlayRef.current) {
       onShown?.(overlayRef.current)
     }
-  }, [isVisible, onShown])
+  }, [effectiveIsVisible, onShown])
   const focusGroup = useCallback(() => {
     if (groupId !== undefined && onFocusOwningGroup) {
       onFocusOwningGroup(groupId)
@@ -156,8 +161,8 @@ export function RetainedPaneHost({
       className="isolate z-10 min-h-0 min-w-0 overflow-hidden"
       data-retained-pane-host=""
       {...identity}
-      inert={!isVisible}
-      aria-hidden={!isVisible}
+      inert={!effectiveIsVisible}
+      aria-hidden={!effectiveIsVisible}
       onPointerDown={focusGroup}
       onFocusCapture={focusGroup}
     >

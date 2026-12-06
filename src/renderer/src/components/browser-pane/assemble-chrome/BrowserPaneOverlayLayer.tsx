@@ -9,6 +9,7 @@ import BrowserPane from './browser-workspace-pane'
 import { DeferredBrowserContent } from './DeferredBrowserContent'
 import type { BrowserChromeShortcutScope } from '../describe-page/browser-page-types'
 import { tabGroupBodyAnchorName } from '../../tab-group/retained-pane/tab-group-body-anchor'
+import { useIsTabGroupHidden } from '../../../../../custom/renderer/left-pane-collapse-store'
 import { isFloatingWorkspaceId } from '../../../../../shared/workspace/identity/floating-workspace-worktree'
 import { useBrowserGuestPaintRetention } from '../host-guest/retention/browser-guest-paint-retention'
 import {
@@ -58,6 +59,8 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
     },
     [browserTab.id]
   )
+  const isGroupHidden = useIsTabGroupHidden(groupId)
+  const effectiveIsActive = isActive && !isGroupHidden
   const anchorName = groupId !== undefined ? tabGroupBodyAnchorName(groupId) : undefined
   const browserPageIds =
     browserTab.pageIds && browserTab.pageIds.length > 0
@@ -65,7 +68,7 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
       : [browserTab.activePageId ?? browserTab.id]
   const needsGuestPaint = useBrowserGuestPaintRetention(browserPageIds)
   const isMountAdmitted = useAnyBrowserPageMountAdmission(browserPageIds)
-  const isPaintable = isActive || needsGuestPaint || isMountAdmitted
+  const isPaintable = !isGroupHidden && (isActive || needsGuestPaint || isMountAdmitted)
   // Anchor changes move tabs without reparenting guests; unassigned orphans stay hidden.
   const style: React.CSSProperties = useMemo(
     () =>
@@ -78,8 +81,8 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
             width: `anchor-size(${anchorName} width)`,
             height: `anchor-size(${anchorName} height)`,
             display: isPaintable ? 'flex' : 'none',
-            pointerEvents: isActive ? 'auto' : 'none',
-            opacity: isActive ? 1 : 0
+            pointerEvents: effectiveIsActive ? 'auto' : 'none',
+            opacity: effectiveIsActive ? 1 : 0
           }
         : {
             position: 'absolute',
@@ -90,7 +93,7 @@ const BrowserOverlaySlot = memo(function BrowserOverlaySlot({
             display: 'none',
             pointerEvents: 'none'
           },
-    [anchorName, isActive, isPaintable]
+    [anchorName, effectiveIsActive, isPaintable]
   )
   const handleFocus = useCallback(() => {
     if (groupId !== undefined && onFocusOwningGroup) {
@@ -273,7 +276,8 @@ function ClientHostedBrowserRowOverlaySlot({
         : null,
     [anchorName]
   )
-  if (!selectedRow || !style || !isWorktreeActive) {
+  const isHostGroupHidden = useIsTabGroupHidden(liveSelection?.groupId)
+  if (!selectedRow || !style || !isWorktreeActive || isHostGroupHidden) {
     return null
   }
   return (

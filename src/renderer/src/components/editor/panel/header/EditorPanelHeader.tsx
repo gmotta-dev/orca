@@ -29,6 +29,7 @@ import { ArtifactPublishButton } from '@/components/artifacts/ArtifactPublishBut
 import { editorArtifactSourceKey } from '../editor-artifact-upload'
 import { useEditorHeaderReloadControls } from '../../external-changes/reload-from-disk/EditorHeaderReloadControls'
 import type { EditorReloadUi } from '../../external-changes/reload-from-disk/editor-reload-from-disk-feedback'
+import { MarkdownReadingWidthToggleButton } from '../../../../../../custom/renderer/MarkdownReadingWidthToggleButton'
 
 const NO_CUSTOM_EDITOR_TITLES: Readonly<Record<CustomEditorToggleValue, string>> = {}
 
@@ -316,37 +317,40 @@ export function EditorPanelHeader({
           editorViewToggle
         ))}
       {canShowMarkdownTableOfContents && (
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                className={`p-1 rounded hover:bg-accent hover:text-foreground transition-colors flex-shrink-0 disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-muted-foreground ${
-                  showMarkdownTableOfContents && !isMarkdownTableOfContentsDisabled
-                    ? 'bg-accent text-foreground'
-                    : 'text-muted-foreground'
-                }`}
-                onClick={onToggleMarkdownTableOfContents}
-                disabled={isMarkdownTableOfContentsDisabled}
-                aria-label={t(
-                  'auto.components.editor.EditorPanelHeader.5447c4f68f',
-                  'Table of Contents'
-                )}
-                aria-pressed={showMarkdownTableOfContents}
-              >
-                <ListTree size={14} />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent side="bottom" sideOffset={4}>
-              {isMarkdownTableOfContentsDisabled
-                ? t(
-                    'auto.components.editor.EditorPanelHeader.146cb5473c',
-                    'Table of Contents is available in rich or preview mode'
-                  )
-                : t('auto.components.editor.EditorPanelHeader.5447c4f68f', 'Table of Contents')}
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <>
+          <MarkdownReadingWidthToggleButton disabled={isMarkdownTableOfContentsDisabled} />
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  className={`p-1 rounded hover:bg-accent hover:text-foreground transition-colors flex-shrink-0 disabled:opacity-50 disabled:hover:bg-transparent disabled:hover:text-muted-foreground ${
+                    showMarkdownTableOfContents && !isMarkdownTableOfContentsDisabled
+                      ? 'bg-accent text-foreground'
+                      : 'text-muted-foreground'
+                  }`}
+                  onClick={onToggleMarkdownTableOfContents}
+                  disabled={isMarkdownTableOfContentsDisabled}
+                  aria-label={t(
+                    'auto.components.editor.EditorPanelHeader.5447c4f68f',
+                    'Table of Contents'
+                  )}
+                  aria-pressed={showMarkdownTableOfContents}
+                >
+                  <ListTree size={14} />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom" sideOffset={4}>
+                {isMarkdownTableOfContentsDisabled
+                  ? t(
+                      'auto.components.editor.EditorPanelHeader.146cb5473c',
+                      'Table of Contents is available in rich or preview mode'
+                    )
+                  : t('auto.components.editor.EditorPanelHeader.5447c4f68f', 'Table of Contents')}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </>
       )}
       {!isDiffSurface && createArtifactRequest ? (
         <ArtifactPublishButton
