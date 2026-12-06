@@ -8,6 +8,7 @@ import { resolveLinkOpenSidePlacement } from '@/lib/links/placement/adjacent-lin
 import type { AppState } from '../../../types'
 import type {
   Tab,
+  TabContentType,
   TabGroup,
   WorkspaceVisibleTabType
 } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
@@ -59,6 +60,12 @@ export function getMostRecentEditorTabForGroup(
   return null
 }
 
+const DEFERRED_EDITOR_OPEN_CONTENT_TYPES: ReadonlySet<TabContentType> = new Set([
+  'terminal',
+  'agent-session',
+  'room'
+])
+
 export function resolveEditorOpenTargetGroupId(
   state: Pick<AppState, 'activeGroupIdByWorktree' | 'groupsByWorktree' | 'unifiedTabsByWorktree'>,
   worktreeId: string,
@@ -84,12 +91,12 @@ export function resolveEditorOpenTargetGroupId(
     groups.find((group) => group.id === state.activeGroupIdByWorktree?.[worktreeId]) ??
     fallbackGroup
   const activeTab = getGroupActiveTab(activeGroup, tabsById)
-  // Only focused agent terminals defer to existing editors; other pane kinds open where the user looks (#6891).
-  if (!activeTab || activeTab.contentType !== 'terminal') {
+  // Only focused agent terminals and chat panes defer to existing editors; other pane kinds open where the user looks.
+  if (!activeTab || !DEFERRED_EDITOR_OPEN_CONTENT_TYPES.has(activeTab.contentType)) {
     return activeGroup.id
   }
 
-  // Why: reuse an existing editor pane rather than turning a focused agent-terminal pane into an editor tab.
+  // Why: reuse an existing editor pane rather than turning a focused agent-terminal or chat pane into an editor tab.
   const visibleEditorGroup = groups.find((group) => {
     if (group.id === activeGroup.id) {
       return false
