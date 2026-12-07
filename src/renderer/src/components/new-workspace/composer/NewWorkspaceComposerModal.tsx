@@ -184,7 +184,7 @@ function QuickTabBody({
   const disabledTuiAgents = observation.preferences.disabledTuiAgents
   // Pending discovery preserves the existing catalog fallback; current facts settle the default.
   const preferredQuickAgent = pickQuickWorkspaceAgent(
-    settings?.defaultTuiAgent,
+    observation.preferences.defaultTuiAgent ?? settings?.defaultTuiAgent,
     cardProps.detectedAgentIds,
     observation.preferencesInherited ? settings?.disabledTuiAgents : disabledTuiAgents,
     offeredAgentIds,

@@ -90,10 +90,14 @@ const KIND_PREDICATES: Record<
 
 export function isHiddenByWorkspaceKindSwitch(
   worktree: WorkspaceKindFields,
-  repo: Pick<Repo, 'kind'> | undefined,
+  repo: Pick<Repo, 'kind' | 'hideDefaultBranchWorkspace'> | undefined,
   switches: WorkspaceKindSwitches
 ): boolean {
-  return isHiddenByKindSwitch(switches, (kind) => KIND_PREDICATES[kind](worktree, repo))
+  const effectiveSwitches =
+    repo?.hideDefaultBranchWorkspace !== undefined
+      ? { ...switches, hideDefaultBranchWorkspace: repo.hideDefaultBranchWorkspace }
+      : switches
+  return isHiddenByKindSwitch(effectiveSwitches, (kind) => KIND_PREDICATES[kind](worktree, repo))
 }
 
 /** What a host stamps on each worktree.ps row, so a phone's filters match this host's sidebar. */

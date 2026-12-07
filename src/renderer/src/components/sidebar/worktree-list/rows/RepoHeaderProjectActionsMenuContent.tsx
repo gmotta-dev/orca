@@ -29,6 +29,8 @@ import type {
   WorktreeVisibilityDefaults
 } from '../../../../../../shared/repository/repo-types'
 import { isGitRepoKind } from '../../../../../../shared/repository/repo-kind'
+import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
+import { useAppStore } from '@/store'
 import '../../../../../../shared/worktree/visibility/ownership'
 import {
   effectiveExternalWorktreeVisibility,
@@ -73,6 +75,21 @@ export function RepoHeaderProjectActionsMenuContent({
   actions: RepoHeaderProjectActions
 }): React.JSX.Element {
   const t = useTranslate()
+  const globalHideDefaultBranch = useAppStore((s) => s.hideDefaultBranchWorkspace)
+  const updateRepo = useAppStore((s) => s.updateRepo)
+  const effectiveHideDefaultBranch = repo.hideDefaultBranchWorkspace ?? globalHideDefaultBranch
+  const toggleDefaultBranchVisibility = (): void => {
+    const nextHidden = !effectiveHideDefaultBranch
+    const override = nextHidden === globalHideDefaultBranch ? null : nextHidden
+    const targets = hostRepos ? [...hostRepos.values()] : [repo]
+    for (const target of targets) {
+      void updateRepo(
+        target.id,
+        { hideDefaultBranchWorkspace: override },
+        { hostId: getRepoExecutionHostId(target) }
+      )
+    }
+  }
   return (
     <DropdownMenuContent
       align="end"
@@ -97,10 +114,28 @@ export function RepoHeaderProjectActionsMenuContent({
         {t('auto.components.sidebar.WorktreeList.e82d3589a1', 'Change Project Icon')}
       </DropdownMenuItem>
       {isGitRepoKind(repo) ? (
-        <DropdownMenuItem onSelect={() => actions.onOpenWorktreeVisibility(repo)}>
-          <Eye className="size-3.5" />
-          {getWorktreeVisibilityMenuLabel(repo, actions.getWorktreeVisibilityDefaults(repo), t)}
-        </DropdownMenuItem>
+        <>
+          <DropdownMenuItem onSelect={() => actions.onOpenWorktreeVisibility(repo)}>
+            <Eye className="size-3.5" />
+            {getWorktreeVisibilityMenuLabel(repo, actions.getWorktreeVisibilityDefaults(repo), t)}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={toggleDefaultBranchVisibility}>
+            {effectiveHideDefaultBranch ? (
+              <Eye className="size-3.5" />
+            ) : (
+              <EyeOff className="size-3.5" />
+            )}
+            {effectiveHideDefaultBranch
+              ? t(
+                  'auto.components.sidebar.repoHeaderProjectActions.showDefaultBranch',
+                  'Show default branch'
+                )
+              : t(
+                  'auto.components.sidebar.repoHeaderProjectActions.hideDefaultBranch',
+                  'Hide default branch'
+                )}
+          </DropdownMenuItem>
+        </>
       ) : null}
       <DropdownMenuItem onSelect={() => actions.onCreateGroupFromRepo(repo)}>
         {/* Not FolderPlus: that now means "Add project" in the sidebar header above. */}

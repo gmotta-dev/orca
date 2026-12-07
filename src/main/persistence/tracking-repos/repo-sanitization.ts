@@ -11,6 +11,7 @@ import {
 import { normalizeJiraProjectReference } from '../../../shared/jira/jira-project-reference'
 
 import { sanitizeAgentWorkspaceTrustDecision } from '../../../shared/agent-launch/permissions/agent-workspace-trust-decision'
+import { normalizeRepoAgentDefaults } from '../../../shared/agent-launch/choices/repo-agent-defaults'
 import {
   normalizeCustomWorktreeVisibilitySources,
   normalizeWorktreeVisibilitySourcePreferences
@@ -204,4 +205,28 @@ export function sanitizeRepoUpdatesForPersistence<
     }
   }
   return sanitized
+}
+
+export function applyRepoOverrideUpdates(
+  repo: Repo,
+  updates: {
+    agentDefaults?: Repo['agentDefaults'] | null
+    hideDefaultBranchWorkspace?: boolean | null
+  }
+): void {
+  if ('agentDefaults' in updates) {
+    const normalized = normalizeRepoAgentDefaults(updates.agentDefaults)
+    if (!normalized) {
+      delete repo.agentDefaults
+      delete updates.agentDefaults
+    } else {
+      updates.agentDefaults = normalized
+    }
+  }
+  if ('hideDefaultBranchWorkspace' in updates) {
+    if (typeof updates.hideDefaultBranchWorkspace !== 'boolean') {
+      delete repo.hideDefaultBranchWorkspace
+      delete updates.hideDefaultBranchWorkspace
+    }
+  }
 }

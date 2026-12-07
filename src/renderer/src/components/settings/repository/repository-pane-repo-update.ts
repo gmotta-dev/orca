@@ -5,12 +5,14 @@ import type { Repo } from '../../../../../shared/repository/repo-types'
 export type RepositoryPaneRepoUpdate = Omit<
   Partial<Repo>,
   | 'sourceControlAi'
+  | 'agentDefaults'
   | 'externalWorktreeVisibility'
   | 'ghAccount'
   | 'workspaceCleanupPolicy'
   | 'browserProfileId'
 > & {
   sourceControlAi?: Repo['sourceControlAi'] | null
+  agentDefaults?: Repo['agentDefaults'] | null
   externalWorktreeVisibility?: Repo['externalWorktreeVisibility'] | null
   ghAccount?: GhAccountBinding | null
   workspaceCleanupPolicy?: Repo['workspaceCleanupPolicy'] | null

@@ -63,6 +63,8 @@ export type WorkspaceRowFactReader<Row> = {
   hostId: (row: Row) => ExecutionHostId | null
   isOtherClient: (row: Row) => boolean
   isDefaultBranch: (row: Row) => boolean
+  /** Per-repo override for hiding the default branch; undefined inherits the global switch. */
+  hideDefaultBranchOverride?: (row: Row) => boolean | undefined
   isAutomationCreated: (row: Row) => boolean
   isCliCreated: (row: Row) => boolean
   isDetachedHead: (row: Row) => boolean
@@ -102,6 +104,9 @@ function buildWorkspaceRowPredicate<Row>(
   let activeKindReaders: (<R>(reader: WorkspaceRowFactReader<R>, item: R) => boolean)[] | undefined
   for (let i = 0; i < WORKSPACE_KINDS.length; i += 1) {
     const kind = WORKSPACE_KINDS[i]
+    if (kind === 'defaultBranch') {
+      continue
+    }
     if (filters[WORKSPACE_KIND_SWITCH[kind]]) {
       ;(activeKindReaders ??= []).push(KIND_READERS[kind])
     }
@@ -121,6 +126,11 @@ function buildWorkspaceRowPredicate<Row>(
     }
     if (read.isFolderWorkspace(row)) {
       return true
+    }
+    const hideDefaultBranch =
+      read.hideDefaultBranchOverride?.(row) ?? filters.hideDefaultBranchWorkspace
+    if (hideDefaultBranch && read.isDefaultBranch(row)) {
+      return false
     }
     if (activeKindReaders) {
       for (let i = 0; i < activeKindReaders.length; i += 1) {

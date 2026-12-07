@@ -12,7 +12,7 @@ import { normalizeRepoWorkspaceCleanupPolicy } from '../../../shared/workspace-c
 import { normalizeWorktreeVisibilitySourcePreferences } from '../../../shared/worktree/visibility/visibility-sources'
 import type { GhAccountBinding } from '../../../shared/github/accounts/account-binding'
 import { invalidateGhAccountTokenCache } from '../../github/accounts/gh-account-token'
-import { sanitizeRepoUpdatesForPersistence } from './repo-sanitization'
+import { applyRepoOverrideUpdates, sanitizeRepoUpdatesForPersistence } from './repo-sanitization'
 import { isFolderRepo } from '../../../shared/repository/repo-kind'
 import { findExtraFolderWorkspaceIds } from '../../workspaces/catalog/folder-workspace-meta-presence'
 
@@ -124,6 +124,8 @@ export class RepoUpdatePersistenceOperations {
       externalWorktreeVisibility?: Repo['externalWorktreeVisibility'] | null
       agentWorktreeVisibility?: Repo['agentWorktreeVisibility'] | null
       sourceControlAi?: Repo['sourceControlAi'] | null
+      agentDefaults?: Repo['agentDefaults'] | null
+      hideDefaultBranchWorkspace?: boolean | null
       workspaceCleanupPolicy?: Repo['workspaceCleanupPolicy'] | null
       externalWorktreeDiscoverySuppressedAt?: Repo['externalWorktreeDiscoverySuppressedAt'] | null
       hiddenAt?: Repo['hiddenAt'] | null
@@ -269,6 +271,7 @@ export class RepoUpdatePersistenceOperations {
         sanitizedUpdates.sourceControlAi = normalizedSourceControlAi
       }
     }
+    applyRepoOverrideUpdates(repo, sanitizedUpdates)
     if (
       'workspaceCleanupPolicy' in sanitizedUpdates &&
       (sanitizedUpdates.workspaceCleanupPolicy === undefined ||

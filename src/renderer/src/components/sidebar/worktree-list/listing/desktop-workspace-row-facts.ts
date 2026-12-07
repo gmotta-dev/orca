@@ -53,6 +53,8 @@ export function buildDesktopWorkspaceRowFactReader(
       isWorkspaceOwnedBySomeoneElse(worktree, inputs.pairedDeviceIdsByEnvironment),
     isDefaultBranch: (worktree) =>
       isDefaultBranchWorkspace(worktree, inputs.repoMap.get(worktree.repoId)),
+    hideDefaultBranchOverride: (worktree) =>
+      inputs.repoMap.get(worktree.repoId)?.hideDefaultBranchWorkspace,
     isAutomationCreated: isAutomationGeneratedWorkspace,
     isCliCreated: isCliCreatedWorkspace,
     isDetachedHead: isDetachedHeadWorkspace,

@@ -10,6 +10,8 @@ import {
   type StructuredAgentSessionOptionState
 } from '../../../../shared/agent-session/options/structured-agent-session-options'
 import { structuredLaunchSeedOptions } from '../../../../shared/native-chat/input/session-options/native-chat-session-option-defaults'
+import { applyRepoAgentDefaults } from '../../../../shared/agent-launch/choices/repo-agent-defaults'
+import { findRepoForAgentLaunchContext } from '@/lib/agent-session/launch/repo-agent-defaults-resolution'
 import { joinHostModelListingWait } from '../../../../shared/agent-session/options/model-catalog/host-model-listing-waits'
 import { recordHostModelCatalogSnapshot } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
 import { structuredAgentSessionHostKey } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
@@ -41,10 +43,28 @@ export function usePendingNativeChatOptions(
   const [demand, setDemand] = useState(0)
   // A local chat seeds the saved selection and permission default, as its launch will; a paired host names its own.
   const settings = useAppStore((s) => s.settings)
+  const repoAgentDefaults = useAppStore(
+    (s) =>
+      findRepoForAgentLaunchContext(s, {
+        worktreeId,
+        repoId: entry?.request.repoId,
+        executionHostId
+      })?.agentDefaults
+  )
+  const effectiveSettings = useMemo(
+    () =>
+      applyRepoAgentDefaults(
+        settings,
+        repoAgentDefaults ? { agentDefaults: repoAgentDefaults } : undefined
+      ),
+    [settings, repoAgentDefaults]
+  )
   const launchSeed = useMemo(
     () =>
-      target?.kind === 'local' && agent ? structuredLaunchSeedOptions(settings, agent) : undefined,
-    [agent, settings, target?.kind]
+      target?.kind === 'local' && agent
+        ? structuredLaunchSeedOptions(effectiveSettings, agent)
+        : undefined,
+    [agent, effectiveSettings, target?.kind]
   )
   const seedsModel = launchSeed?.model !== undefined
   const seed = useMemo(

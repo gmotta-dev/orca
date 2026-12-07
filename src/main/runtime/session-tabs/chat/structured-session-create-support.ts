@@ -20,6 +20,7 @@ import { resolveHostStructuredAgentLaunchEnvironment } from '../../agent-session
 import { structuredAgentCreateSupportAt } from '../../agent-session/launch/structured-agent-create-support-at'
 import { structuredAgentRuntimeMetadata } from '../../agent-session/installation/structured-agent-runtime-metadata'
 import { structuredLaunchSeedOptions } from '../../../../shared/native-chat/input/session-options/native-chat-session-option-defaults'
+import { applyRepoAgentDefaults } from '../../../../shared/agent-launch/choices/repo-agent-defaults'
 import { hasPersistedStructuredAgentSessionStore as hasPersistedStructuredAgentSessionStoreOnDisk } from '../../agent-session/records/agent-session-record-store-slot'
 import { ensureStructuredAgentSessionHostUnlessRefused } from '../../agent-session/installation/structured-agent-session-host-refusal'
 import { getProfileUserDataPath } from '../../../orca-profiles/profile-storage-paths'
@@ -164,15 +165,20 @@ export abstract class OrcaRuntimeWithGetStructuredAgentSessionCreateSupport exte
     }
     await this.accounts.prepareHostAgentLaunch(input.agent)
     const settings = this.requireStore().getSettings()
-    const launchEnv = this.structuredAgentLaunchEnv(input.agent, settings)
+    const target = await this.resolveRuntimeFileTarget(input.worktree)
+    const location = this.structuredAgentSessionLocationForTarget(target)
+    const repo = target.worktree.repoId
+      ? this.requireStore().getRepo(target.worktree.repoId)
+      : undefined
+    const effectiveSettings = applyRepoAgentDefaults(settings, repo) ?? settings
+    const launchEnv = this.structuredAgentLaunchEnv(input.agent, effectiveSettings)
     const options = structuredLaunchSeedOptions(
       {
-        ...settings,
-        agentLaunchChoices: input.resumeFrom ? undefined : settings.agentLaunchChoices
+        ...effectiveSettings,
+        agentLaunchChoices: input.resumeFrom ? undefined : effectiveSettings.agentLaunchChoices
       },
       input.agent
     )
-    const location = await this.resolveStructuredAgentSessionLocation(input.worktree)
     const definition = this.requireRegisteredStructuredAgent(input.agent)
     const host = getStructuredAgentSessionHost()
     const committedReplay = resolveCommittedStructuredAgentSessionAdoptionIntent({

@@ -25,6 +25,8 @@ import {
 import type { RuntimeStatus } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { AddRepoDialogEntryRequest } from '@/components/sidebar/project-admission/dialog/add-repo-dialog-types'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
+import { resolveRepoDefaultAgent } from '../../../../../shared/agent-launch/choices/repo-agent-defaults'
+import { findRepoForAgentLaunchContext } from '@/lib/agent-session/launch/repo-agent-defaults-resolution'
 import { NewWorkspaceComposerAdvancedSection } from './NewWorkspaceComposerAdvancedSection'
 import { NewWorkspaceComposerAgentSection } from './NewWorkspaceComposerAgentSection'
 import { NewWorkspaceComposerFooter } from './NewWorkspaceComposerFooter'
@@ -95,7 +97,19 @@ export default function NewWorkspaceComposerCard(
   })
   const openModal = useAppStore((state) => state.openModal)
   const activeModal = useAppStore((state) => state.activeModal)
-  const defaultTuiAgent = useAppStore((state) => state.settings?.defaultTuiAgent ?? null)
+  const globalDefaultTuiAgent = useAppStore((state) => state.settings?.defaultTuiAgent ?? null)
+  const repoAgentDefaults = useAppStore(
+    (state) =>
+      findRepoForAgentLaunchContext(state, {
+        repoId,
+        executionHostId: selectedRepoExecutionHostId
+      })?.agentDefaults
+  )
+  const defaultTuiAgent =
+    resolveRepoDefaultAgent(
+      globalDefaultTuiAgent,
+      repoAgentDefaults ? { agentDefaults: repoAgentDefaults } : undefined
+    ) ?? null
   const disabledTuiAgents = useAppStore(
     (state) => state.settings?.disabledTuiAgents ?? DEFAULT_DISABLED_TUI_AGENTS
   )

@@ -17,6 +17,7 @@ import {
 } from '../../../shared/github/accounts/account-binding'
 
 import { normalizeRepoSourceControlAiOverrides } from '../../../shared/source-control/ai/settings/source-control-ai-repo-settings'
+import { normalizeRepoAgentDefaults } from '../../../shared/agent-launch/choices/repo-agent-defaults'
 import {
   normalizeCustomWorktreeVisibilitySources,
   normalizeWorktreeVisibilitySourcePreferences
@@ -72,6 +73,8 @@ export function registerRepoUpdateHandler(
           externalWorktreeVisibility?: Repo['externalWorktreeVisibility'] | null
           agentWorktreeVisibility?: Repo['agentWorktreeVisibility'] | null
           sourceControlAi?: Repo['sourceControlAi'] | null
+          agentDefaults?: Repo['agentDefaults'] | null
+          hideDefaultBranchWorkspace?: boolean | null
           workspaceCleanupPolicy?: Repo['workspaceCleanupPolicy'] | null
           externalWorktreeDiscoverySuppressedAt?:
             | Repo['externalWorktreeDiscoverySuppressedAt']
@@ -257,6 +260,12 @@ export function registerRepoUpdateHandler(
         } else {
           updates.sourceControlAi = normalizedSourceControlAi
         }
+      }
+      if ('agentDefaults' in updates) {
+        updates.agentDefaults = normalizeRepoAgentDefaults(updates.agentDefaults)
+      }
+      if ('hideDefaultBranchWorkspace' in updates && updates.hideDefaultBranchWorkspace === null) {
+        updates.hideDefaultBranchWorkspace = undefined
       }
       const hostId = args.hostId ? normalizeExecutionHostId(args.hostId) : null
       if (args.hostId && !hostId) {

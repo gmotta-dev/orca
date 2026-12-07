@@ -17,6 +17,7 @@ import {
   getRepositoryGitWorktreeSearchMetadata
 } from './worktrees/repository-git-worktree-search-entries'
 import { getRepositoryFormatterSearchEntry } from './RepositoryFormatterSection'
+import { getRepositoryAgentDefaultsSearchEntry } from './RepositoryAgentDefaultsSection'
 import { getRepositoryAgentTrustSearchEntry } from './RepositoryAgentTrustSection'
 import { getRepositoryBrowserProfileSearchEntry } from './RepositoryBrowserProfileSection'
 import { getRepositoryWorkspaceCleanupSearchEntry } from './workspace-cleanup/repository-workspace-cleanup-search'
@@ -231,6 +232,7 @@ export function getRepositoryPaneSearchEntries(
   const parts = getRepositorySearchParts(repo, options, t)
   const entries = [
     getRepositoryFormatterSearchEntry(t),
+    getRepositoryAgentDefaultsSearchEntry(t),
     parts.agentTrust,
     parts.browserProfile,
     parts.jira,
@@ -277,14 +279,10 @@ export function getRepositoryPaneSearchMetadata(
     parts.displayName,
     parts.icon
   ]
-  if (parts.github) {
-    identity.push(parts.github)
-  }
-  if (parts.fork) {
-    identity.push(parts.fork)
-  }
-  if (parts.projectRuntime) {
-    identity.push(parts.projectRuntime)
+  for (const entry of [parts.github, parts.fork, parts.projectRuntime]) {
+    if (entry) {
+      identity.push(entry)
+    }
   }
   if (worktrees) {
     identity.push(...worktrees.identity)

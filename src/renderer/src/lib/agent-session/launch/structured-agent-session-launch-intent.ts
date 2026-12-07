@@ -8,6 +8,8 @@ import type {
 } from '../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
 import { createStructuredAgentSessionOperationId } from '../../../../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import { structuredLaunchSeedOptions } from '../../../../../shared/native-chat/input/session-options/native-chat-session-option-defaults'
+import { applyRepoAgentDefaults } from '../../../../../shared/agent-launch/choices/repo-agent-defaults'
+import { findRepoForAgentLaunchContext } from './repo-agent-defaults-resolution'
 import { toRuntimeWorktreeSelector } from '@/runtime/rpc/targets/runtime-worktree-selector'
 import { useAppStore } from '@/store/index'
 import {
@@ -57,15 +59,21 @@ type LaunchSeed = Readonly<Record<string, string>> | undefined
 /** Seed local saved selection for local chats; paired hosts report their own admitted seed, absent on older servers. */
 function launchSeedOptions(
   state: ReturnType<typeof useAppStore.getState>,
-  owner: Pick<StructuredAgentSessionLaunchIntent, 'target'>,
+  worktreeId: string,
+  owner: Pick<StructuredAgentSessionLaunchIntent, 'executionHostId' | 'target'>,
   agent: TuiAgent,
   hostSeedOptions: LaunchSeed,
   resumeFrom?: StructuredAgentSessionResumeSource
 ): { seedOptions?: Readonly<Record<string, string>> } {
+  const repo = findRepoForAgentLaunchContext(state, {
+    worktreeId,
+    executionHostId: owner.executionHostId
+  })
+  const effectiveSettings = applyRepoAgentDefaults(state.settings, repo)
   const seedOptions =
     owner.target.kind === 'local'
       ? structuredLaunchSeedOptions(
-          resumeFrom ? { ...state.settings, agentLaunchChoices: undefined } : state.settings,
+          resumeFrom ? { ...effectiveSettings, agentLaunchChoices: undefined } : effectiveSettings,
           agent
         )
       : resumeFrom
@@ -148,7 +156,9 @@ function buildStructuredAgentSessionLaunchIntent(
       ...(tabId ? { tabId } : {}),
       randomUuid: createNonSecureContextUuid
     }),
-    ...(forkFrom ? {} : launchSeedOptions(state, owner, agent, hostSeedOptions, resumeFrom))
+    ...(forkFrom
+      ? {}
+      : launchSeedOptions(state, worktreeId, owner, agent, hostSeedOptions, resumeFrom))
   }
 }
 
@@ -244,6 +254,13 @@ export function restoreStructuredAgentSessionLaunchIntent(args: {
         ? args.seedOptions
           ? { seedOptions: args.seedOptions }
           : {}
-        : launchSeedOptions(state, { target }, args.agent, args.seedOptions, args.resumeFrom))
+        : launchSeedOptions(
+            state,
+            args.worktreeId,
+            { executionHostId: args.executionHostId, target },
+            args.agent,
+            args.seedOptions,
+            args.resumeFrom
+          ))
   }
 }

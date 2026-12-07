@@ -46,10 +46,8 @@ import { RepositoryJiraProjectSection } from './RepositoryJiraProjectSection'
 import { RepositoryWorkspaceCleanupSection } from './workspace-cleanup/RepositoryWorkspaceCleanupSection'
 import { getProjectRuntimeSessionSummary } from './runtime/repository-runtime-session-summary'
 import { getRepoOwnerWorktreeVisibilityDefaults } from '../../../store/slices/worktrees/listing/worktree-visibility-defaults-by-host'
-import {
-  RepositoryFormatterSection,
-  getRepositoryFormatterSearchEntry
-} from './RepositoryFormatterSection'
+import { RepositoryFormatterSection } from './RepositoryFormatterSection'
+import { RepositoryAgentDefaultsSection } from './RepositoryAgentDefaultsSection'
 
 const EMPTY_WSL_DISTROS: string[] = []
 const EMPTY_REMOVAL_SETUPS: ProjectHostSetup[] = []
@@ -368,15 +366,18 @@ export function RepositoryPane({
       forceVisible={forceFullPaneForRepoMatch}
     />,
     hooksSection,
-    forceFullPaneForRepoMatch ||
-    matchesSettingsSearch(searchQuery, [getRepositoryFormatterSearchEntry(t)]) ? (
-      <RepositoryFormatterSection
-        key={`formatter-${repo.id}-${selectedHostId}`}
-        repo={repo}
-        updateRepo={updateSelectedRepo}
-        forceVisible={forceFullPaneForRepoMatch}
-      />
-    ) : null,
+    <RepositoryFormatterSection
+      key={`formatter-${repo.id}-${selectedHostId}`}
+      repo={repo}
+      updateRepo={updateSelectedRepo}
+      forceVisible={forceFullPaneForRepoMatch}
+    />,
+    <RepositoryAgentDefaultsSection
+      key={`agent-defaults-${repo.id}-${selectedHostId}`}
+      repo={repo}
+      updateRepo={updateSelectedRepo}
+      forceVisible={forceFullPaneForRepoMatch}
+    />,
     !isFolder &&
     (forceFullPaneForRepoMatch || matchesSettingsSearch(searchQuery, sourceControlAiEntries)) ? (
       <RepositorySourceControlAiSection

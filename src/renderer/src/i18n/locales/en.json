@@ -2026,6 +2026,16 @@
       "lf": "LF",
       "crlf": "CRLF"
     },
+    "repositoryAgentDefaults": {
+      "title": "Default chat agent",
+      "description": "Override the default AI agent, model, and effort for new chats in this project.",
+      "keywords": "agent ai chat default model effort reasoning claude codex gemini antigravity",
+      "agentLabel": "Agent",
+      "agentHelp": "Preselected agent for new chats and workspaces in this project.",
+      "inheritGlobal": "Inherit global",
+      "inheritValue": "Inherit global ({{value}})",
+      "reset": "Reset to global defaults"
+    },
     "repositoryFormatter": {
       "description": "Use this project’s formatter for Format on Save.",
       "saveFailed": "Could not save formatter settings.",
@@ -9191,7 +9201,9 @@
         },
         "repoHeaderProjectActions": {
           "hideNonOrcaWorktrees": "Hide non-Orca worktrees",
-          "showHiddenWorktrees": "Show hidden worktrees"
+          "showHiddenWorktrees": "Show hidden worktrees",
+          "showDefaultBranch": "Show default branch",
+          "hideDefaultBranch": "Hide default branch"
         },
         "useWorktreeCardLinkedDetails": {
           "issueUnavailable": "Issue details unavailable",

@@ -10,10 +10,10 @@ import {
   useAppStateValue
 } from '@/store/retained-views/app-state-view'
 import { nativeChatPreferenceFor } from '../../../../../shared/agent-launch/choices/structured-native-chat-launch-route'
+import { useRepoAgentMenuSettings } from '@/lib/agent-session/launch/repo-agent-defaults-resolution'
 import type { AgentMenuRowsTarget, NewTabAgentMenuModel } from './new-tab-agent-menu-model'
 
 import { useMemo } from 'react'
-import { useShallow } from 'zustand/react/shallow'
 import { readRuntimeStatusesForView } from '@/store/slices/runtime-status/views/runtime-status-owner'
 import { useAppStateValueWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { STRUCTURED_AGENT_SESSION_AVAILABILITY_RUNTIME_CAPABILITY as AVAILABILITY } from '../../../../../shared/agent-session/capabilities/structured-agent-session-surface-capabilities'
@@ -121,23 +121,12 @@ export function useAgentMenuObservation(
     viewActive && (open || shown),
     viewActive && open
   )
-  const { settings, pending: preferencesPending } = hostPreferences
-  useAppStateValue(
-    useShallow((state) => [
-      state.settings?.defaultTuiAgent,
-      state.settings?.disabledTuiAgents,
-      state.settings?.agentDefaultSurface,
-      state.settings?.nativeChatProviders,
-      state.settings?.agentDefaultArgs,
-      state.settings?.agentPermissionDefault,
-      state.settings?.agentPermissionOverrides,
-      state.settings?.nativeChatSessionOptions,
-      settings?.agentLaunchChoices === desktopSettings?.agentLaunchChoices
-        ? state.settings?.agentLaunchChoices
-        : undefined,
-      state.settings?.nativeChatPermissionMode
-    ])
-  )
+  const { settings: hostSettings, pending: preferencesPending } = hostPreferences
+  const settings = useRepoAgentMenuSettings(hostSettings, desktopSettings, {
+    worktreeId,
+    repoId,
+    executionHostId: repoHostId ?? facts.executionHostId
+  })
   const plain = hostChatAnswer(input) === 'no-chats'
   const local = facts.executionHostId === ExecutionHost.LOCAL_EXECUTION_HOST_ID
   // Use published host-wide availability when supported; older hosts defer final admission to the launch request.

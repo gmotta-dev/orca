@@ -66,7 +66,13 @@ const REVEAL_WORKSPACE: Record<keyof WorkspaceRowFilters, (context: RevealContex
   },
   hideDefaultBranchWorkspace: ({ state, worktree, repo }) => {
     if (isDefaultBranchWorkspace(worktree, repo)) {
-      state.setHideDefaultBranchWorkspace(false)
+      if (repo?.hideDefaultBranchWorkspace === true) {
+        void state.updateRepo(repo.id, {
+          hideDefaultBranchWorkspace: state.hideDefaultBranchWorkspace ? false : null
+        })
+      } else {
+        state.setHideDefaultBranchWorkspace(false)
+      }
     }
   },
   hideAutomationGeneratedWorkspaces: ({ state, worktree }) => {

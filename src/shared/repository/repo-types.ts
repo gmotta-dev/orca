@@ -12,6 +12,7 @@ import type { OrcadRetainedMarker } from '../remote-runtime/orcad-lifecycle/orca
 import type { EditorFormatter } from '../editor/formatting/editor-formatter'
 import type { AgentWorkspaceTrustDecision } from '../agent-launch/permissions/agent-workspace-trust-decision'
 import type { RepoWorkspaceCleanupPolicy } from '../workspace-cleanup/workspace-cleanup-policy'
+import type { RepoAgentDefaults } from '../agent-launch/choices/repo-agent-defaults'
 
 export type RepoKind = 'git' | 'folder'
 
@@ -115,6 +116,10 @@ export type Repo = {
   dictationTerms?: DictationTerm[]
   /** Browser profile new tabs in this repo use, on the repo's own host. Absent follows the Browser setting. */
   browserProfileId?: string
+  /** Repo-specific default chat agent, model, and effort overrides. Missing fields inherit global settings. */
+  agentDefaults?: RepoAgentDefaults
+  /** Per-repo override for the sidebar "Hide default branch" filter. Absent inherits global filter. */
+  hideDefaultBranchWorkspace?: boolean
 }
 
 /** Shared IPC shape for repos:getBaseRefDefault across main/preload/renderer; remoteCount avoids a second hint lookup. */
