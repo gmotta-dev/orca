@@ -1,10 +1,14 @@
 import { useMemo } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { applyRepoAgentDefaults } from '../../../../../shared/agent-launch/choices/repo-agent-defaults'
+import {
+  applyRepoAgentDefaults,
+  resolveRepoDefaultAgent
+} from '../../../../../shared/agent-launch/choices/repo-agent-defaults'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
+import { useAppStore } from '@/store/index'
 import type { AppState } from '@/store/types'
 
 export function findRepoForAgentLaunchContext(
@@ -81,5 +85,21 @@ export function useRepoAgentMenuSettings<
         repoAgentDefaults ? { agentDefaults: repoAgentDefaults } : undefined
       ),
     [hostSettings, repoAgentDefaults]
+  )
+}
+
+export function useEffectiveDefaultTuiAgent(
+  repoId?: string | null,
+  executionHostId?: string | null
+): GlobalSettings['defaultTuiAgent'] {
+  const globalDefault = useAppStore((state) => state.settings?.defaultTuiAgent ?? null)
+  const repoAgentDefaults = useAppStore(
+    (state) => findRepoForAgentLaunchContext(state, { repoId, executionHostId })?.agentDefaults
+  )
+  return (
+    resolveRepoDefaultAgent(
+      globalDefault,
+      repoAgentDefaults ? { agentDefaults: repoAgentDefaults } : undefined
+    ) ?? null
   )
 }

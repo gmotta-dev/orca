@@ -108,7 +108,15 @@ docs/**
 !docs/styleguide/**
 !docs/agents-md-refs/
 !docs/agents-md-refs/**
+!docs/reference/
+!docs/reference/**
+!docs/schemas/
+!docs/schemas/**
 !docs/agent-skill-sharing-implementation-checklist.md
+!docs/automated-setup-tab-astra-review.md
+!docs/automated-setup-tab-design.md
+!docs/native-chat-setup-provisioning-design.md
+!docs/native-chat-setup-provisioning-review.md
 !docs/mobile-terminal-shortcut-bar.md
 
 .stably/*

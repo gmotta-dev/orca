@@ -131,7 +131,7 @@ export function focusRightSidebarActiveSurface(): void {
   const refsActive = useTsReferencesStore.getState().active
   const problemsActive = useTsProblemsStore.getState().active
   if (!refsActive && !problemsActive && appState.rightSidebarExplorerView !== 'files') {
-    appState.setRightSidebarExplorerView('files')
+    appState.setRightSidebarTab('explorer')
   }
 
   const attemptFocus = (): boolean => {

@@ -5,6 +5,8 @@ import type { Tab, TabGroup } from '../../../../shared/workspace-layout/tab-grou
 import EmulatorPane from './EmulatorPane'
 import { tabGroupBodyAnchorName } from '../tab-group/retained-pane/tab-group-body-anchor'
 import { useIsTabGroupHidden } from '../../../../custom/renderer/left-pane-collapse-store'
+import { useTabGroupOverlayFrame } from '../tab-group/retained-pane/use-tab-group-overlay-frame'
+import { PaneCard } from '../tab-group/panel/PaneCard'
 
 const EMPTY_UNIFIED_TABS: readonly Tab[] = []
 const EMPTY_GROUPS: readonly TabGroup[] = []
@@ -13,6 +15,7 @@ type SimulatorOverlaySlotProps = {
   tab: Tab
   groupId: string | undefined
   isActive: boolean
+  unfocusedSplitGroup: boolean
   onFocusOwningGroup: ((groupId: string) => void) | undefined
 }
 
@@ -20,10 +23,12 @@ const SimulatorOverlaySlot = memo(function SimulatorOverlaySlot({
   tab,
   groupId,
   isActive,
+  unfocusedSplitGroup,
   onFocusOwningGroup
 }: SimulatorOverlaySlotProps): React.JSX.Element {
   const isGroupHidden = useIsTabGroupHidden(groupId)
   const effectiveIsActive = isActive && !isGroupHidden
+  const paneFrame = useTabGroupOverlayFrame(tab.worktreeId)
   const anchorName = groupId !== undefined ? tabGroupBodyAnchorName(groupId) : undefined
   const style: React.CSSProperties = useMemo(
     () =>
@@ -46,14 +51,18 @@ const SimulatorOverlaySlot = memo(function SimulatorOverlaySlot({
   return (
     <div
       style={style}
-      className="orca-emulator-overlay-slot min-h-0 min-w-0 overflow-hidden"
+      className="orca-emulator-overlay-slot flex min-h-0 min-w-0 flex-col overflow-hidden"
+      data-unfocused-split-group={unfocusedSplitGroup ? '' : undefined}
+      {...paneFrame}
       onPointerDownCapture={() => {
         if (groupId && onFocusOwningGroup) {
           onFocusOwningGroup(groupId)
         }
       }}
     >
-      <EmulatorPane tab={tab} worktreeId={tab.worktreeId} isActive={isActive} />
+      <PaneCard surfaceClassName="bg-background">
+        <EmulatorPane tab={tab} worktreeId={tab.worktreeId} isActive={isActive} />
+      </PaneCard>
     </div>
   )
 })
@@ -65,10 +74,11 @@ const EmulatorPaneOverlayLayer = memo(function EmulatorPaneOverlayLayer({
   worktreeId: string
   isWorktreeActive: boolean
 }): React.JSX.Element {
-  const { unifiedTabs, groups } = useAppStore(
+  const { unifiedTabs, groups, focusedGroupId } = useAppStore(
     useShallow((state) => ({
       unifiedTabs: state.unifiedTabsByWorktree[worktreeId] ?? EMPTY_UNIFIED_TABS,
-      groups: state.groupsByWorktree[worktreeId] ?? EMPTY_GROUPS
+      groups: state.groupsByWorktree[worktreeId] ?? EMPTY_GROUPS,
+      focusedGroupId: state.activeGroupIdByWorktree[worktreeId]
     }))
   )
   const focusGroup = useAppStore((state) => state.focusGroup)
@@ -101,6 +111,7 @@ const EmulatorPaneOverlayLayer = memo(function EmulatorPaneOverlayLayer({
             tab={tab}
             groupId={tab.groupId}
             isActive={isActive}
+            unfocusedSplitGroup={groups.length > 1 && tab.groupId !== focusedGroupId}
             onFocusOwningGroup={focusOwningGroup}
           />
         )

@@ -20,6 +20,7 @@ import {
 } from '@/lib/workspace/ownership/workspace-copy-owner'
 import { getMonacoAutoHeightForContent, isMonacoAutoHeightCapped } from './monaco-auto-height'
 import { monacoFindOptions } from './monaco-find-options'
+import { MONACO_CARD_INSET_CLASS, MONACO_TOP_PADDING } from './monaco-surface-insets'
 import { buildEditorUnicodeHighlightOptions } from './editor-unicode-highlight-options'
 import { useMonacoRevealScheduler } from './use-monaco-reveal-scheduler'
 import type { MonacoContentSyncMode } from '../model-lifetime/buffer-text/monaco-content-sync'
@@ -39,6 +40,7 @@ import {
 } from '@/lib/monaco-languages/plugin-syntax-editor-options'
 import { useMonacoTheme } from '@/lib/editor/appearance/use-monaco-theme'
 import { useEditorModelRekeyCarry } from '../model-lifetime/identity/editor-model-rekey-carry'
+import { useUnownedEditorModelDisposal } from '../model-lifetime/retention/use-unowned-editor-model-disposal'
 import { useNewModelLineEnding } from '../model-lifetime/buffer-text/editor-new-model-line-ending'
 
 type MonacoEditorProps = {
@@ -127,11 +129,13 @@ export default function MonacoEditor({
     enabled: vimModeEnabled,
     onSaveRef: propsRef
   })
+  const unownedModelOwnerKey = useMemo(
+    () => JSON.stringify([null, `unresolved:${fileId}`]),
+    [fileId]
+  )
   const modelOwnerKey = useAppStore((state) => {
     const file = state.openFiles?.find((entry) => entry.id === fileId)
-    return file
-      ? getEditorModelOwnerKey(file, state)
-      : JSON.stringify([null, `unresolved:${fileId}`])
+    return file ? getEditorModelOwnerKey(file, state) : unownedModelOwnerKey
   })
   const modelUri = useMemo(
     () => toEditorModelUri(filePath, modelOwnerKey),
@@ -145,6 +149,7 @@ export default function MonacoEditor({
     worktreeId
   })
   useEditorModelRekeyCarry(fileId, modelUri)
+  useUnownedEditorModelDisposal(modelUri, modelOwnerKey === unownedModelOwnerKey)
   useNewModelLineEnding(mountedEditor, modelUri, fileId, language)
   const estimatedAutoHeight = useMemo(() => {
     if (!autoHeight) {
@@ -310,7 +315,9 @@ export default function MonacoEditor({
   return (
     <div
       ref={editorContainerRef}
-      className={autoHeight ? 'relative' : 'relative flex h-full flex-col'}
+      className={
+        autoHeight ? 'relative' : `relative flex h-full flex-col ${MONACO_CARD_INSET_CLASS}`
+      }
       style={renderedEditorHeight === null ? undefined : { height: renderedEditorHeight }}
     >
       <MonacoMarkdownAnnotationOverlay
@@ -354,7 +361,7 @@ export default function MonacoEditor({
               : undefined,
             smoothScrolling: true,
             cursorSmoothCaretAnimation: 'off',
-            padding: { top: 0 },
+            padding: autoHeight ? { top: 0 } : MONACO_TOP_PADDING,
             find: monacoFindOptions,
             // Monaco owns rendered lines, so its selection clipboard must enforce the app opt-out independently of the global DOM hook.
             selectionClipboard: settings?.primarySelectionMiddleClickPaste ?? isLinuxUserAgent()
