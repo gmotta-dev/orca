@@ -87,6 +87,11 @@ function createAgentRowsUnreadSelector(agents: readonly DashboardAgentRow[]) {
 
 export type TitleStatus = {
   v2: boolean
+  custom: boolean
+  customHasThreads: boolean
+  customThreadsCollapsed: boolean
+  customCollapsedDot: 'working' | 'ready' | null
+  onToggleCustomThreads?: () => void
   showStatus: boolean
   offline: boolean
   sleeping: boolean
@@ -186,18 +191,27 @@ export function WorktreeCardTitleStatusProvider({
   const identity = composeWorktreeHostIdentity(worktree.hostId ?? 'local', worktree.id)
   const markedByUser = useAppStore((s) => Boolean(s.workspacesMarkedUnreadByUser[identity]))
   // Classic and PR focused (v1) fold multiple roots; Minimal (v2) folds even a single root behind the mark stack.
+  const custom = card.customCardStyle
   const canFoldBehindSummary =
+    !custom &&
     showInlineAgentList &&
     signals.rootCount > 0 &&
     card.agentActivityDisplayMode === 'compact' &&
     (signals.rootCount > 1 || v2)
-  const pickingSendTarget = useIsWorktreePickingSendTarget(worktree.id, canFoldBehindSummary)
-  const { compactRootListExpanded } = useWorktreeAgentExpansionState(
+  const customHasThreads = custom && showInlineAgentList && signals.rootCount > 0
+  const pickingSendTarget = useIsWorktreePickingSendTarget(
     worktree.id,
-    worktree.hostId,
-    canFoldBehindSummary
+    canFoldBehindSummary || customHasThreads
   )
-  const foldedBehindSummary = canFoldBehindSummary && !compactRootListExpanded && !pickingSendTarget
+  const { compactRootListExpanded, customThreadsCollapsed, toggleCustomThreadsCollapsed } =
+    useWorktreeAgentExpansionState(
+      worktree.id,
+      worktree.hostId,
+      canFoldBehindSummary || customHasThreads
+    )
+  const foldedBehindSummary =
+    (canFoldBehindSummary && !compactRootListExpanded && !pickingSendTarget) ||
+    (customHasThreads && customThreadsCollapsed && !pickingSendTarget)
   const linesShown = showInlineAgentList && signals.rootCount > 0 && !foldedBehindSummary
   const descendants = lineageDescendantIdentities ?? NO_DESCENDANTS
   const hiddenDescendants = lineageCollapsed ? descendants : NO_DESCENDANTS
@@ -340,11 +354,28 @@ export function WorktreeCardTitleStatusProvider({
       at,
       resolveTargets,
       agentRows: agents,
-      slotAgentSignals: signals
+      slotAgentSignals: signals,
+      custom,
+      customHasThreads,
+      customThreadsCollapsed,
+      customCollapsedDot:
+        customHasThreads && customThreadsCollapsed
+          ? liveWork === 'working' ||
+            liveWork === 'monitoring' ||
+            agents.some((agent) => agent.state === 'working')
+            ? 'working'
+            : agents.length > 0
+              ? 'ready'
+              : null
+          : null,
+      onToggleCustomThreads: customHasThreads ? toggleCustomThreadsCollapsed : undefined
     }),
     [
       agents,
       at,
+      custom,
+      customHasThreads,
+      customThreadsCollapsed,
       exceptions,
       lineageStatus,
       liveWork,
@@ -355,6 +386,7 @@ export function WorktreeCardTitleStatusProvider({
       showStatus,
       signals,
       sleeping,
+      toggleCustomThreadsCollapsed,
       unread,
       v2,
       vmFailure,

@@ -116,6 +116,7 @@ type CompactAgentRowProps = {
   onToggleChildAgents?: () => void
   isFocusedPane?: boolean
   hideIdentityIcon?: boolean
+  hideTime?: boolean
   cacheTimerActive?: boolean
   isUnvisited?: boolean
 }
@@ -135,6 +136,7 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
   onToggleChildAgents,
   isFocusedPane = false,
   hideIdentityIcon = false,
+  hideTime = false,
   cacheTimerActive = true,
   isUnvisited = false
 }: CompactAgentRowProps) {
@@ -190,16 +192,17 @@ export const CompactAgentRow = React.memo(function CompactAgentRow({
     [agent, onActivate]
   )
   const sendTargetRow = useAgentSendTargetRow(agent.paneKey, sendTargetStatus, onSendTargetClick)
-  const timestamp = shortTime ? (
-    <span
-      className={cn(
-        'min-w-6 shrink-0 text-right text-3xs tabular-nums',
-        highlighted ? 'text-foreground/80' : 'text-muted-foreground/85'
-      )}
-    >
-      {shortTime}
-    </span>
-  ) : null
+  const timestamp =
+    !hideTime && shortTime ? (
+      <span
+        className={cn(
+          'min-w-6 shrink-0 text-right text-3xs tabular-nums',
+          highlighted ? 'text-foreground/80' : 'text-muted-foreground/85'
+        )}
+      >
+        {shortTime}
+      </span>
+    ) : null
 
   // Focused fills wash out muted text; brighten the lead while preserving unread emphasis.
   const leadClassName = cn(

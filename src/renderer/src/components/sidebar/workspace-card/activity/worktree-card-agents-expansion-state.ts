@@ -10,6 +10,7 @@ export type WorktreeAgentExpansionState = {
   expandedLineageParents: ReadonlySet<string>
   expandedIdleChildGroups: ReadonlySet<string>
   compactRootListExpanded: boolean
+  customThreadsCollapsed?: boolean
 }
 
 const EMPTY_PANE_KEYS: ReadonlySet<string> = new Set()
@@ -17,7 +18,8 @@ const EMPTY_PANE_KEYS: ReadonlySet<string> = new Set()
 const DEFAULT_EXPANSION_STATE: WorktreeAgentExpansionState = {
   expandedLineageParents: EMPTY_PANE_KEYS,
   expandedIdleChildGroups: EMPTY_PANE_KEYS,
-  compactRootListExpanded: false
+  compactRootListExpanded: false,
+  customThreadsCollapsed: false
 }
 
 // Retain disclosures across virtualizer/lineage remounts in a bounded renderer-session cache; reload resets them.
@@ -58,6 +60,7 @@ function persistExpansionState(
   expansionByKey.delete(key)
   if (
     state.compactRootListExpanded ||
+    state.customThreadsCollapsed ||
     state.expandedLineageParents.size > 0 ||
     state.expandedIdleChildGroups.size > 0
   ) {
@@ -75,10 +78,14 @@ export function expandWorktreeAgentList(
 ): void {
   const key = expansionKey(worktreeId, executionHostId)
   const base = readExpansionState(key)
-  if (base.compactRootListExpanded) {
+  if (base.compactRootListExpanded && !base.customThreadsCollapsed) {
     return
   }
-  persistExpansionState(key, { ...base, compactRootListExpanded: true })
+  persistExpansionState(key, {
+    ...base,
+    compactRootListExpanded: true,
+    customThreadsCollapsed: false
+  })
   notifyExpansion(key)
 }
 
@@ -115,9 +122,11 @@ export type WorktreeAgentExpansionControls = {
   expandedLineageParents: ReadonlySet<string>
   expandedIdleChildGroups: ReadonlySet<string>
   compactRootListExpanded: boolean
+  customThreadsCollapsed: boolean
   toggleLineageParent: (paneKey: string) => void
   toggleIdleChildGroup: (parentPaneKey: string) => void
   toggleCompactRootList: () => void
+  toggleCustomThreadsCollapsed: () => void
 }
 
 const noopUnsubscribe = (): void => {}
@@ -171,13 +180,20 @@ export function useWorktreeAgentExpansionState(
     commit({ ...base, compactRootListExpanded: !base.compactRootListExpanded })
   }, [commit, key])
 
+  const toggleCustomThreadsCollapsed = useCallback(() => {
+    const base = readExpansionState(key)
+    commit({ ...base, customThreadsCollapsed: !base.customThreadsCollapsed })
+  }, [commit, key])
+
   return {
     expandedLineageParents: current.expandedLineageParents,
     expandedIdleChildGroups: current.expandedIdleChildGroups,
     compactRootListExpanded: current.compactRootListExpanded,
+    customThreadsCollapsed: current.customThreadsCollapsed === true,
     toggleLineageParent,
     toggleIdleChildGroup,
-    toggleCompactRootList
+    toggleCompactRootList,
+    toggleCustomThreadsCollapsed
   }
 }
 

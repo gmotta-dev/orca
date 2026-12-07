@@ -33,75 +33,55 @@ type Props = {
   executionHostId?: ExecutionHostId
   /** Fold compact agents behind the mark stack in the details row. */
   newCardStyle?: boolean
+  /** Custom boxed card style: collapse via worktree caret, hide per-agent timestamps, clean vertical rail. */
+  customCardStyle?: boolean
   className?: string
 }
 
-export default React.memo(function WorktreeCardAgents({
-  worktreeId,
-  executionHostId,
-  newCardStyle = false,
-  className
-}: Props) {
+export default React.memo(function WorktreeCardAgents(props: Props) {
+  const { worktreeId, executionHostId } = props
   const allRoots = useAgentPresentation(
     `roots\0${worktreeId}`,
     useCallback((p) => p.display.roots(worktreeId), [worktreeId])
   )
   const roots = useHostRootKeys(worktreeId, executionHostId, allRoots)
   return roots.length ? (
-    <WorktreeCardAgentsGate
-      worktreeId={worktreeId}
-      executionHostId={executionHostId}
-      newCardStyle={newCardStyle}
-      roots={roots}
-      hostFiltered={roots !== allRoots}
-      className={className}
-    />
+    <WorktreeCardAgentsGate {...props} roots={roots} hostFiltered={roots !== allRoots} />
   ) : null
 })
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
 
-function WorktreeCardAgentsGate({
-  worktreeId,
-  executionHostId,
-  newCardStyle = false,
-  roots,
-  hostFiltered,
-  className
-}: Props & { roots: readonly string[]; hostFiltered: boolean }) {
+function WorktreeCardAgentsGate(
+  props: Props & { roots: readonly string[]; hostFiltered: boolean }
+) {
+  const { worktreeId, executionHostId, newCardStyle = false, customCardStyle = false } = props
   const display = useWorktreeAgentDisplay()
   const compact = display.agentActivityDisplayMode === 'compact'
   const expansion = useWorktreeAgentExpansionState(worktreeId, executionHostId)
-  const pickingSendTarget = useIsWorktreePickingSendTarget(worktreeId, newCardStyle && compact)
-  const foldedInNewStyle =
-    newCardStyle && compact && !pickingSendTarget && !expansion.compactRootListExpanded
+  const pickingSendTarget = useIsWorktreePickingSendTarget(
+    worktreeId,
+    (newCardStyle && compact) || customCardStyle
+  )
+  const folded =
+    (!customCardStyle && newCardStyle && compact && !expansion.compactRootListExpanded) ||
+    (customCardStyle && expansion.customThreadsCollapsed)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const previousExpanded = useRef(expansion.compactRootListExpanded)
   useLayoutEffect(() => {
     const wasExpanded = previousExpanded.current
     previousExpanded.current = expansion.compactRootListExpanded
     if (!wasExpanded && expansion.compactRootListExpanded && compact) {
-      // Defer reveal one frame to avoid synchronous sidebar layout during the opening animation.
       const handle = requestAnimationFrame(() => revealCompactAgentCard(rootRef.current))
       return () => cancelAnimationFrame(handle)
     }
     return undefined
   }, [compact, expansion.compactRootListExpanded])
-  if (foldedInNewStyle) {
+  if (folded && !pickingSendTarget) {
     return null
   }
   return (
-    <WorktreeCardAgentsBody
-      worktreeId={worktreeId}
-      executionHostId={executionHostId}
-      newCardStyle={newCardStyle}
-      display={display}
-      expansion={expansion}
-      rootRef={rootRef}
-      roots={roots}
-      hostFiltered={hostFiltered}
-      className={className}
-    />
+    <WorktreeCardAgentsBody {...props} display={display} expansion={expansion} rootRef={rootRef} />
   )
 }
 
@@ -109,6 +89,7 @@ function WorktreeCardAgentsBody({
   worktreeId,
   executionHostId,
   newCardStyle = false,
+  customCardStyle = false,
   display,
   expansion,
   rootRef,
@@ -141,6 +122,7 @@ function WorktreeCardAgentsBody({
       worktreeId,
       agentActivityDisplayMode: display.agentActivityDisplayMode,
       showAgentModels: display.showAgentModels,
+      hideTime: customCardStyle,
       expansion,
       focusedPaneKey,
       onActivate,
@@ -155,6 +137,7 @@ function WorktreeCardAgentsBody({
       worktreeId,
       display.agentActivityDisplayMode,
       display.showAgentModels,
+      customCardStyle,
       expansion,
       focusedPaneKey,
       onActivate,
@@ -166,7 +149,7 @@ function WorktreeCardAgentsBody({
       now
     ]
   )
-  const summary = !newCardStyle && compact && roots.length > 1 && !targets
+  const summary = !customCardStyle && !newCardStyle && compact && roots.length > 1 && !targets
   return (
     <div
       ref={rootRef}
@@ -178,6 +161,7 @@ function WorktreeCardAgentsBody({
       role="tree"
       aria-label={t('auto.components.sidebar.WorktreeCardAgents.1b0a156717', 'Agents')}
       data-compact-agent-list={compact || undefined}
+      data-custom-agent-list={customCardStyle ? '' : undefined}
     >
       {summary ? (
         <div
@@ -290,6 +274,7 @@ const AgentBranch = React.memo(function AgentBranch({
   const common = {
     agent: row,
     showModel: context.showAgentModels,
+    hideTime: context.hideTime,
     now: context.now,
     isUnvisited: row.rowSource === 'live' && acknowledgedAt < agentAttentionTurnAt(row.entry),
     onActivate: context.onActivate,

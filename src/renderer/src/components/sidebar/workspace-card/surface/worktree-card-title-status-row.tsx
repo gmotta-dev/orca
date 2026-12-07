@@ -1,5 +1,6 @@
 import React from 'react'
-import { Activity, Moon } from 'lucide-react'
+import { Activity, ChevronDown, Moon } from 'lucide-react'
+import { cn } from '@/lib/class-names'
 import { useNow } from '@/lib/window-activity/use-now'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
@@ -38,8 +39,38 @@ export function WorktreeCardTitleStatus(): React.JSX.Element | null {
     return null
   }
   if (!status.v2) {
+    const customCaret =
+      status.custom && status.customHasThreads && status.onToggleCustomThreads ? (
+        <button
+          type="button"
+          className="inline-flex size-4.5 shrink-0 items-center justify-center rounded text-muted-foreground/70 transition-colors hover:bg-worktree-sidebar-accent hover:text-foreground"
+          aria-label={
+            status.customThreadsCollapsed
+              ? t('sidebar.worktreeCard.expandThreads', 'Expand threads')
+              : t('sidebar.worktreeCard.collapseThreads', 'Collapse threads')
+          }
+          aria-expanded={!status.customThreadsCollapsed}
+          data-custom-worktree-caret=""
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={(event) => {
+            event.stopPropagation()
+            status.onToggleCustomThreads?.()
+          }}
+        >
+          <ChevronDown
+            className={cn(
+              'size-3 transition-transform duration-150',
+              status.customThreadsCollapsed && '-rotate-90'
+            )}
+            aria-hidden="true"
+          />
+        </button>
+      ) : null
     return status.offline ? (
-      <WorktreeCardSlot signal={OFFLINE_SLOT_SIGNAL} now={0} />
+      <>
+        <WorktreeCardSlot signal={OFFLINE_SLOT_SIGNAL} now={0} />
+        {customCaret}
+      </>
     ) : (
       <>
         <WorktreeCardTitlePills
@@ -47,6 +78,7 @@ export function WorktreeCardTitleStatus(): React.JSX.Element | null {
           resolveTargets={status.resolveTargets}
         />
         <LiveTitleTime exceptions={status.exceptions} at={status.at} />
+        {customCaret}
       </>
     )
   }

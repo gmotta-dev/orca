@@ -2990,6 +2990,146 @@ html.native-shell .app-layout {
   box-shadow: none;
 }
 
+/* Custom boxed project-card sidebar style (Card style: Custom). */
+[data-worktree-custom-style] [data-worktree-project-box] {
+  background: color-mix(in srgb, var(--card) 92%, var(--worktree-sidebar));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--worktree-sidebar-foreground) 9%, transparent);
+}
+
+.dark [data-worktree-custom-style] [data-worktree-project-box] {
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 2.5%, var(--worktree-sidebar));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent);
+}
+
+[data-worktree-custom-style] [data-worktree-project-box][data-has-active='true'] {
+  box-shadow: inset 0 0 0 1px
+    color-mix(
+      in srgb,
+      var(--proj-tint, var(--worktree-sidebar-ring)) 28%,
+      color-mix(in srgb, var(--worktree-sidebar-foreground) 12%, transparent)
+    );
+}
+
+[data-worktree-custom-style] [data-custom-project-header] {
+  border-radius: 11px 11px 0 0;
+  background: linear-gradient(
+    95deg,
+    color-mix(in srgb, var(--proj-tint, var(--muted-foreground)) 10%, var(--card)) 0%,
+    var(--card) 72%
+  );
+  border-bottom: 1px solid color-mix(in srgb, var(--worktree-sidebar-foreground) 7%, transparent);
+}
+
+.dark [data-worktree-custom-style] [data-custom-project-header] {
+  background: linear-gradient(
+    95deg,
+    color-mix(
+        in srgb,
+        var(--proj-tint, var(--muted-foreground)) 13%,
+        color-mix(in srgb, var(--worktree-sidebar-foreground) 5%, var(--worktree-sidebar))
+      )
+      0%,
+    color-mix(
+        in srgb,
+        var(--proj-tint, var(--muted-foreground)) 4%,
+        color-mix(in srgb, var(--worktree-sidebar-foreground) 5%, var(--worktree-sidebar))
+      )
+      55%,
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 5%, var(--worktree-sidebar)) 100%
+  );
+  border-bottom: 1px solid color-mix(in srgb, var(--worktree-sidebar-foreground) 6.5%, transparent);
+}
+
+[data-worktree-custom-style] [data-custom-project-header][data-custom-project-collapsed='true'] {
+  border-radius: 11px;
+  border-bottom-color: transparent;
+}
+
+/* Inset divider between sibling worktrees inside a Custom project box; hides next to an active card. */
+[data-worktree-custom-style] [data-custom-sibling-worktree]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 7%, transparent);
+  pointer-events: none;
+}
+
+[data-worktree-custom-style]
+  [data-custom-sibling-worktree]:has([data-worktree-card-active])::before,
+[data-worktree-custom-style]
+  [data-custom-project-item]:has([data-worktree-card-active])
+  + [data-custom-sibling-worktree]::before {
+  opacity: 0;
+}
+
+/* Whole-block active worktree selection with inset shadow (zero layout shift). */
+[data-worktree-custom-style] [data-worktree-card-surface][data-worktree-card-custom] {
+  margin-left: 0;
+  border-color: transparent;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px transparent;
+}
+
+[data-worktree-custom-style]
+  [data-worktree-card-surface][data-worktree-card-custom][data-worktree-card-active='primary'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-blue-500) 5.5%, var(--card));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-blue-500) 20%, transparent);
+}
+
+.dark
+  [data-worktree-custom-style]
+  [data-worktree-card-surface][data-worktree-card-custom][data-worktree-card-active='primary'] {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 7%, var(--worktree-sidebar));
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 12%, transparent);
+}
+
+/* Clean vertical guide rail separated from agent row hover rectangles. */
+[data-worktree-custom-style] [data-custom-agent-list] {
+  position: relative;
+  padding-left: 16px;
+}
+
+[data-worktree-custom-style] [data-custom-agent-list]::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 2px;
+  bottom: 4px;
+  width: 1px;
+  border-radius: 1px;
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 11%, transparent);
+  transition: background-color 140ms ease;
+  pointer-events: none;
+}
+
+[data-worktree-custom-style] [data-custom-agent-list]:hover::before {
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 22%, transparent);
+}
+
+[data-worktree-custom-style] [data-custom-agent-list] > div {
+  margin-inline-start: 0;
+}
+
+/* Subtle bluish highlight for the active agent inside the selected worktree block. */
+[data-worktree-custom-style]
+  [data-custom-agent-list]
+  .worktree-agent-row-hover[data-focused-agent-pane='true'] {
+  background: color-mix(in srgb, var(--color-blue-500) 10%, transparent);
+}
+
+.dark
+  [data-worktree-custom-style]
+  [data-custom-agent-list]
+  .worktree-agent-row-hover[data-focused-agent-pane='true'] {
+  background: color-mix(in srgb, var(--color-blue-400) 13%, transparent);
+}
+
 /* The next sticky header scrolls the pinned one out of its slot; getStickyHeaderRowProps sets range and distance.
    Gated: without scroll timelines the animation would run as 0s time-based and hide the pinned header. */
 @keyframes worktree-sticky-push {

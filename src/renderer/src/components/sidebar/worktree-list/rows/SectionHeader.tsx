@@ -14,7 +14,6 @@ import '@/store/project-groups/project-group-owner-routing'
 import { getRepoExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import {
   getHeaderDragRepo,
-  isSingleHostProjectHeader,
   type GroupHeaderRow
 } from '../../../../../../shared/sidebar-list/row-types'
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
@@ -24,27 +23,17 @@ import { translateWorkspaceStatusHeaderLabel } from '../../workspace-status/pres
 import { getStickyHeaderRowProps, type StickyPushRange } from '../viewport/virtual-rows'
 import { getSidebarHeaderVisual } from './header-visuals'
 import { resolveProjectGroupHeaderColor } from './project-header-color'
-import { ProjectHeaderActions } from './ProjectHeaderActions'
 import {
   getProjectGroupHeaderPaddingLeft,
   PINNED_SECTION_HEADER_PADDING_LEFT,
   WORKTREE_SECTION_HEADER_PADDING_LEFT
 } from './indentation'
-import {
-  FolderPathStatusIndicator,
-  isFolderWorkspaceCreateDisabled
-} from './FolderPathStatusIndicator'
+import { FolderPathStatusIndicator } from './FolderPathStatusIndicator'
 import { RepoScanUnavailableIndicator } from './RepoScanUnavailableIndicator'
-import {
-  ProjectGroupCreateWorkspaceButton,
-  ProjectGroupHeaderMenu
-} from './project-group-header-actions'
-import {
-  RepoHeaderCreateWorkspaceButton,
-  RepoHeaderProjectActionsMenu
-} from './repo-header-project-actions'
+import { SectionHeaderTrailingActions } from './SectionHeaderTrailingActions'
 import { shouldIgnoreRepoHeaderToggle, toggleSectionHeaderCollapse } from './header-event-guards'
 import { SectionHeaderCollapseAffordance } from './SectionHeaderCollapseAffordance'
+import { getCustomProjectBoxHeaderConfig } from './custom-project-boxes'
 import { getWorktreeOptionId } from './option-dom'
 import type { SectionHeaderRowContext } from './section-header-row-context'
 import type { Translate } from '@/i18n/use-translate'
@@ -181,6 +170,21 @@ export function renderWorktreeSectionHeaderRow(
       onToggle={toggleHeader}
     />
   ) : null
+  const defaultPaddingLeft =
+    isRepoHeader || isProjectGroupHeader
+      ? getProjectGroupHeaderPaddingLeft(row.projectGroupDepth ?? 0)
+      : sectionPaddingLeft
+  const customBox = getCustomProjectBoxHeaderConfig({
+    customCardStyle: ctx.customCardStyle,
+    isPinnedHeader,
+    isRepoHeader,
+    isProjectGroupHeader,
+    projectGroupDepth: row.projectGroupDepth ?? 0,
+    isHeaderCollapsed,
+    count: row.count,
+    repoHeaderColor,
+    defaultPaddingLeft
+  })
   return (
     <div
       key={vItem.key}
@@ -195,7 +199,7 @@ export function renderWorktreeSectionHeaderRow(
       className={cn(
         'left-0 right-0',
         // Why: drop the inter-group spacer once the header pins so it sits flush at top (see getActiveStickyHeaderIndexForScroll).
-        args.hasHeaderTopSpacing && !isActiveStickyHeader && 'pt-1',
+        args.hasHeaderTopSpacing && !isActiveStickyHeader && (customBox.enabled ? 'pt-2' : 'pt-1'),
         isActiveStickyHeader
           ? cn(
               'sticky z-20 bg-worktree-sidebar',
@@ -214,6 +218,8 @@ export function renderWorktreeSectionHeaderRow(
           tabIndex={canToggle ? 0 : undefined}
           aria-label={hostContext ? `${label} — ${hostContext.label}` : undefined}
           aria-expanded={showHeaderCollapseAffordance ? !isHeaderCollapsed : undefined}
+          data-custom-project-header={customBox.enabled ? '' : undefined}
+          data-custom-project-collapsed={customBox.closed ? 'true' : undefined}
           data-root-project-header-key={rootProjectHeaderKey}
           data-root-project-header-host={rootProjectHeaderKey ? (row.hostId ?? '') : undefined}
           data-root-project-header-section-end={
@@ -246,7 +252,8 @@ export function renderWorktreeSectionHeaderRow(
           data-workspace-status={headerWorkspaceStatus ?? undefined}
           data-workspace-pin-drop-target={isPinnedHeader ? '' : undefined}
           className={cn(
-            'group relative flex h-7 w-full items-center gap-1.5 pr-2 text-left transition-all',
+            'group relative flex items-center gap-1.5 pr-2 text-left transition-all',
+            customBox.enabled ? 'mx-1.5 h-8 w-[calc(100%-0.75rem)]' : 'h-7 w-full',
             canToggle &&
               !(isDraggableRepoHeader || isDraggableProjectGroupHeader) &&
               'cursor-pointer',
@@ -262,13 +269,7 @@ export function renderWorktreeSectionHeaderRow(
               'rounded-md bg-worktree-sidebar-accent ring-1 ring-worktree-sidebar-ring/40',
             row.repo && 'overflow-hidden'
           )}
-          style={{
-            // Why: non-project headers like "All" are flat-list labels; don't reserve project hierarchy indent.
-            paddingLeft:
-              isRepoHeader || isProjectGroupHeader
-                ? getProjectGroupHeaderPaddingLeft(row.projectGroupDepth ?? 0)
-                : sectionPaddingLeft
-          }}
+          style={customBox.style}
           onDragOver={
             isPinnedHeader
               ? ctx.onWorkspacePinDragOver
@@ -363,51 +364,17 @@ export function renderWorktreeSectionHeaderRow(
           </div>
 
           {isPinnedHeader ? null : (
-            <ProjectHeaderActions>
-              {collapseAffordance}
-
-              {isProjectGroupHeader && !row.repo && projectGroupIdForHeader ? (
-                <ProjectGroupHeaderMenu
-                  groupId={projectGroupIdForHeader}
-                  hostId={projectGroupHostIdForHeader}
-                  label={label}
-                  projectGroup={folderBackedProjectGroup}
-                  onRefreshProjectGroup={ctx.onRefreshProjectGroup}
-                  onRename={ctx.onRenameProjectGroup}
-                  onDelete={ctx.onDeleteProjectGroup}
-                />
-              ) : null}
-
-              {folderBackedProjectGroup ? (
-                <ProjectGroupCreateWorkspaceButton
-                  projectGroup={folderBackedProjectGroup}
-                  label={label}
-                  pathStatus={projectGroupPathStatus}
-                  disabled={isFolderWorkspaceCreateDisabled(projectGroupPathStatus)}
-                  onCreate={ctx.onCreateFolderWorkspace}
-                />
-              ) : null}
-
-              {row.repo && ctx.groupBy === 'repo' ? (
-                <RepoHeaderProjectActionsMenu
-                  repo={row.repo}
-                  hostRepos={row.hostRepos}
-                  label={label}
-                  projectGroups={ctx.projectGroups}
-                  actions={ctx.projectActions}
-                />
-              ) : null}
-
-              {row.repo && ctx.groupBy === 'repo' ? (
-                <RepoHeaderCreateWorkspaceButton
-                  key={`${row.repo.executionHostId ?? 'local'}:${row.repo.connectionId ?? ''}`}
-                  repo={row.repo}
-                  label={label}
-                  pinHost={isSingleHostProjectHeader(row)}
-                  onCreateForRepo={ctx.projectActions.onCreateForRepo}
-                />
-              ) : null}
-            </ProjectHeaderActions>
+            <SectionHeaderTrailingActions
+              ctx={ctx}
+              row={row}
+              label={label}
+              collapseAffordance={collapseAffordance}
+              isProjectGroupHeader={isProjectGroupHeader}
+              projectGroupIdForHeader={projectGroupIdForHeader}
+              projectGroupHostIdForHeader={projectGroupHostIdForHeader}
+              folderBackedProjectGroup={folderBackedProjectGroup}
+              projectGroupPathStatus={projectGroupPathStatus}
+            />
           )}
         </div>
       </ProjectHeaderHostTooltip>

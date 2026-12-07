@@ -109,6 +109,7 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
       )}
       data-worktree-card-surface="true"
       data-worktree-card-v2={newCardStyleV2 ? '' : undefined}
+      data-worktree-card-custom={card.customCardStyle ? '' : undefined}
       data-worktree-card-single-line={titleOnlyCard || undefined}
       data-worktree-card-active={
         isActiveSurface && !isLineageDropTarget ? activeSurfaceVariant : undefined

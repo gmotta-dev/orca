@@ -31,6 +31,7 @@ import {
 } from './notice-rows'
 import { renderWorktreeItemRow, type WorktreeItemRowContext } from './item-row'
 import { LineageGuides } from './lineage-guides'
+import { isRowInCustomProjectBox, renderProjectBoxBackdrops } from './custom-project-boxes'
 import { renderWorktreeSectionHeaderRow } from './SectionHeader'
 import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
 import type { SectionHeaderRowContext } from './section-header-row-context'
@@ -42,6 +43,7 @@ export type WorktreeVirtualRowContext = {
   hiddenDragRanges: readonly { start: number; end: number }[]
   projection: LineageRowProjection
   newCardStyleV2: boolean
+  customCardStyle: boolean
   activeFamilyRoots: ReadonlySet<number>
   renderRows: RenderRow[]
   firstHeaderIndex: number
@@ -209,6 +211,16 @@ export function renderWorktreeVirtualRow(
     ({ start, end }) => frame.root >= start && frame.root <= end
   )
 
+  const prevRow = vItem.index > 0 ? ctx.renderRows[vItem.index - 1] : undefined
+  const inCustomProjectBox = isRowInCustomProjectBox(
+    ctx.renderRows,
+    vItem.index,
+    ctx.customCardStyle,
+    ctx.groupBy
+  )
+  const isCustomSiblingWorktree =
+    inCustomProjectBox && (prevRow?.type === 'item' || prevRow?.type === 'folder-workspace')
+
   return (
     <div
       key={vItem.key}
@@ -217,6 +229,8 @@ export function renderWorktreeVirtualRow(
       data-worktree-virtual-row-key={String(vItem.key)}
       data-worktree-virtual-row-start={vItem.start}
       data-index={vItem.index}
+      data-custom-project-item={inCustomProjectBox ? '' : undefined}
+      data-custom-sibling-worktree={isCustomSiblingWorktree ? '' : undefined}
       ref={ctx.measureVirtualRowElement}
       data-workspace-status-drop-target={itemWorkspaceStatus ? '' : undefined}
       data-workspace-status={itemWorkspaceStatus ?? undefined}
@@ -254,7 +268,13 @@ export function renderWorktreeVirtualRow(
             hidden={guidesInDraggedRange || familyHidden}
           />
         )}
-        <div className={cn('relative', sourceHidden && 'pointer-events-none opacity-0')}>
+        <div
+          className={cn(
+            'relative',
+            inCustomProjectBox && 'px-2',
+            sourceHidden && 'pointer-events-none opacity-0'
+          )}
+        >
           {folder
             ? renderFolderWorkspaceOption({
                 ctx: ctx.folderWorkspace,
@@ -344,8 +364,8 @@ export function renderActiveFamilyBackdrops(
             'transition-transform duration-150 ease-out will-change-transform'
         )}
         style={{
-          left: rootFrame.left + 4,
-          right: rootFrame.right,
+          left: rootFrame.left + (ctx.customCardStyle ? 10 : 4),
+          right: rootFrame.right + (ctx.customCardStyle ? 10 : 0),
           height,
           transform: getWorktreeVirtualRowTransform(top, rootPreviewOffset)
         }}
@@ -362,6 +382,17 @@ export function renderWorktreeVirtualRows(
 ): React.JSX.Element {
   return (
     <>
+      {renderProjectBoxBackdrops(
+        {
+          customCardStyle: ctx.customCardStyle,
+          groupBy: ctx.groupBy,
+          renderRows: ctx.renderRows,
+          firstHeaderIndex: ctx.firstHeaderIndex,
+          activeWorktreeId: ctx.item.activeWorktreeId,
+          activeWorkspaceExecutionHostId: ctx.item.activeWorkspaceExecutionHostId
+        },
+        virtualItems
+      )}
       {renderActiveFamilyBackdrops(ctx, virtualItems)}
       {virtualItems.map((vItem) => {
         const row = ctx.renderRows[vItem.index]

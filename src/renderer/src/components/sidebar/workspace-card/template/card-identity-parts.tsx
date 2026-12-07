@@ -37,7 +37,10 @@ import {
 } from '../metadata/worktree-card-meta-items'
 import { WorktreeHostContextBadge } from '../host/WorktreeHostContextBadge'
 import { WorktreeTitleInlineRename } from '../identity/WorktreeTitleInlineRename'
-import { useWorktreeCardRolledUpUnread } from '../surface/worktree-card-title-status'
+import {
+  useWorktreeCardRolledUpUnread,
+  useWorktreeCardTitleStatus
+} from '../surface/worktree-card-title-status'
 import { WorktreeCardTitleStatus } from '../surface/worktree-card-title-status-row'
 import {
   getReviewStatusLabel,
@@ -74,22 +77,38 @@ function CardTitle({
   const { affiliateListMode } = card
   // Bold and the unread dot are one signal: any unread the card speaks for, its own or a hidden one.
   const rolledUpUnread = useWorktreeCardRolledUpUnread()
+  const titleStatus = useWorktreeCardTitleStatus()
+  const customCollapsedDot = titleStatus?.customCollapsedDot ?? null
   return (
-    <WorktreeTitleInlineRename
-      displayName={card.visibleCardTitle}
-      disabled={card.isDeleting || affiliateListMode}
-      showUnreadEmphasis={card.showUnreadEmphasis || rolledUpUnread}
-      dimReadTitle={props.dimWhenRead === true && !card.isActiveSurface}
-      className="text-[13px] leading-5"
-      editingClassName="flex-1"
-      titleWrapper={props.tooltip === false ? withoutTitleTooltip : undefined}
-      onEditingChange={affiliateListMode ? undefined : card.setTitleRenaming}
-      onRename={card.handleRenameTitle}
-      beginEditing={!affiliateListMode && card.shouldBeginRename}
-      onBeginEditingConsumed={
-        affiliateListMode ? undefined : () => card.setRenamingWorktreeId(null)
-      }
-    />
+    <>
+      <WorktreeTitleInlineRename
+        displayName={card.visibleCardTitle}
+        disabled={card.isDeleting || affiliateListMode}
+        showUnreadEmphasis={card.showUnreadEmphasis || rolledUpUnread}
+        dimReadTitle={props.dimWhenRead === true && !card.isActiveSurface}
+        className="text-[13px] leading-5"
+        editingClassName="flex-1"
+        titleWrapper={props.tooltip === false ? withoutTitleTooltip : undefined}
+        onEditingChange={affiliateListMode ? undefined : card.setTitleRenaming}
+        onRename={card.handleRenameTitle}
+        beginEditing={!affiliateListMode && card.shouldBeginRename}
+        onBeginEditingConsumed={
+          affiliateListMode ? undefined : () => card.setRenamingWorktreeId(null)
+        }
+      />
+      {customCollapsedDot ? (
+        <span
+          className={cn(
+            'ml-1 inline-block size-1.5 shrink-0 rounded-full',
+            customCollapsedDot === 'working'
+              ? 'bg-agent-working-text animate-pulse motion-reduce:animate-none'
+              : 'bg-status-success'
+          )}
+          aria-hidden="true"
+          data-custom-collapsed-status-dot={customCollapsedDot}
+        />
+      ) : null}
+    </>
   )
 }
 

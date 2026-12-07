@@ -84,6 +84,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   const cardStyle = useAppStore(selectDrawnWorktreeCardStyle)
   const newCardStyle = cardStyle !== 'classic'
   const newCardStyleV2 = cardStyle === 'v2'
+  const customCardStyle = cardStyle === 'custom'
   // Why stable: a new object re-renders every project header's menu tree on each workspace switch.
   const projectActions = useMemo<RepoHeaderProjectActions>(
     () => ({
@@ -354,6 +355,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     projectActions,
     newCardStyle,
     newCardStyleV2,
+    customCardStyle,
     projectGroups,
     session,
     runtime,
@@ -379,6 +381,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
       <div
         ref={setScrollRootRef}
         data-worktree-sidebar
+        data-worktree-custom-style={customCardStyle ? '' : undefined}
         tabIndex={0}
         role="listbox"
         aria-label={t('auto.components.sidebar.WorktreeList.bfbedc547b', 'Worktrees')}

@@ -100,6 +100,7 @@ type Props = {
   stateDotSize?: 'sm' | 'md'
   /** Why: inline-in-card variant drops the redundant chevron and identity glyph in its tighter layout. */
   hideIdentityIcon?: boolean
+  hideTime?: boolean
   hideExpand?: boolean
   /** Reuse the row's hover tint to show the focused terminal pane's agent. */
   isFocusedPane?: boolean
@@ -126,6 +127,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
   isUnvisited = false,
   stateDotSize = 'md',
   hideIdentityIcon = false,
+  hideTime = false,
   hideExpand = false,
   isFocusedPane = false,
   childAgentCount,
@@ -219,7 +221,7 @@ const DashboardAgentRow = React.memo(function DashboardAgentRow({
 
   const startedTimeAgo = startedAt !== null ? formatTimeAgo(startedAt, now, t) : null
   const doneTimeAgo = doneAt !== null ? formatTimeAgo(doneAt, now, t) : null
-  const relativeTimestamp = noUpdateLabel ?? doneTimeAgo ?? startedTimeAgo
+  const relativeTimestamp = hideTime ? null : (noUpdateLabel ?? doneTimeAgo ?? startedTimeAgo)
   const tsParts: string[] = noUpdateLabel ? [noUpdateLabel] : []
   if (startedTimeAgo !== null) {
     tsParts.push(

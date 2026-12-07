@@ -3,6 +3,8 @@ export type WorktreeCardDisplaySettings = {
   worktreeCardDetailsRow?: boolean
   /** Minimal (v2) worktree card layout (when experimentalNewWorktreeCardStyle is on). */
   experimentalWorktreeCardV2?: boolean
+  /** Boxed project-card sidebar layout with worktree-level thread collapse. */
+  experimentalWorktreeCardCustom?: boolean
   /** Main-owned cohort flag: existing profiles keep the Card style switcher; new profiles stay on Minimal (v2). */
   worktreeCardStyleInSettings?: boolean
 }

@@ -29,6 +29,7 @@ import {
 import { getDeleteStateForWorktreeHost } from '../../workspace-actions/deletion/worktree-delete-state-host-match'
 import {
   selectDrawsNewWorktreeCards,
+  selectDrawsWorktreeCardCustom,
   selectDrawsWorktreeCardV2
 } from '@/store/appearance/worktree-card-style'
 
@@ -67,8 +68,10 @@ export function useWorktreeCardFoundation({
   // A one-line card is always the Compact card, which only the default style has.
   const drawsNewCards = useAppStore(selectDrawsNewWorktreeCards)
   const drawsCardV2 = useAppStore(selectDrawsWorktreeCardV2)
+  const drawsCardCustom = useAppStore(selectDrawsWorktreeCardCustom)
   const newCardStyle = drawsNewCards && !compactLine
   const newCardStyleV2 = drawsCardV2 && !compactLine
+  const customCardStyle = drawsCardCustom && !compactLine
   const compactWorktreeCards = compactLine || settings?.compactWorktreeCards === true
   const cardDetails = useMemo(
     () => getWorktreeCardDetails(cardProps, { compactWorktreeCards, newCardStyle }),
@@ -252,6 +255,7 @@ export function useWorktreeCardFoundation({
     hasProjectGroups,
     newCardStyle,
     newCardStyleV2,
+    customCardStyle,
     compactCards,
     cardDetails,
     handleEditIssue,
