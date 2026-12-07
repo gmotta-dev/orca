@@ -22,6 +22,7 @@ import {
 import { useComposerTargetState } from './composer-state/composer-target-state'
 import { useComposerExternalSync } from './composer-state/composer-external-sync'
 import { useComposerSourceState } from './composer-state/composer-source-state'
+import { useDefaultOriginBranchPreselect } from './composer-state/workspace-start-point/use-default-origin-branch-preselect'
 import { useComposerSubmitOrchestration } from './composer-state/composer-submit-orchestration'
 import { assembleComposerModel } from './composer-state/assemble-composer-model'
 import type {
@@ -81,6 +82,16 @@ export function useComposerState(options: UseComposerStateOptions): UseComposerS
   const target = useComposerTargetState(options, COMPOSER_DECISIONS)
   const external = useComposerExternalSync(target)
   const source = useComposerSourceState(target, external)
+  useDefaultOriginBranchPreselect({
+    repoId: target.initialTargetState.repoId,
+    selectedRepo: target.runtimeTargetSelection.selectedRepo,
+    selectedRepoIsGit: target.runtimeTargetSelection.selectedRepoIsGit,
+    selectedRepoRequiresConnection: target.runtimeTargetSelection.selectedRepoRequiresConnection,
+    isProjectGroupTarget: target.runtimeTargetSelection.isProjectGroupTarget,
+    baseBranch: target.workspaceIdentityState.baseBranch,
+    linkedWorkItem: target.sourceContextState.linkedWorkItem,
+    onSmartBranchSelect: source.workItemSourceActions.handleSmartBranchSelect
+  })
   const submit = useComposerSubmitOrchestration(target, external, source)
   const model = assembleComposerModel(target, external, source, submit)
   const builtCard = buildComposerCardProps(model)

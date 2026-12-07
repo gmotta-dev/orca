@@ -10,7 +10,7 @@ import type { MrStateFilter } from './smart-workspace-localized-options'
 import type { CrossRepoPrompt } from '../name-field/smart-workspace-name-field-model'
 
 export function useWorkItemSourceState(textOnly: boolean, value: string) {
-  const [mode, setMode] = useState<SmartNameMode>(textOnly ? 'text' : 'smart')
+  const [mode, setMode] = useState<SmartNameMode>(textOnly ? 'text' : 'branches')
   const [mrStateFilter, setMrStateFilter] = useState<MrStateFilter>('opened')
   const [debouncedQuery, setDebouncedQuery] = useState(value)
   const [rawGithubItems, setGithubItems] = useState<GitHubWorkItem[]>([])

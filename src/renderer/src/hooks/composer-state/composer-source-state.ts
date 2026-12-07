@@ -28,6 +28,7 @@ export function useComposerSourceState(
     linkedWorkItem: target.sourceContextState.linkedWorkItem,
     name: target.sourceContextState.name,
     pushTarget: target.workspaceIdentityState.pushTarget,
+    reuseSelectedBranch: target.workspaceIdentityState.reuseSelectedBranch,
     setBranchNameOverride: target.workspaceIdentityState.setBranchNameOverride,
     setBranchIntent: target.workspaceIdentityState.setBranchIntent,
     setBranchNameOverridePreservesNameEdits:
@@ -217,6 +218,9 @@ export function useComposerSourceState(
   const workItemSourceActions = useWorkItemSourceActions({
     setBranchIntent: target.workspaceIdentityState.setBranchIntent,
     branchAutoNameRef: target.asyncComposerState.branchAutoNameRef,
+    branchNameOverride: target.workspaceIdentityState.branchNameOverride,
+    branchNameOverridePreservesNameEdits:
+      target.workspaceIdentityState.branchNameOverridePreservesNameEdits,
     lastAutoNameRef: target.asyncComposerState.lastAutoNameRef,
     name: target.sourceContextState.name,
     repoId: target.initialTargetState.repoId,

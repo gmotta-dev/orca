@@ -129,7 +129,6 @@ export function ComposerBranchChoice({
                 ref={branchNameInputRef}
                 variant="code"
                 surface="background"
-                autoFocus
                 value={branchNameOverride ?? ''}
                 onChange={(event) => onBranchNameOverrideChange(event.target.value)}
                 placeholder={t('workspace.branchChoice.automaticName', 'Automatic name')}

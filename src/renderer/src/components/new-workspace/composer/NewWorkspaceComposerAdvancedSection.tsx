@@ -210,7 +210,7 @@ export function NewWorkspaceComposerAdvancedSection({
           )}
         >
           <div className="flex flex-col border-t border-border">
-            {smartNameSelection ? (
+            {smartNameSelection && !selectedRepoIsGit ? (
               <div className={PROPERTY_ROW_CLASS}>
                 <label htmlFor={nameInputId} className={PROPERTY_KEY_CLASS}>
                   {t('auto.components.NewWorkspaceComposerCard.2688050e4b', 'Name')}

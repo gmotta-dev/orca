@@ -53,11 +53,7 @@ export function TsReferencesPanel(): React.JSX.Element | null {
   // Reset collapsed state and default selection to the first reference item whenever results update.
   useEffect(() => {
     setCollapsedPaths(new Set())
-    if (groups.length > 0 && groups[0].items.length > 0) {
-      setSelectedIndex(1)
-    } else {
-      setSelectedIndex(0)
-    }
+    setSelectedIndex(groups.length > 0 && groups[0].items.length > 0 ? 1 : 0)
   }, [groups])
 
   // Auto-focus the references panel when triggered via gr / Shift+F12.
@@ -134,7 +130,7 @@ export function TsReferencesPanel(): React.JSX.Element | null {
   }, [])
 
   const openReference = useCallback(
-    (item: TsReferenceItem) => {
+    (item: TsReferenceItem, shouldClose = false) => {
       if (!worktreeId || !worktreePath) {
         return
       }
@@ -146,8 +142,11 @@ export function TsReferencesPanel(): React.JSX.Element | null {
         line: item.line,
         column: item.column
       })
+      if (shouldClose) {
+        close()
+      }
     },
-    [worktreeId, worktreePath, runtimeEnvironmentId]
+    [worktreeId, worktreePath, runtimeEnvironmentId, close]
   )
 
   const handleKeyDown = useCallback(
@@ -245,7 +244,7 @@ export function TsReferencesPanel(): React.JSX.Element | null {
           if (currentRow.kind === 'group') {
             toggleGroupCollapsed(currentRow.group.filePath)
           } else {
-            openReference(currentRow.item)
+            openReference(currentRow.item, event.shiftKey)
           }
         }
       }
@@ -390,9 +389,9 @@ export function TsReferencesPanel(): React.JSX.Element | null {
                   tabIndex={-1}
                   role="treeitem"
                   aria-selected={isSelected}
-                  onClick={() => {
+                  onClick={(event) => {
                     setSelectedIndex(rowIndex)
-                    openReference(row.item)
+                    openReference(row.item, event.shiftKey)
                   }}
                   className={cn(
                     'flex w-full items-baseline gap-2 py-0.5 pl-7 pr-2 text-left font-mono text-[11px]',

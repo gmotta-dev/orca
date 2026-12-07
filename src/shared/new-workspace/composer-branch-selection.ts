@@ -1,5 +1,6 @@
 import type { GitPushTarget } from '../worktree/types'
 import { branchRefLabel } from '../git/refs/branch-ref-label'
+import { slugifyWorkspaceNameToBranch } from './branch-name-slug'
 
 export type ComposerBranchSelection = {
   baseBranch: string
@@ -76,7 +77,7 @@ export function resolveComposerBranchReuse(args: {
     : null
   return {
     reuseEligibleBranch,
-    defaultReuse: reuseEligibleBranch !== null
+    defaultReuse: false
   }
 }
 
@@ -143,7 +144,10 @@ export function resolveComposerBranchNameOverrideForCreate(args: {
   if (args.preserveWorkspaceNameEdits) {
     return args.branchNameOverride
   }
-  return args.workspaceName === args.branchAutoName ? args.branchNameOverride : undefined
+  return args.workspaceName === args.branchAutoName ||
+    slugifyWorkspaceNameToBranch(args.workspaceName) === args.branchAutoName
+    ? args.branchNameOverride
+    : undefined
 }
 
 export function resolveComposerManualBranchNameChange(args: {

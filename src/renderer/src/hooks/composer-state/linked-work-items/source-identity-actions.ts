@@ -12,6 +12,7 @@ type SourceIdentityActionsInput = Pick<
   | 'linkedWorkItem'
   | 'name'
   | 'pushTarget'
+  | 'reuseSelectedBranch'
   | 'setBranchNameOverride'
   | 'setBranchIntent'
   | 'setBranchNameOverridePreservesNameEdits'
@@ -43,6 +44,7 @@ import type { GitHubWorkItem } from '../../../../../shared/github/work-items/wor
 import { shouldApplyWorkspaceSourceAutoName } from '../../../../../shared/new-workspace/workspace-source'
 import { isLinearLinkedWorkItem } from '@/lib/work-items/linear/linear-linked-work-item'
 import { resolveComposerManualBranchNameChange } from '../../../../../shared/new-workspace/composer-branch-selection'
+import { slugifyWorkspaceNameToBranch } from '../../../../../shared/new-workspace/branch-name-slug'
 
 export function useSourceIdentityActions(input: SourceIdentityActionsInput) {
   const {
@@ -56,6 +58,7 @@ export function useSourceIdentityActions(input: SourceIdentityActionsInput) {
     linkedWorkItem,
     name,
     pushTarget,
+    reuseSelectedBranch,
     setBranchNameOverride,
     setBranchIntent,
     setBranchNameOverridePreservesNameEdits,
@@ -219,7 +222,14 @@ export function useSourceIdentityActions(input: SourceIdentityActionsInput) {
       } else if (name !== lastAutoNameRef.current) {
         lastAutoNameRef.current = ''
       }
-      if (
+      if (!reuseSelectedBranch && !linkedWorkItem && !branchNameOverridePreservesNameEdits) {
+        const nextSlug = slugifyWorkspaceNameToBranch(nextName)
+        branchAutoNameRef.current = nextSlug
+        setBranchNameOverride(nextSlug || undefined)
+        if (branchIntent === 'create-new') {
+          setBranchIntent('create-new')
+        }
+      } else if (
         branchNameOverride &&
         !branchNameOverridePreservesNameEdits &&
         nextName !== branchAutoNameRef.current
@@ -231,11 +241,15 @@ export function useSourceIdentityActions(input: SourceIdentityActionsInput) {
       setCreateError(null)
     },
     [
+      branchIntent,
       branchNameOverride,
       branchNameOverridePreservesNameEdits,
+      linkedWorkItem,
       name,
+      reuseSelectedBranch,
       branchAutoNameRef,
       lastAutoNameRef,
+      setBranchIntent,
       setBranchNameOverride,
       setCreateError,
       setName,
