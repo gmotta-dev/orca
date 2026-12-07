@@ -24,6 +24,7 @@ import { WorktreeSymlinksSection } from '../worktrees/WorktreeSymlinksSection'
 import { SparsePresetSettingsSection } from '../worktrees/SparsePresetSettingsSection'
 import { RepositoryFormatterSection } from '../RepositoryFormatterSection'
 import { RepositoryWindowsRuntimeSection } from '../runtime/RepositoryWindowsRuntimeSection'
+import { RepositoryAgentDefaultsSection } from '../RepositoryAgentDefaultsSection'
 import { RepositoryAgentTrustSection } from '../RepositoryAgentTrustSection'
 import { RepositoryBrowserProfileSection } from '../RepositoryBrowserProfileSection'
 import { RepositoryMcpSection } from '../mcp/RepositoryMcpSection'
@@ -218,6 +219,16 @@ export function ProjectSettingsSubpageView(
           searchEntries={props.projectRuntimeEntries}
         />
       ) : null
+      break
+    case 'agent-defaults':
+      content = (
+        <RepositoryAgentDefaultsSection
+          key={`agent-defaults-${repo.id}-${selectedHostId}`}
+          repo={repo}
+          updateRepo={updateSelectedRepo}
+          forceVisible
+        />
+      )
       break
     case 'agents':
       content = (

@@ -1,4 +1,5 @@
 import {
+  Bot,
   FolderGit2,
   GitBranch,
   GitFork,
@@ -9,6 +10,7 @@ import {
   ShieldCheck,
   Terminal
 } from 'lucide-react'
+import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import type { Project } from '../../../../../../shared/project/project-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { OrcaHooks } from '../../../../../../shared/workspace-setup/orca-yaml-hook-types'
@@ -24,6 +26,7 @@ export type ProjectSettingsSubpage =
   | 'hooks'
   | 'worktrees'
   | 'hosts'
+  | 'agent-defaults'
   | 'agents'
   | 'mcp'
   | 'source-control'
@@ -66,6 +69,8 @@ export function getProjectSubPageTitle(subpage: ProjectSettingsSubpage, t: Trans
       return t('settings.project.hub.worktrees', 'Worktrees & files')
     case 'hosts':
       return t('settings.project.hub.hosts', 'Hosts & runtime')
+    case 'agent-defaults':
+      return t('settings.repositoryAgentDefaults.title', 'Default chat agent')
     case 'agents':
       return t('settings.project.hub.agents', 'Agent trust & browser')
     case 'mcp':
@@ -220,6 +225,20 @@ export function ProjectSettingsHub({
             onClick={() => onOpenSubpage('hosts')}
           />
         ) : null}
+        <SettingsNavigationRow
+          icon={<Bot className="size-4" />}
+          title={t('settings.repositoryAgentDefaults.title', 'Default chat agent')}
+          description={t(
+            'settings.repositoryAgentDefaults.description',
+            'Override the default AI agent, model, and effort for new chats in this project.'
+          )}
+          value={
+            repo.agentDefaults?.defaultAgent
+              ? getAgentLabel(repo.agentDefaults.defaultAgent)
+              : undefined
+          }
+          onClick={() => onOpenSubpage('agent-defaults')}
+        />
         <SettingsNavigationRow
           icon={<ShieldCheck className="size-4" />}
           title={t('settings.project.hub.agents', 'Agent trust & browser')}
