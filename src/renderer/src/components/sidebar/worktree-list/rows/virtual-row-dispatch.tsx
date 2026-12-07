@@ -31,7 +31,7 @@ import {
 } from './notice-rows'
 import { renderWorktreeItemRow, type WorktreeItemRowContext } from './item-row'
 import { LineageGuides } from './lineage-guides'
-import { isRowInCustomProjectBox, renderProjectBoxBackdrops } from './custom-project-boxes'
+import { getCustomProjectBoxRowPosition, renderProjectBoxBackdrops } from './custom-project-boxes'
 import { renderWorktreeSectionHeaderRow } from './SectionHeader'
 import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
 import type { SectionHeaderRowContext } from './section-header-row-context'
@@ -143,7 +143,9 @@ export function renderWorktreeVirtualRow(
         ctx: ctx.header,
         row,
         vItem,
-        isActiveStickyHeader: ctx.activeStickyRef.current.groupIndex === vItem.index,
+        isActiveStickyHeader: ctx.customCardStyle
+          ? false
+          : ctx.activeStickyRef.current.groupIndex === vItem.index,
         hasStickyHost: ctx.activeStickyRef.current.hostIndex !== null,
         stickyPush: ctx.activeStickyRef.current.groupPush,
         hasHeaderTopSpacing: shouldUseHeaderTopSpacing({
@@ -211,15 +213,12 @@ export function renderWorktreeVirtualRow(
     ({ start, end }) => frame.root >= start && frame.root <= end
   )
 
-  const prevRow = vItem.index > 0 ? ctx.renderRows[vItem.index - 1] : undefined
-  const inCustomProjectBox = isRowInCustomProjectBox(
+  const customBoxPos = getCustomProjectBoxRowPosition(
     ctx.renderRows,
     vItem.index,
     ctx.customCardStyle,
     ctx.groupBy
   )
-  const isCustomSiblingWorktree =
-    inCustomProjectBox && (prevRow?.type === 'item' || prevRow?.type === 'folder-workspace')
 
   return (
     <div
@@ -229,8 +228,8 @@ export function renderWorktreeVirtualRow(
       data-worktree-virtual-row-key={String(vItem.key)}
       data-worktree-virtual-row-start={vItem.start}
       data-index={vItem.index}
-      data-custom-project-item={inCustomProjectBox ? '' : undefined}
-      data-custom-sibling-worktree={isCustomSiblingWorktree ? '' : undefined}
+      data-custom-project-item={customBoxPos.inBox ? '' : undefined}
+      data-custom-sibling-worktree={customBoxPos.isSibling ? '' : undefined}
       ref={ctx.measureVirtualRowElement}
       data-workspace-status-drop-target={itemWorkspaceStatus ? '' : undefined}
       data-workspace-status={itemWorkspaceStatus ?? undefined}
@@ -258,7 +257,14 @@ export function renderWorktreeVirtualRow(
       <div
         className="relative"
         data-worktree-lineage-row={frame.guides ? '' : undefined}
-        style={{ paddingTop: frame.before, paddingBottom: frame.closing + frame.after }}
+        style={{
+          paddingTop: customBoxPos.inBox ? (customBoxPos.isFirst ? 5 : 4) : frame.before,
+          paddingBottom: customBoxPos.inBox
+            ? customBoxPos.isLast
+              ? 5
+              : 4
+            : frame.closing + frame.after
+        }}
       >
         {frame.guides && (
           <LineageGuides
@@ -271,7 +277,7 @@ export function renderWorktreeVirtualRow(
         <div
           className={cn(
             'relative',
-            inCustomProjectBox && 'px-2',
+            customBoxPos.inBox && 'px-[10px]',
             sourceHidden && 'pointer-events-none opacity-0'
           )}
         >

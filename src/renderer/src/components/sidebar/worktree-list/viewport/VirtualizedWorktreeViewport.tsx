@@ -155,7 +155,8 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     firstHeaderIndex,
     scrollRef,
     scrollOffsetRef,
-    programmaticScrollMarks
+    programmaticScrollMarks,
+    customCardStyle
   })
   const rowGeometry = useWorktreeRowGeometry({ rows, projection, virtualization, scrollRef })
 

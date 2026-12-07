@@ -2993,19 +2993,26 @@ html.native-shell .app-layout {
 /* Custom boxed project-card sidebar style (Card style: Custom). */
 [data-worktree-custom-style] [data-worktree-project-box] {
   background: color-mix(in srgb, var(--card) 92%, var(--worktree-sidebar));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--worktree-sidebar-foreground) 9%, transparent);
 }
 
 .dark [data-worktree-custom-style] [data-worktree-project-box] {
   background: color-mix(in srgb, var(--worktree-sidebar-foreground) 2.5%, var(--worktree-sidebar));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--worktree-sidebar-foreground) 8%, transparent);
 }
 
-[data-worktree-custom-style] [data-worktree-project-box][data-has-active='true'] {
+[data-worktree-custom-style] [data-worktree-project-box-border] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--worktree-sidebar-foreground) 9%, transparent);
+}
+
+.dark [data-worktree-custom-style] [data-worktree-project-box-border] {
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 8.5%, transparent);
+}
+
+[data-worktree-custom-style] [data-worktree-project-box-border][data-has-active='true'] {
   box-shadow: inset 0 0 0 1px
     color-mix(
       in srgb,
-      var(--proj-tint, var(--worktree-sidebar-ring)) 28%,
+      var(--proj-tint, var(--worktree-sidebar-ring)) 30%,
       color-mix(in srgb, var(--worktree-sidebar-foreground) 12%, transparent)
     );
 }

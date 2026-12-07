@@ -76,6 +76,7 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
     templateContent
   )
   const { cardStyle } = geometryFor(frame.statusLane)
+  const effectiveCardStyle = card.customCardStyle && contentIndent === 0 ? undefined : cardStyle
   const titleOnlyCard = frame.singleLine
 
   const cardBody = (
@@ -84,15 +85,17 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
         WORKTREE_CARD_SURFACE_CLASS_NAME,
         'flex flex-col',
         // A bot's line is as tall as its chat's row.
-        titleOnlyCard
-          ? card.compactLine
-            ? 'py-px'
-            : 'py-2'
-          : newCardStyleV2
-            ? 'py-1.5'
-            : 'pt-1.25 pb-1.5',
-        newCardStyleV2 && !frame.statusLane && 'pr-2',
-        flushSurface && 'w-[calc(100%-0.25rem)]',
+        card.customCardStyle
+          ? 'w-full px-2 py-1.5'
+          : titleOnlyCard
+            ? card.compactLine
+              ? 'py-px'
+              : 'py-2'
+            : newCardStyleV2
+              ? 'py-1.5'
+              : 'pt-1.25 pb-1.5',
+        !card.customCardStyle && newCardStyleV2 && !frame.statusLane && 'pr-2',
+        !card.customCardStyle && flushSurface && 'w-[calc(100%-0.25rem)]',
         // Navigation updates the live attribute before React; it must own the complete active style.
         isLineageDropTarget
           ? 'border-worktree-sidebar-foreground/40 bg-worktree-sidebar-accent text-worktree-sidebar-accent-foreground ring-1 ring-inset ring-worktree-sidebar-ring/60'
@@ -128,7 +131,7 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
       onDragStart={!affiliateListMode && nativeDragEnabled ? handleDragStart : undefined}
       onDragEnd={!affiliateListMode && nativeDragEnabled ? handleDragEnd : undefined}
       aria-busy={isDeleting}
-      style={cardStyle}
+      style={effectiveCardStyle}
     >
       {isDeleting && (
         <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-background/50 backdrop-blur-[1px]">

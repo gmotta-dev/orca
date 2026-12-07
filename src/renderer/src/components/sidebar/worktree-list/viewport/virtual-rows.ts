@@ -28,7 +28,8 @@ export function estimateRenderRowSize(
   rows: readonly RenderRow[],
   index: number,
   firstHeaderIndex: number,
-  _activeStickyHeaderIndex: number | null
+  _activeStickyHeaderIndex: number | null,
+  customCardStyle = false
 ): number {
   const row = rows[index]
   if (row?.type === 'host-header') {
@@ -45,17 +46,10 @@ export function estimateRenderRowSize(
     )
   }
   if (row?.type === 'header') {
-    return (
-      GROUP_HEADER_ROW_HEIGHT +
-      6 +
-      (shouldUseHeaderTopSpacing({
-        rows,
-        index,
-        firstHeaderIndex
-      })
-        ? SECONDARY_GROUP_HEADER_TOP_MARGIN
-        : 0)
-    )
+    const topSpace = shouldUseHeaderTopSpacing({ rows, index, firstHeaderIndex })
+    return customCardStyle
+      ? 32 + (topSpace ? 8 : 0)
+      : GROUP_HEADER_ROW_HEIGHT + 6 + (topSpace ? SECONDARY_GROUP_HEADER_TOP_MARGIN : 0)
   }
   if (row?.type === 'imported-worktrees-card' || row?.type === 'new-external-worktrees-inbox') {
     return IMPORTED_WORKTREES_LINE_ROW_HEIGHT + 6

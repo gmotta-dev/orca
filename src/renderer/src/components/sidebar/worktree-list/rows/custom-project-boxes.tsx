@@ -9,28 +9,54 @@ import { getWorktreeVirtualRowTransform, shouldUseHeaderTopSpacing } from '../vi
 import { getRenderRowKey, type RenderRow } from '../listing/render-row'
 import { resolveProjectGroupHeaderColor } from './project-header-color'
 
-export function isRowInCustomProjectBox(
+export type CustomProjectBoxRowPosition = {
+  inBox: boolean
+  isFirst: boolean
+  isLast: boolean
+  isSibling: boolean
+}
+
+const NOT_IN_CUSTOM_BOX: CustomProjectBoxRowPosition = {
+  inBox: false,
+  isFirst: false,
+  isLast: false,
+  isSibling: false
+}
+
+export function getCustomProjectBoxRowPosition(
   rows: readonly RenderRow[],
   index: number,
   customCardStyle: boolean,
   groupBy: WorktreeGroupBy
-): boolean {
+): CustomProjectBoxRowPosition {
   if (!customCardStyle || groupBy !== 'repo') {
-    return false
+    return NOT_IN_CUSTOM_BOX
   }
+  let inBox = false
   for (let i = index - 1; i >= 0; i -= 1) {
     const candidate = rows[i]
     if (candidate?.type === 'host-header') {
-      return false
+      return NOT_IN_CUSTOM_BOX
     }
     if (candidate?.type === 'header' && (candidate.projectGroupDepth ?? 0) === 0) {
-      return (
+      inBox =
         candidate.key !== PINNED_GROUP_KEY &&
         (candidate.repo !== undefined || candidate.projectGroup !== undefined)
-      )
+      break
     }
   }
-  return false
+  if (!inBox) {
+    return NOT_IN_CUSTOM_BOX
+  }
+  const prevRow = index > 0 ? rows[index - 1] : undefined
+  const nextRow = index + 1 < rows.length ? rows[index + 1] : undefined
+  const isFirst = prevRow?.type === 'header'
+  const isSibling = prevRow?.type === 'item' || prevRow?.type === 'folder-workspace'
+  const isLast =
+    !nextRow ||
+    nextRow.type === 'host-header' ||
+    (nextRow.type === 'header' && (nextRow.projectGroupDepth ?? 0) === 0)
+  return { inBox, isFirst, isLast, isSibling }
 }
 
 export function renderProjectBoxBackdrops(
@@ -120,27 +146,33 @@ export function renderProjectBoxBackdrops(
         headerKey: row.key,
         badgeColor: row.repo?.badgeColor
       })
+      const shapeClass = cn(
+        'pointer-events-none absolute left-1.5 right-1.5 top-0',
+        includesTop && 'rounded-t-[11px]',
+        includesBottom && 'rounded-b-[11px]'
+      )
+      const boxStyle = {
+        height,
+        transform: getWorktreeVirtualRowTransform(top, 0),
+        ...(tint ? { '--proj-tint': tint } : {})
+      } as React.CSSProperties
       boxes.push(
-        <div
-          key={`project-box:${getRenderRowKey(row)}`}
-          aria-hidden="true"
-          data-worktree-project-box=""
-          data-has-active={hasActive ? 'true' : undefined}
-          data-box-top={includesTop ? '' : undefined}
-          data-box-bottom={includesBottom ? '' : undefined}
-          className={cn(
-            'pointer-events-none absolute left-1.5 right-1.5 top-0',
-            includesTop && 'rounded-t-[11px]',
-            includesBottom && 'rounded-b-[11px]'
-          )}
-          style={
-            {
-              height,
-              transform: getWorktreeVirtualRowTransform(top, 0),
-              ...(tint ? { '--proj-tint': tint } : {})
-            } as React.CSSProperties
-          }
-        />
+        <React.Fragment key={`project-box:${getRenderRowKey(row)}`}>
+          <div
+            aria-hidden="true"
+            data-worktree-project-box=""
+            data-has-active={hasActive ? 'true' : undefined}
+            className={shapeClass}
+            style={boxStyle}
+          />
+          <div
+            aria-hidden="true"
+            data-worktree-project-box-border=""
+            data-has-active={hasActive ? 'true' : undefined}
+            className={cn(shapeClass, 'z-10')}
+            style={boxStyle}
+          />
+        </React.Fragment>
       )
     }
     i = end + 1

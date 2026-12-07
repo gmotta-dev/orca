@@ -37,12 +37,8 @@ export function SectionCollapseAllButton({
         <span
           {...toggleAttributes}
           className={cn(
-            // Why: the slot keeps its width at rest so revealing it on hover never shifts the title.
-            'flex w-6 shrink-0 text-muted-foreground/80 transition-opacity',
-            'can-hover:pointer-events-none can-hover:opacity-0',
-            'can-hover:group-hover/sidebar-header:pointer-events-auto can-hover:group-hover/sidebar-header:opacity-100',
-            'can-hover:focus-within:pointer-events-auto can-hover:focus-within:opacity-100',
-            announcing && 'can-hover:pointer-events-auto can-hover:opacity-100'
+            'flex w-6 shrink-0 text-muted-foreground/70 transition-colors group-hover/sidebar-header:text-muted-foreground',
+            announcing && 'text-foreground'
           )}
         >
           <TooltipTrigger asChild>

@@ -87,18 +87,21 @@ export function RepoMarkView({
 }): React.JSX.Element {
   const sizes = MARK_SIZES[size]
   const repoIcon = appearance.icon
-  // Letters and pictures fill the mark; icons and emoji sit inset on a tile.
+  // Letters, pictures, and emojis render without a boxed tile; only lucide icons sit on a faint tile.
+  const isEmoji = repoIcon.type === 'emoji'
   const fills = repoIcon.type === 'letters' || repoIcon.type === 'image'
-  const glyphSize = fills ? 'size-full' : sizes.icon
+  const glyphSize = fills ? 'size-full' : isEmoji ? 'size-full leading-none' : sizes.icon
   return (
     <span
       aria-hidden="true"
       className={cn(
-        'inline-flex shrink-0 items-center justify-center overflow-hidden',
-        sizes.box,
+        'inline-flex shrink-0 items-center justify-center',
+        isEmoji
+          ? 'size-4.5 overflow-visible text-[15px] leading-none'
+          : cn('overflow-hidden', sizes.box),
         className
       )}
-      style={fills ? undefined : glyphTileStyle(appearance.color)}
+      style={fills || isEmoji ? undefined : glyphTileStyle(appearance.color)}
     >
       <RepoIconGlyph
         repoIcon={repoIcon}
