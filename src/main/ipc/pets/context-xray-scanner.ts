@@ -15,7 +15,7 @@ import type {
   ContextXRaySession,
   ContextXRaySnapshot
 } from '../../../shared/pets/orca-tamagotchi-types'
-import type { ParsedTranscriptMetrics } from './context-xray-classifier'
+import { finalizeSessionDiagnostics, type ParsedTranscriptMetrics } from './context-xray-classifier'
 import {
   parseAntigravityTranscriptLines,
   parseClaudeTranscriptLines,
@@ -237,6 +237,7 @@ export async function scanContextXRaySnapshot(store: Store): Promise<ContextXRay
 
     const lastActiveMs = metrics.lastTimestampMs ?? item.mtimeMs
     const firstActiveMs = metrics.firstTimestampMs ?? lastActiveMs
+    const diagnostics = finalizeSessionDiagnostics(metrics)
     sessions.push({
       sessionId: `${item.agent}:${metrics.sessionId}`,
       agent: item.agent,
@@ -253,6 +254,9 @@ export async function scanContextXRaySnapshot(store: Store): Promise<ContextXRay
       cacheReadTokens: metrics.cacheReadTokens,
       cacheWriteTokens: metrics.cacheWriteTokens,
       totalTokens,
+      peakTurnTokens: metrics.peakTurnTokens,
+      thinkingDurationMs: metrics.thinkingDurationMs,
+      toolsDurationMs: metrics.toolsDurationMs,
       estimatedCostUsd: estimateSessionCost(metrics),
       isBotOrAutomation: detectBotOrAutomation(metrics, botMarkers),
       categoryChars: metrics.categoryChars,
@@ -260,7 +264,11 @@ export async function scanContextXRaySnapshot(store: Store): Promise<ContextXRay
       docsRead: metrics.docsRead,
       readCount: metrics.readCount,
       editCount: metrics.editCount,
-      commandCount: metrics.commandCount
+      commandCount: metrics.commandCount,
+      reReadFileCount: diagnostics.reReadFileCount,
+      editLoopCount: diagnostics.editLoopCount,
+      failedCommandCount: metrics.failedCommandCount,
+      topConsumers: diagnostics.topConsumers
     })
   }
 

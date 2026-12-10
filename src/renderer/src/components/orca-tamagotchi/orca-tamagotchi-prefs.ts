@@ -16,6 +16,8 @@ export type OrcaTamagotchiPrefs = {
   liveBonusTurns: number
   /** Only sessions and activity after this timestamp count toward progress and analytics. */
   startedAtMs: number
+  /** Per-project reset cutoffs so a single project can start fresh without wiping others. */
+  projectResetAtMs: Record<string, number>
 }
 
 export const DEFAULT_ORCA_TAMAGOTCHI_PREFS: OrcaTamagotchiPrefs = {
@@ -28,13 +30,15 @@ export const DEFAULT_ORCA_TAMAGOTCHI_PREFS: OrcaTamagotchiPrefs = {
   petTimestamps: [],
   feedTimestamps: [],
   liveBonusTurns: 0,
-  startedAtMs: 0
+  startedAtMs: 0,
+  projectResetAtMs: {}
 }
 
 export function createFreshOrcaTamagotchiPrefs(nowMs = Date.now()): OrcaTamagotchiPrefs {
   return {
     ...DEFAULT_ORCA_TAMAGOTCHI_PREFS,
-    startedAtMs: nowMs
+    startedAtMs: nowMs,
+    projectResetAtMs: {}
   }
 }
 
@@ -210,7 +214,19 @@ export function loadOrcaTamagotchiPrefs(): OrcaTamagotchiPrefs {
         typeof parsed.liveBonusTurns === 'number' && parsed.liveBonusTurns >= 0
           ? Math.floor(parsed.liveBonusTurns)
           : 0,
-      startedAtMs: hasStartedAt ? parsed.startedAtMs! : nowMs
+      startedAtMs: hasStartedAt ? parsed.startedAtMs! : nowMs,
+      projectResetAtMs:
+        parsed.projectResetAtMs && typeof parsed.projectResetAtMs === 'object'
+          ? Object.fromEntries(
+              Object.entries(parsed.projectResetAtMs).filter(
+                (entry): entry is [string, number] =>
+                  typeof entry[0] === 'string' &&
+                  typeof entry[1] === 'number' &&
+                  Number.isFinite(entry[1]) &&
+                  entry[1] > 0
+              )
+            )
+          : {}
     }
     if (!hasStartedAt) {
       saveOrcaTamagotchiPrefs(loaded)

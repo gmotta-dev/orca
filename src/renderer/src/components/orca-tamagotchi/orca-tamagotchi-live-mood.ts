@@ -14,6 +14,31 @@ export type WorktreeFilterMeta = {
   isBotOrAutomation: boolean
 }
 
+export function buildWorktreeMetaIndex(
+  repos: readonly { id: string; displayName?: string | null; path: string }[],
+  worktreesByRepo: Record<
+    string,
+    readonly { id: string; botOwner?: unknown; automationProvenance?: unknown }[]
+  >
+): { map: Map<string, WorktreeFilterMeta>; repoLabels: string[] } {
+  const repoLabelById = new Map<string, string>()
+  for (const repo of repos) {
+    const label = repo.displayName?.trim() || repo.path.split(/[\\/]/).at(-1) || repo.id
+    repoLabelById.set(repo.id, label)
+  }
+  const map = new Map<string, WorktreeFilterMeta>()
+  for (const [repoId, list] of Object.entries(worktreesByRepo)) {
+    const projectKey = (repoLabelById.get(repoId) ?? repoId).trim().toLowerCase()
+    for (const wt of list) {
+      map.set(wt.id, {
+        projectKey,
+        isBotOrAutomation: Boolean(wt.botOwner || wt.automationProvenance)
+      })
+    }
+  }
+  return { map, repoLabels: [...repoLabelById.values()] }
+}
+
 export function shouldIgnoreLiveEntry(
   entry: AgentStatusEntry,
   worktreeMetaMap: ReadonlyMap<string, WorktreeFilterMeta>,

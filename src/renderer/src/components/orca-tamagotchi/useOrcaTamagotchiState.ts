@@ -11,6 +11,7 @@ import type { MiniOrcaMood } from './MiniOrcaSvg'
 import {
   computeContextXRayBreakdown,
   computeOrcaAnalytics,
+  computeProjectSummaries,
   createFreshOrcaTamagotchiPrefs,
   filterTamagotchiSessions,
   isAccessoryUnlocked,
@@ -20,21 +21,21 @@ import {
   type OrcaTamagotchiPrefs
 } from './orca-tamagotchi-logic'
 import {
+  buildWorktreeMetaIndex,
   deriveLiveOrcaMood,
-  shouldIgnoreLiveEntry,
-  type WorktreeFilterMeta
+  shouldIgnoreLiveEntry
 } from './orca-tamagotchi-live-mood'
 
 const SLEEP_AFTER_IDLE_MS = 3 * 60 * 1000
 const FEED_COOLDOWN_MS = 1200
 const EMPTY_SESSIONS: readonly ContextXRaySession[] = []
 
-export function useOrcaTamagotchiState() {
+export function useOrcaTamagotchiState(analyticsEnabled = true) {
   const [prefs, setPrefs] = useState<OrcaTamagotchiPrefs>(() => loadOrcaTamagotchiPrefs())
   const [snapshot, setSnapshot] = useState<ContextXRaySnapshot | null>(null)
   const [isScanning, setIsScanning] = useState(false)
   const [range, setRange] = useState<OrcaTamagotchiRange>('7d')
-  const [xrayProjectKey, setXrayProjectKey] = useState<string>('all')
+  const [selectedProjectKey, setSelectedProjectKey] = useState<string | null>(null)
   const [sleeping, setSleeping] = useState(false)
   const lastActivityAtRef = useRef<number>(0)
   const lastFeedAtRef = useRef<number>(0)
@@ -78,24 +79,10 @@ export function useOrcaTamagotchiState() {
     return () => window.clearTimeout(timer)
   }, [refreshSnapshot])
 
-  const worktreeMetaIndex = useMemo(() => {
-    const repoLabelById = new Map<string, string>()
-    for (const repo of repos) {
-      const label = repo.displayName?.trim() || repo.path.split(/[\\/]/).at(-1) || repo.id
-      repoLabelById.set(repo.id, label)
-    }
-    const map = new Map<string, WorktreeFilterMeta>()
-    for (const [repoId, list] of Object.entries(worktreesByRepo)) {
-      const projectKey = (repoLabelById.get(repoId) ?? repoId).trim().toLowerCase()
-      for (const wt of list) {
-        map.set(wt.id, {
-          projectKey,
-          isBotOrAutomation: Boolean(wt.botOwner || wt.automationProvenance)
-        })
-      }
-    }
-    return { map, repoLabels: [...repoLabelById.values()] }
-  }, [repos, worktreesByRepo])
+  const worktreeMetaIndex = useMemo(
+    () => buildWorktreeMetaIndex(repos, worktreesByRepo),
+    [repos, worktreesByRepo]
+  )
 
   const liveAgentMood = useMemo(
     () =>
@@ -196,7 +183,6 @@ export function useOrcaTamagotchiState() {
     (collapsed: boolean) => updatePrefs((prev) => ({ ...prev, collapsed })),
     [updatePrefs]
   )
-
   const setAccessory = useCallback(
     (accessory: OrcaAccessoryId, currentLevel: number) => {
       if (isAccessoryUnlocked(accessory, currentLevel)) {
@@ -205,53 +191,61 @@ export function useOrcaTamagotchiState() {
     },
     [updatePrefs]
   )
-
   const toggleProjectIgnored = useCallback(
-    (projectKey: string) => {
-      updatePrefs((prev) => {
-        const exists = prev.ignoredProjectKeys.includes(projectKey)
-        const nextIgnored = exists
+    (projectKey: string) =>
+      updatePrefs((prev) => ({
+        ...prev,
+        ignoredProjectKeys: prev.ignoredProjectKeys.includes(projectKey)
           ? prev.ignoredProjectKeys.filter((k) => k !== projectKey)
           : [...prev.ignoredProjectKeys, projectKey]
-        return { ...prev, ignoredProjectKeys: nextIgnored }
-      })
-    },
+      })),
     [updatePrefs]
   )
-
   const setIgnoreBotsAndAutomations = useCallback(
     (value: boolean) => updatePrefs((prev) => ({ ...prev, ignoreBotsAndAutomations: value })),
     [updatePrefs]
   )
-
   const setIgnoreInLiveSidebar = useCallback(
     (value: boolean) => updatePrefs((prev) => ({ ...prev, ignoreInLiveSidebar: value })),
     [updatePrefs]
   )
-
+  const resetProjectTracking = useCallback(
+    (projectKey: string) => {
+      const now = Date.now()
+      setSelectedProjectKey(null)
+      updatePrefs((prev) => ({
+        ...prev,
+        projectResetAtMs: { ...prev.projectResetAtMs, [projectKey]: now }
+      }))
+    },
+    [updatePrefs]
+  )
   const resetAllData = useCallback(() => {
     const now = Date.now()
     lastActivityAtRef.current = now
     setSleeping(false)
-    setXrayProjectKey('all')
+    setSelectedProjectKey(null)
     seenDoneTurnsRef.current.clear()
-    updatePrefs((prev) => ({
-      ...createFreshOrcaTamagotchiPrefs(now),
-      collapsed: prev.collapsed
-    }))
+    updatePrefs((prev) => ({ ...createFreshOrcaTamagotchiPrefs(now), collapsed: prev.collapsed }))
   }, [updatePrefs])
 
   const sessions = snapshot?.sessions ?? EMPTY_SESSIONS
   const knownProjects = useMemo(() => {
-    const activeSessionProjects = sessions
+    if (!analyticsEnabled) {
+      return []
+    }
+    const active = sessions
       .filter((s) => s.lastActiveMs >= prefs.startedAtMs)
       .map((s) => ({ key: s.projectKey, label: s.projectLabel }))
-    const ignoredFallbacks = prefs.ignoredProjectKeys.map((key) => ({ key, label: key }))
-    return mergeKnownProjects(
-      [...activeSessionProjects, ...ignoredFallbacks],
-      worktreeMetaIndex.repoLabels
-    )
-  }, [prefs.ignoredProjectKeys, prefs.startedAtMs, sessions, worktreeMetaIndex.repoLabels])
+    const ignored = prefs.ignoredProjectKeys.map((key) => ({ key, label: key }))
+    return mergeKnownProjects([...active, ...ignored], worktreeMetaIndex.repoLabels)
+  }, [
+    analyticsEnabled,
+    prefs.ignoredProjectKeys,
+    prefs.startedAtMs,
+    sessions,
+    worktreeMetaIndex.repoLabels
+  ])
 
   const { period: analytics, lifetimeLevel } = useMemo(
     () => computeOrcaAnalytics(sessions, prefs, range),
@@ -260,29 +254,35 @@ export function useOrcaTamagotchiState() {
 
   const filteredSessions = useMemo(
     () =>
-      filterTamagotchiSessions(sessions, {
-        range,
-        ignoredProjectKeys: prefs.ignoredProjectKeys,
-        ignoreBotsAndAutomations: prefs.ignoreBotsAndAutomations,
-        startedAtMs: prefs.startedAtMs
-      }),
-    [prefs.ignoreBotsAndAutomations, prefs.ignoredProjectKeys, prefs.startedAtMs, range, sessions]
+      analyticsEnabled
+        ? filterTamagotchiSessions(sessions, {
+            range,
+            ignoredProjectKeys: prefs.ignoredProjectKeys,
+            ignoreBotsAndAutomations: prefs.ignoreBotsAndAutomations,
+            startedAtMs: prefs.startedAtMs,
+            projectResetAtMs: prefs.projectResetAtMs
+          })
+        : EMPTY_SESSIONS,
+    [analyticsEnabled, prefs, range, sessions]
   )
 
-  const effectiveXrayProjectKey =
-    xrayProjectKey !== 'all' && prefs.ignoredProjectKeys.includes(xrayProjectKey)
-      ? 'all'
-      : xrayProjectKey
+  const effectiveSelectedProjectKey =
+    selectedProjectKey && !prefs.ignoredProjectKeys.includes(selectedProjectKey)
+      ? selectedProjectKey
+      : null
 
-  const xrayBreakdown = useMemo(
-    () => computeContextXRayBreakdown(filteredSessions, effectiveXrayProjectKey),
-    [effectiveXrayProjectKey, filteredSessions]
+  const projectSummaries = useMemo(
+    () => (analyticsEnabled ? computeProjectSummaries(filteredSessions) : []),
+    [analyticsEnabled, filteredSessions]
   )
 
-  const activeProjects = useMemo(() => {
-    const ignored = new Set(prefs.ignoredProjectKeys)
-    return knownProjects.filter((p) => !ignored.has(p.key))
-  }, [knownProjects, prefs.ignoredProjectKeys])
+  const selectedProjectBreakdown = useMemo(
+    () =>
+      analyticsEnabled && effectiveSelectedProjectKey
+        ? computeContextXRayBreakdown(filteredSessions, effectiveSelectedProjectKey)
+        : null,
+    [analyticsEnabled, effectiveSelectedProjectKey, filteredSessions]
+  )
 
   const effectiveAccessory: OrcaAccessoryId = isAccessoryUnlocked(
     prefs.accessory,
@@ -297,14 +297,14 @@ export function useOrcaTamagotchiState() {
     isScanning,
     range,
     setRange,
-    xrayProjectKey: effectiveXrayProjectKey,
-    setXrayProjectKey,
+    selectedProjectKey: effectiveSelectedProjectKey,
+    setSelectedProjectKey,
     knownProjects,
-    activeProjects,
     filteredSessions,
+    projectSummaries,
+    selectedProjectBreakdown,
     analytics,
     lifetimeLevel,
-    xrayBreakdown,
     effectiveAccessory,
     refreshSnapshot,
     recordPet,
@@ -314,6 +314,7 @@ export function useOrcaTamagotchiState() {
     toggleProjectIgnored,
     setIgnoreBotsAndAutomations,
     setIgnoreInLiveSidebar,
+    resetProjectTracking,
     resetAllData
   }
 }

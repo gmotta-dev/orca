@@ -1,13 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Activity,
-  BookOpen,
-  Filter,
-  Layers,
-  RefreshCw,
-  SlidersHorizontal,
-  Terminal
-} from 'lucide-react'
+import { Activity, Filter, Layers, RefreshCw, SlidersHorizontal, Terminal } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -21,11 +13,11 @@ import type { OrcaTamagotchiRange } from '../../../../shared/pets/orca-tamagotch
 import { MiniOrcaSvg } from './MiniOrcaSvg'
 import { isAccessoryUnlocked, ORCA_ACCESSORIES } from './orca-tamagotchi-logic'
 import { OrcaOverviewTab } from './OrcaOverviewTab'
-import { OrcaContextXRayTab } from './OrcaContextXRayTab'
-import { OrcaFiltersTab, OrcaProjectsTab, OrcaSessionsTab } from './OrcaDetailsTabs'
+import { OrcaProjectsTab } from './OrcaProjectsTab'
+import { OrcaFiltersTab, OrcaSessionsTab } from './OrcaDetailsTabs'
 import type { useOrcaTamagotchiState } from './useOrcaTamagotchiState'
 
-type ModalTab = 'overview' | 'xray' | 'projects' | 'sessions' | 'filters'
+type ModalTab = 'overview' | 'projects' | 'sessions' | 'filters'
 
 type OrcaTamagotchiModalProps = {
   open: boolean
@@ -42,8 +34,7 @@ const RANGE_OPTIONS: readonly { id: OrcaTamagotchiRange; label: string }[] = [
 
 const TABS = [
   { id: 'overview', label: 'Overview', icon: Activity },
-  { id: 'xray', label: 'Context X-Ray', icon: BookOpen },
-  { id: 'projects', label: 'By Project', icon: Layers },
+  { id: 'projects', label: 'Projects', icon: Layers },
   { id: 'sessions', label: 'Sessions', icon: Terminal },
   { id: 'filters', label: 'Filters', icon: SlidersHorizontal }
 ] as const
@@ -69,14 +60,14 @@ export function OrcaTamagotchiModal({
     isScanning,
     range,
     setRange,
-    xrayProjectKey,
-    setXrayProjectKey,
+    selectedProjectKey,
+    setSelectedProjectKey,
     knownProjects,
-    activeProjects,
     filteredSessions,
+    projectSummaries,
+    selectedProjectBreakdown,
     analytics,
     lifetimeLevel,
-    xrayBreakdown,
     effectiveAccessory,
     refreshSnapshot,
     recordPet,
@@ -85,6 +76,7 @@ export function OrcaTamagotchiModal({
     toggleProjectIgnored,
     setIgnoreBotsAndAutomations,
     setIgnoreInLiveSidebar,
+    resetProjectTracking,
     resetAllData
   } = tamagotchi
 
@@ -334,7 +326,12 @@ export function OrcaTamagotchiModal({
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setTab(item.id)}
+                onClick={() => {
+                  if (item.id === 'projects' && tab === 'projects') {
+                    setSelectedProjectKey(null)
+                  }
+                  setTab(item.id)
+                }}
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition',
                   tab === item.id
@@ -353,20 +350,16 @@ export function OrcaTamagotchiModal({
           {tab === 'overview' ? (
             <OrcaOverviewTab petName={prefs.name} range={range} analytics={analytics} />
           ) : null}
-          {tab === 'xray' ? (
-            <OrcaContextXRayTab
-              isScanning={isScanning}
-              activeProjects={activeProjects}
-              selectedProjectKey={xrayProjectKey}
-              onSelectProjectKey={setXrayProjectKey}
-              breakdown={xrayBreakdown}
-            />
-          ) : null}
           {tab === 'projects' ? (
             <OrcaProjectsTab
-              projectRows={analytics.projectRows}
+              isScanning={isScanning}
+              projectSummaries={projectSummaries}
               agentRows={analytics.agentRows}
+              selectedProjectKey={selectedProjectKey}
+              selectedProjectBreakdown={selectedProjectBreakdown}
+              onSelectProjectKey={setSelectedProjectKey}
               onToggleIgnoreProject={toggleProjectIgnored}
+              onResetProjectTracking={resetProjectTracking}
             />
           ) : null}
           {tab === 'sessions' ? <OrcaSessionsTab sessions={filteredSessions} /> : null}

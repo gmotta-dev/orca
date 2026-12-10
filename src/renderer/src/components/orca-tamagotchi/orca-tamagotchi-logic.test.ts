@@ -4,6 +4,7 @@ import {
   computeContextXRayBreakdown,
   computeOrcaAnalytics,
   computeOrcaLevel,
+  computeProjectSummaries,
   DEFAULT_ORCA_TAMAGOTCHI_PREFS,
   filterTamagotchiSessions
 } from './orca-tamagotchi-logic'
@@ -25,6 +26,9 @@ function makeSession(overrides: Partial<ContextXRaySession> = {}): ContextXRaySe
     cacheReadTokens: 38_000,
     cacheWriteTokens: 0,
     totalTokens: 50_000,
+    peakTurnTokens: 18_000,
+    thinkingDurationMs: 40_000,
+    toolsDurationMs: 20_000,
     estimatedCostUsd: 0.5,
     isBotOrAutomation: false,
     categoryChars: {
@@ -40,6 +44,10 @@ function makeSession(overrides: Partial<ContextXRaySession> = {}): ContextXRaySe
     readCount: 4,
     editCount: 2,
     commandCount: 1,
+    reReadFileCount: 0,
+    editLoopCount: 0,
+    failedCommandCount: 0,
+    topConsumers: [],
     ...overrides
   }
 }
@@ -165,5 +173,96 @@ describe('orca-tamagotchi-logic', () => {
     expect(period.petCountInRange).toBe(1)
     // 4*3 + floor(25_000 / 250_000) + 40 + 3 = 55 XP
     expect(lifetimeLevel.totalXp).toBe(55)
+  })
+
+  it('aggregates per-project summaries and expanded diagnostic metrics', () => {
+    const sessions: ContextXRaySession[] = [
+      makeSession({
+        sessionId: 'a',
+        agent: 'claude',
+        projectKey: 'orca',
+        projectLabel: 'Orca',
+        peakTurnTokens: 60_000,
+        thinkingDurationMs: 30_000,
+        toolsDurationMs: 10_000,
+        reReadFileCount: 1,
+        failedCommandCount: 2,
+        topConsumers: [
+          { label: 'docs/STYLEGUIDE.md', kind: 'doc', chars: 4000, count: 2 },
+          { label: 'pnpm test', kind: 'terminal', chars: 2000, count: 2, failedCount: 2 }
+        ]
+      }),
+      makeSession({
+        sessionId: 'b',
+        agent: 'antigravity',
+        projectKey: 'orca',
+        projectLabel: 'Orca',
+        peakTurnTokens: 90_000,
+        thinkingDurationMs: 20_000,
+        toolsDurationMs: 40_000,
+        editLoopCount: 1,
+        topConsumers: [{ label: 'docs/STYLEGUIDE.md', kind: 'doc', chars: 3000, count: 1 }]
+      })
+    ]
+
+    const summaries = computeProjectSummaries(sessions)
+    expect(summaries).toHaveLength(1)
+    expect(summaries[0]).toMatchObject({
+      key: 'orca',
+      sessions: 2,
+      wasteCount: 4
+    })
+    expect(summaries[0].agents).toEqual(['claude', 'antigravity'])
+
+    const detail = computeContextXRayBreakdown(sessions, 'orca')
+    expect(detail.peakTurnTokens).toBe(90_000)
+    expect(detail.thinkingDurationMs).toBe(50_000)
+    expect(detail.toolsDurationMs).toBe(50_000)
+    expect(detail.reReadFileCount).toBe(1)
+    expect(detail.editLoopCount).toBe(1)
+    expect(detail.failedCommandCount).toBe(2)
+    expect(detail.topConsumers[0]).toEqual({
+      label: 'docs/STYLEGUIDE.md',
+      kind: 'doc',
+      chars: 7000,
+      count: 3
+    })
+  })
+
+  it('resets tracking for a single project via projectResetAtMs without affecting other projects', () => {
+    const resetAt = Date.parse('2026-12-09T16:00:00Z')
+    const sessions: ContextXRaySession[] = [
+      makeSession({
+        sessionId: 'orca-old',
+        projectKey: 'orca',
+        projectLabel: 'Orca',
+        lastActiveMs: Date.parse('2026-12-09T14:00:00Z'),
+        turns: 20
+      }),
+      makeSession({
+        sessionId: 'orca-new',
+        projectKey: 'orca',
+        projectLabel: 'Orca',
+        lastActiveMs: Date.parse('2026-12-09T18:00:00Z'),
+        turns: 5
+      }),
+      makeSession({
+        sessionId: 'other-old',
+        projectKey: 'kit',
+        projectLabel: 'Engineering Kit',
+        lastActiveMs: Date.parse('2026-12-09T12:00:00Z'),
+        turns: 8
+      })
+    ]
+
+    const prefs = {
+      ...DEFAULT_ORCA_TAMAGOTCHI_PREFS,
+      projectResetAtMs: { orca: resetAt }
+    }
+    const { period } = computeOrcaAnalytics(sessions, prefs, '7d', nowMs)
+    expect(period.sessionsCount).toBe(2)
+    expect(period.turns).toBe(13)
+    expect(period.projectRows.find((p) => p.key === 'orca')?.turns).toBe(5)
+    expect(period.projectRows.find((p) => p.key === 'kit')?.turns).toBe(8)
   })
 })

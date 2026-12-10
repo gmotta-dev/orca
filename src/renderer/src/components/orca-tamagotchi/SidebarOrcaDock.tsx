@@ -1,10 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Maximize2 } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { cn } from '@/lib/class-names'
 import { MiniOrcaSvg, type MiniOrcaMood } from './MiniOrcaSvg'
-import { OrcaTamagotchiModal } from './OrcaTamagotchiModal'
 import { useOrcaTamagotchiState } from './useOrcaTamagotchiState'
+
+// Lazy-load the expanded dashboard modal so startup only loads the lightweight sidebar dock.
+const LazyOrcaTamagotchiModal = lazy(() =>
+  import('./OrcaTamagotchiModal').then((mod) => ({ default: mod.OrcaTamagotchiModal }))
+)
 
 const MOOD_STATUS_LABEL: Record<MiniOrcaMood, string> = {
   idle: 'Chilling',
@@ -18,9 +22,9 @@ type Particle = { id: number; icon: string; x: number; y: number }
 type FishDrop = { id: number; xPct: number }
 
 export function SidebarOrcaDock(): React.JSX.Element {
-  const tamagotchi = useOrcaTamagotchiState()
   const prefersReducedMotion = usePrefersReducedMotion()
   const [modalOpen, setModalOpen] = useState(false)
+  const tamagotchi = useOrcaTamagotchiState(modalOpen)
   const [posX, setPosX] = useState(50)
   const [facingRight, setFacingRight] = useState(false)
   const [petted, setPetted] = useState(false)
@@ -270,7 +274,15 @@ export function SidebarOrcaDock(): React.JSX.Element {
         )}
       </div>
 
-      <OrcaTamagotchiModal open={modalOpen} onOpenChange={setModalOpen} tamagotchi={tamagotchi} />
+      {modalOpen ? (
+        <Suspense fallback={null}>
+          <LazyOrcaTamagotchiModal
+            open={modalOpen}
+            onOpenChange={setModalOpen}
+            tamagotchi={tamagotchi}
+          />
+        </Suspense>
+      ) : null}
     </>
   )
 }

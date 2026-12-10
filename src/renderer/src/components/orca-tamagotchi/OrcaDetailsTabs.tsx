@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { EyeOff, RotateCcw } from 'lucide-react'
+import { RotateCcw } from 'lucide-react'
 import { Switch } from '@/components/ui/switch'
 import { cn } from '@/lib/class-names'
 import type {
@@ -7,121 +7,12 @@ import type {
   ContextXRayProjectOption,
   ContextXRaySession
 } from '../../../../shared/pets/orca-tamagotchi-types'
-import {
-  formatCompactTokens,
-  type AgentUsageRow,
-  type OrcaTamagotchiPrefs,
-  type ProjectUsageRow
-} from './orca-tamagotchi-logic'
+import { formatCompactTokens, type OrcaTamagotchiPrefs } from './orca-tamagotchi-logic'
 
 const AGENT_LABELS: Record<ContextXRayAgent, string> = {
   claude: 'Claude',
   codex: 'Codex',
   antigravity: 'Antigravity'
-}
-
-export function OrcaProjectsTab({
-  projectRows,
-  agentRows,
-  onToggleIgnoreProject
-}: {
-  projectRows: readonly ProjectUsageRow[]
-  agentRows: readonly AgentUsageRow[]
-  onToggleIgnoreProject: (key: string) => void
-}): React.JSX.Element {
-  const maxProjectMetric = Math.max(1, ...projectRows.map((p) => p.tokens || p.turns))
-  const maxAgentMetric = Math.max(1, ...agentRows.map((a) => a.tokens || a.turns))
-
-  return (
-    <>
-      <div className="space-y-2.5 rounded-lg border border-border bg-muted/35 p-3">
-        <div className="flex items-center justify-between text-xs font-semibold">
-          <span>Top projects by token usage</span>
-          <span className="text-[11px] font-normal text-muted-foreground">
-            Click Ignore to exclude from stats and XP
-          </span>
-        </div>
-        {projectRows.length === 0 ? (
-          <div className="text-xs text-muted-foreground">
-            No active projects with sessions in this range.
-          </div>
-        ) : (
-          <div className="space-y-2.5">
-            {projectRows.map((proj) => {
-              const metric = proj.tokens || proj.turns
-              const widthPct = Math.max(4, Math.round((metric / maxProjectMetric) * 100))
-              return (
-                <div key={proj.key} className="space-y-1">
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold">{proj.label}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[11px] text-muted-foreground">
-                        {formatCompactTokens(proj.tokens)} tok • {proj.turns}t
-                        {proj.costUsd !== null ? ` • $${proj.costUsd.toFixed(2)}` : ''}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onToggleIgnoreProject(proj.key)}
-                        className="inline-flex items-center gap-1 rounded border border-border bg-background px-1.5 py-0.5 text-[10px] text-muted-foreground transition hover:border-destructive/50 hover:text-destructive"
-                      >
-                        <EyeOff className="size-2.5" />
-                        Ignore
-                      </button>
-                    </div>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-background">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-400"
-                      style={{ width: `${widthPct}%` }}
-                    />
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        )}
-      </div>
-
-      <div className="space-y-2.5 rounded-lg border border-border bg-muted/35 p-3">
-        <div className="flex items-center justify-between text-xs font-semibold">
-          <span>By Agent</span>
-          <span className="text-[11px] font-normal text-muted-foreground">
-            Claude + Codex + Antigravity
-          </span>
-        </div>
-        <div className="space-y-2">
-          {agentRows.map((row) => {
-            const metric = row.tokens || row.turns
-            const widthPct =
-              metric > 0 ? Math.max(4, Math.round((metric / maxAgentMetric) * 100)) : 0
-            const barColor =
-              row.agent === 'claude'
-                ? 'bg-sky-400'
-                : row.agent === 'codex'
-                  ? 'bg-indigo-400'
-                  : 'bg-emerald-400'
-            return (
-              <div key={row.agent} className="space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-medium">{row.label}</span>
-                  <span className="font-mono text-[11px] text-muted-foreground">
-                    {formatCompactTokens(row.tokens)} tok • {row.turns} turns • {row.sessions}{' '}
-                    sessions
-                  </span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-background">
-                  <div
-                    className={cn('h-full rounded-full', barColor)}
-                    style={{ width: `${widthPct}%` }}
-                  />
-                </div>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-    </>
-  )
 }
 
 export function OrcaSessionsTab({

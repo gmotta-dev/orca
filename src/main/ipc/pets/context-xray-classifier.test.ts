@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { classifyToolCall } from './context-xray-classifier'
+import { classifyToolCall, finalizeSessionDiagnostics } from './context-xray-classifier'
 import { resolveSessionProject } from './context-xray-attribution'
 import {
   parseAntigravityTranscriptLines,
@@ -217,5 +217,68 @@ describe('context-xray-classifier', () => {
       [{ key: 'engineering kit', label: 'Engineering Kit' }]
     )
     expect(resolved).toEqual({ key: 'engineering kit', label: 'Engineering Kit' })
+  })
+
+  it('tracks peak turn tokens, thinking/tools split, re-reads, edit loops, failed commands, and top consumers', () => {
+    const lines = [
+      JSON.stringify({
+        type: 'USER_INPUT',
+        created_at: '2026-12-10T10:00:00Z',
+        content: 'fix the tests'
+      }),
+      JSON.stringify({
+        type: 'PLANNER_RESPONSE',
+        created_at: '2026-12-10T10:00:10Z',
+        model: 'gemini-4-neon-high',
+        input_tokens: 2000,
+        cache_read_tokens: 8000,
+        output_tokens: 500,
+        tool_calls: [
+          { name: 'read_file', args: { Path: '/repo/src/app.ts' } },
+          { name: 'read_file', args: { Path: '/repo/src/app.ts' } },
+          { name: 'read_file', args: { Path: '/repo/src/app.ts' } },
+          { name: 'edit_file', args: { Path: '/repo/src/app.ts' } },
+          { name: 'edit_file', args: { Path: '/repo/src/app.ts' } },
+          { name: 'edit_file', args: { Path: '/repo/src/app.ts' } },
+          { name: 'edit_file', args: { Path: '/repo/src/app.ts' } },
+          { name: 'edit_file', args: { Path: '/repo/src/app.ts' } },
+          { name: 'run_command', args: { CommandLine: 'pnpm test' } }
+        ]
+      }),
+      ...Array.from({ length: 8 }, (_, idx) =>
+        JSON.stringify({
+          type: 'GENERIC',
+          created_at: `2026-12-10T10:00:${String(11 + idx).padStart(2, '0')}Z`,
+          content: 'C'.repeat(200)
+        })
+      ),
+      JSON.stringify({
+        type: 'GENERIC',
+        created_at: '2026-12-10T10:00:25Z',
+        content: `Command failed with exit code 1\n${'E'.repeat(1200)}`
+      }),
+      JSON.stringify({
+        type: 'PLANNER_RESPONSE',
+        created_at: '2026-12-10T10:00:35Z',
+        model: 'gemini-4-neon-high',
+        input_tokens: 3000,
+        cache_read_tokens: 15000,
+        output_tokens: 400
+      })
+    ]
+
+    const metrics = parseAntigravityTranscriptLines('conv-diag', lines)
+    const diagnostics = finalizeSessionDiagnostics(metrics)
+    expect(metrics.peakTurnTokens).toBe(18400)
+    expect(metrics.thinkingDurationMs).toBe(20000)
+    expect(metrics.toolsDurationMs).toBe(15000)
+    expect(metrics.failedCommandCount).toBe(1)
+    expect(diagnostics.reReadFileCount).toBe(1)
+    expect(diagnostics.editLoopCount).toBe(1)
+    expect(diagnostics.topConsumers[0]).toMatchObject({ label: 'src/app.ts', kind: 'code' })
+    expect(diagnostics.topConsumers.find((c) => c.kind === 'terminal')).toMatchObject({
+      label: 'pnpm test',
+      failedCount: 1
+    })
   })
 })

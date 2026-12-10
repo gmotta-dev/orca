@@ -83,6 +83,7 @@ export function filterTamagotchiSessions(
     ignoredProjectKeys: readonly string[]
     ignoreBotsAndAutomations: boolean
     startedAtMs?: number
+    projectResetAtMs?: Readonly<Record<string, number>>
     nowMs?: number
   }
 ): ContextXRaySession[] {
@@ -91,7 +92,8 @@ export function filterTamagotchiSessions(
   const ignored = new Set(options.ignoredProjectKeys)
 
   return sessions.filter((session) => {
-    if (session.lastActiveMs < cutoff) {
+    const projectCutoff = Math.max(cutoff, options.projectResetAtMs?.[session.projectKey] ?? 0)
+    if (session.lastActiveMs < projectCutoff) {
       return false
     }
     if (options.ignoreBotsAndAutomations && session.isBotOrAutomation) {
@@ -260,6 +262,7 @@ export function computeOrcaAnalytics(
     ignoredProjectKeys: prefs.ignoredProjectKeys,
     ignoreBotsAndAutomations: prefs.ignoreBotsAndAutomations,
     startedAtMs: prefs.startedAtMs,
+    projectResetAtMs: prefs.projectResetAtMs,
     nowMs
   })
   const periodSessions = filterTamagotchiSessions(allSessions, {
@@ -267,6 +270,7 @@ export function computeOrcaAnalytics(
     ignoredProjectKeys: prefs.ignoredProjectKeys,
     ignoreBotsAndAutomations: prefs.ignoreBotsAndAutomations,
     startedAtMs: prefs.startedAtMs,
+    projectResetAtMs: prefs.projectResetAtMs,
     nowMs
   })
 

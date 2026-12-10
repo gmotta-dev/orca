@@ -1,4 +1,7 @@
-import type { ContextXRayCategory } from '../../../shared/pets/orca-tamagotchi-types'
+import type {
+  ContextConsumerKind,
+  ContextXRayCategory
+} from '../../../shared/pets/orca-tamagotchi-types'
 
 export * from './context-xray-metrics'
 
@@ -7,6 +10,9 @@ export type ToolClassification = {
   skillLabel?: string
   docLabel?: string
   counter?: 'read' | 'edit' | 'command'
+  consumerKind?: ContextConsumerKind
+  consumerLabel?: string
+  normalizedPath?: string
 }
 
 const READ_TOOLS = new Set([
@@ -162,35 +168,89 @@ function extractCommandString(args: unknown): string | null {
   return null
 }
 
+function shortCommandLabel(cmd: string | null): string | null {
+  const firstLine = cmd?.split(/[\r\n]/)[0]?.trim() ?? ''
+  if (!firstLine) {
+    return null
+  }
+  return firstLine.length > 36 ? `${firstLine.slice(0, 35)}…` : firstLine
+}
+
 export function classifyToolCall(toolName: string, args: unknown): ToolClassification {
   const lower = toolName.trim().toLowerCase()
   const filePath = extractFilePathFromArgs(args)
+  const normalizedPath = filePath
+    ? normalizeSlashes(stripQuotes(filePath)).toLowerCase()
+    : undefined
 
   if (SKILL_TOOLS.has(lower)) {
+    const skillLabel = filePath ? shortPathLabel(filePath) : 'skill'
     return {
       category: 'skills',
-      skillLabel: filePath ? shortPathLabel(filePath) : 'skill'
+      skillLabel,
+      consumerKind: 'skill',
+      consumerLabel: skillLabel,
+      normalizedPath
     }
   }
   if (EDIT_TOOLS.has(lower)) {
-    return { category: 'codeEdit', counter: 'edit' }
+    return {
+      category: 'codeEdit',
+      counter: 'edit',
+      consumerKind: filePath ? 'code' : undefined,
+      consumerLabel: filePath ? shortPathLabel(filePath) : undefined,
+      normalizedPath
+    }
   }
   if (TERMINAL_TOOLS.has(lower)) {
     const cmd = extractCommandString(args)
     if (cmd && /skill\.md/i.test(cmd)) {
-      return { category: 'skills', skillLabel: 'SKILL.md', counter: 'command' }
+      return {
+        category: 'skills',
+        skillLabel: 'SKILL.md',
+        counter: 'command',
+        consumerKind: 'skill',
+        consumerLabel: 'SKILL.md'
+      }
     }
-    return { category: 'terminal', counter: 'command' }
+    return {
+      category: 'terminal',
+      counter: 'command',
+      consumerKind: 'terminal',
+      consumerLabel: shortCommandLabel(cmd) ?? 'terminal'
+    }
   }
   if (READ_TOOLS.has(lower) || filePath) {
     if (filePath && isSkillPath(filePath)) {
-      return { category: 'skills', skillLabel: shortPathLabel(filePath), counter: 'read' }
+      const skillLabel = shortPathLabel(filePath)
+      return {
+        category: 'skills',
+        skillLabel,
+        counter: 'read',
+        consumerKind: 'skill',
+        consumerLabel: skillLabel,
+        normalizedPath
+      }
     }
     if (filePath && isDocPath(filePath)) {
-      return { category: 'docs', docLabel: shortPathLabel(filePath), counter: 'read' }
+      const docLabel = shortPathLabel(filePath)
+      return {
+        category: 'docs',
+        docLabel,
+        counter: 'read',
+        consumerKind: 'doc',
+        consumerLabel: docLabel,
+        normalizedPath
+      }
     }
     if (READ_TOOLS.has(lower)) {
-      return { category: 'codeRead', counter: 'read' }
+      return {
+        category: 'codeRead',
+        counter: 'read',
+        consumerKind: filePath ? 'code' : undefined,
+        consumerLabel: filePath ? shortPathLabel(filePath) : undefined,
+        normalizedPath
+      }
     }
   }
   return { category: 'chat' }

@@ -1,14 +1,19 @@
-import type { ContextXRayCategory } from '../../../shared/pets/orca-tamagotchi-types'
 import {
   applyToolClassification,
   classifyToolCall,
   createInitialMetrics,
   extractFilePathFromArgs,
+  isFailedCommandOutput,
   parseTimestampMs,
+  recordPhaseDelta,
+  recordToolResultMetrics,
   recordTouch,
+  recordTurnPeak,
   textLengthOf,
+  toPendingToolMeta,
   updateTimeBounds,
-  type ParsedTranscriptMetrics
+  type ParsedTranscriptMetrics,
+  type PendingToolMeta
 } from './context-xray-classifier'
 
 function parseJsonObject(line: string): Record<string, unknown> | null {
@@ -27,8 +32,10 @@ export function parseClaudeTranscriptLines(
   lines: Iterable<string>
 ): ParsedTranscriptMetrics {
   const state = createInitialMetrics(sessionId, 'claude')
-  const toolCategoryById = new Map<string, ContextXRayCategory>()
+  const toolMetaById = new Map<string, PendingToolMeta>()
   const seenTurnIds = new Set<string>()
+  let lastMs: number | null = null
+  let lastKind: 'user' | 'assistant' | 'tool_result' | null = null
 
   for (const line of lines) {
     const rec = parseJsonObject(line)
@@ -47,7 +54,8 @@ export function parseClaudeTranscriptLines(
     if (rec.isSidechain === true) {
       state.isAutomationHint = true
     }
-    updateTimeBounds(state, parseTimestampMs(rec.timestamp))
+    const tsMs = parseTimestampMs(rec.timestamp)
+    updateTimeBounds(state, tsMs)
 
     const msg = rec.message as Record<string, unknown> | undefined
     if (!msg || typeof msg !== 'object') {
@@ -66,14 +74,20 @@ export function parseClaudeTranscriptLines(
         if (dedupeKey) {
           seenTurnIds.add(dedupeKey)
         }
+        const inTok = Number(usage.input_tokens) || 0
+        const outTok = Number(usage.output_tokens) || 0
+        const cacheRead = Number(usage.cache_read_input_tokens) || 0
+        const cacheWrite = Number(usage.cache_creation_input_tokens) || 0
         state.turns += 1
-        state.inputTokens += Number(usage.input_tokens) || 0
-        state.outputTokens += Number(usage.output_tokens) || 0
-        state.cacheReadTokens += Number(usage.cache_read_input_tokens) || 0
-        state.cacheWriteTokens += Number(usage.cache_creation_input_tokens) || 0
+        state.inputTokens += inTok
+        state.outputTokens += outTok
+        state.cacheReadTokens += cacheRead
+        state.cacheWriteTokens += cacheWrite
+        recordTurnPeak(state, inTok + cacheRead + cacheWrite + outTok)
       }
     }
 
+    let hasToolResult = false
     const content = msg.content
     if (typeof content === 'string') {
       state.categoryChars.chat += content.length
@@ -86,17 +100,40 @@ export function parseClaudeTranscriptLines(
         if (b.type === 'tool_use' && typeof b.name === 'string') {
           const cls = classifyToolCall(b.name, b.input)
           if (typeof b.id === 'string') {
-            toolCategoryById.set(b.id, cls.category)
+            toolMetaById.set(b.id, toPendingToolMeta(cls))
           }
           recordTouch(state, extractFilePathFromArgs(b.input))
           applyToolClassification(state, cls, textLengthOf(b.input))
         } else if (b.type === 'tool_result') {
+          hasToolResult = true
           const id = typeof b.tool_use_id === 'string' ? b.tool_use_id : ''
-          state.categoryChars[toolCategoryById.get(id) ?? 'codeRead'] += textLengthOf(b.content)
+          const failed = isFailedCommandOutput(b.content, b.is_error === true)
+          recordToolResultMetrics(
+            state,
+            toolMetaById.get(id),
+            'codeRead',
+            textLengthOf(b.content),
+            failed
+          )
         } else if (b.type === 'text' || b.type === 'thinking') {
           state.categoryChars.chat += textLengthOf(b.text ?? b.thinking)
         }
       }
+    }
+
+    const nextKind: 'user' | 'assistant' | 'tool_result' = hasToolResult
+      ? 'tool_result'
+      : rec.type === 'assistant' || msg.role === 'assistant'
+        ? 'assistant'
+        : 'user'
+    if (tsMs !== null) {
+      if (nextKind === 'assistant' && (lastKind === 'user' || lastKind === 'tool_result')) {
+        recordPhaseDelta(state, 'thinking', lastMs, tsMs)
+      } else if (nextKind === 'tool_result' && lastKind === 'assistant') {
+        recordPhaseDelta(state, 'tools', lastMs, tsMs)
+      }
+      lastMs = tsMs
+      lastKind = nextKind
     }
   }
 
@@ -108,17 +145,20 @@ export function parseCodexTranscriptLines(
   lines: Iterable<string>
 ): ParsedTranscriptMetrics {
   const state = createInitialMetrics(sessionId, 'codex')
-  const toolCategoryByCallId = new Map<string, ContextXRayCategory>()
+  const toolMetaByCallId = new Map<string, PendingToolMeta>()
   let maxTotalInput = 0
   let maxTotalOutput = 0
   let maxTotalCached = 0
+  let lastMs: number | null = null
+  let lastKind: 'call' | 'output' | 'message' | null = null
 
   for (const line of lines) {
     const rec = parseJsonObject(line)
     if (!rec) {
       continue
     }
-    updateTimeBounds(state, parseTimestampMs(rec.timestamp))
+    const tsMs = parseTimestampMs(rec.timestamp)
+    updateTimeBounds(state, tsMs)
     const payload = rec.payload as Record<string, unknown> | undefined
     if (!payload || typeof payload !== 'object') {
       continue
@@ -146,11 +186,20 @@ export function parseCodexTranscriptLines(
       const info = payload.info as Record<string, unknown> | undefined
       const total = info?.total_token_usage as Record<string, unknown> | undefined
       const last = info?.last_token_usage as Record<string, unknown> | undefined
+      if (last) {
+        recordTurnPeak(state, (Number(last.input_tokens) || 0) + (Number(last.output_tokens) || 0))
+      }
       if (total) {
         const nextIn = Number(total.input_tokens) || 0
         const nextOut = Number(total.output_tokens) || 0
         const nextCached = Number(total.cached_input_tokens) || 0
         if (nextIn > maxTotalInput || nextOut > maxTotalOutput) {
+          if (!last) {
+            recordTurnPeak(
+              state,
+              Math.max(0, nextIn - maxTotalInput) + Math.max(0, nextOut - maxTotalOutput)
+            )
+          }
           state.turns += 1
           maxTotalInput = Math.max(maxTotalInput, nextIn)
           maxTotalOutput = Math.max(maxTotalOutput, nextOut)
@@ -164,19 +213,39 @@ export function parseCodexTranscriptLines(
       }
     } else if (rec.type === 'response_item') {
       if (payload.type === 'function_call' && typeof payload.name === 'string') {
+        if (lastKind === 'output' || lastKind === 'message') {
+          recordPhaseDelta(state, 'thinking', lastMs, tsMs)
+        }
         const cls = classifyToolCall(payload.name, payload.arguments)
         if (typeof payload.call_id === 'string') {
-          toolCategoryByCallId.set(payload.call_id, cls.category)
+          toolMetaByCallId.set(payload.call_id, toPendingToolMeta(cls))
         }
         recordTouch(state, extractFilePathFromArgs(payload.arguments))
         applyToolClassification(state, cls, textLengthOf(payload.arguments))
+        lastMs = tsMs ?? lastMs
+        lastKind = 'call'
       } else if (payload.type === 'function_call_output') {
+        if (lastKind === 'call') {
+          recordPhaseDelta(state, 'tools', lastMs, tsMs)
+        }
         const callId = typeof payload.call_id === 'string' ? payload.call_id : ''
-        state.categoryChars[toolCategoryByCallId.get(callId) ?? 'terminal'] += textLengthOf(
-          payload.output
+        const failed = isFailedCommandOutput(payload.output)
+        recordToolResultMetrics(
+          state,
+          toolMetaByCallId.get(callId),
+          'terminal',
+          textLengthOf(payload.output),
+          failed
         )
+        lastMs = tsMs ?? lastMs
+        lastKind = 'output'
       } else if (payload.type === 'message') {
+        if (lastKind === 'output') {
+          recordPhaseDelta(state, 'thinking', lastMs, tsMs)
+        }
         state.categoryChars.chat += textLengthOf(payload.content)
+        lastMs = tsMs ?? lastMs
+        lastKind = 'message'
       }
     }
   }
@@ -187,68 +256,4 @@ export function parseCodexTranscriptLines(
   return state
 }
 
-export function parseAntigravityTranscriptLines(
-  sessionId: string,
-  lines: Iterable<string>
-): ParsedTranscriptMetrics {
-  const state = createInitialMetrics(sessionId, 'antigravity')
-  let pendingToolCategories: ContextXRayCategory[] = []
-
-  for (const line of lines) {
-    const rec = parseJsonObject(line)
-    if (!rec) {
-      continue
-    }
-    updateTimeBounds(state, parseTimestampMs(rec.created_at))
-    if (typeof rec.model === 'string' && rec.model.length > 0) {
-      state.model = rec.model
-    }
-
-    if (rec.type === 'USER_INPUT') {
-      state.categoryChars.chat += textLengthOf(rec.content)
-      pendingToolCategories = []
-    } else if (rec.type === 'PLANNER_RESPONSE') {
-      const inTok = Number(rec.input_tokens) || 0
-      const cacheTok = Number(rec.cache_read_tokens) || 0
-      const outTok = Number(rec.output_tokens) || 0
-      if (inTok > 0 || outTok > 0 || cacheTok > 0) {
-        state.turns += 1
-        state.inputTokens += inTok
-        state.cacheReadTokens += cacheTok
-        state.outputTokens += outTok
-      }
-      if (typeof rec.content === 'string') {
-        state.categoryChars.chat += rec.content.length
-      }
-      if (typeof rec.thinking === 'string') {
-        state.categoryChars.chat += rec.thinking.length
-      }
-      const calls = Array.isArray(rec.tool_calls) ? rec.tool_calls : []
-      pendingToolCategories = []
-      for (const call of calls) {
-        if (!call || typeof call !== 'object') {
-          continue
-        }
-        const c = call as Record<string, unknown>
-        if (typeof c.name !== 'string') {
-          continue
-        }
-        const cls = classifyToolCall(c.name, c.args)
-        pendingToolCategories.push(cls.category)
-        recordTouch(state, extractFilePathFromArgs(c.args))
-        applyToolClassification(state, cls, textLengthOf(c.args))
-      }
-    } else if (rec.type === 'GENERIC') {
-      const cat = pendingToolCategories.shift() ?? 'codeRead'
-      state.categoryChars[cat] += textLengthOf(rec.content)
-      if (typeof rec.content === 'string') {
-        const dirMatch = /Directory:\s*([^\r\n]+)/i.exec(rec.content)
-        if (dirMatch?.[1]) {
-          recordTouch(state, dirMatch[1].trim())
-        }
-      }
-    }
-  }
-
-  return state
-}
+export { parseAntigravityTranscriptLines } from './context-xray-antigravity-parser'

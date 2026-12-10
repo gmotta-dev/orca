@@ -8,6 +8,16 @@ export type OrcaAccessoryId = 'none' | 'headphones' | 'shades' | 'crown'
 
 export type ContextCategoryCounts = Record<ContextXRayCategory, number>
 
+export type ContextConsumerKind = 'skill' | 'doc' | 'code' | 'terminal'
+
+export type ContextConsumerEntry = {
+  label: string
+  kind: ContextConsumerKind
+  chars: number
+  count: number
+  failedCount?: number
+}
+
 export type ContextXRaySession = {
   sessionId: string
   agent: ContextXRayAgent
@@ -24,6 +34,9 @@ export type ContextXRaySession = {
   cacheReadTokens: number
   cacheWriteTokens: number
   totalTokens: number
+  peakTurnTokens: number
+  thinkingDurationMs: number
+  toolsDurationMs: number
   estimatedCostUsd: number | null
   isBotOrAutomation: boolean
   categoryChars: ContextCategoryCounts
@@ -32,6 +45,10 @@ export type ContextXRaySession = {
   readCount: number
   editCount: number
   commandCount: number
+  reReadFileCount: number
+  editLoopCount: number
+  failedCommandCount: number
+  topConsumers: ContextConsumerEntry[]
 }
 
 export type ContextXRayProjectOption = {
