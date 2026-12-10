@@ -1,0 +1,327 @@
+.orca-tama-whole {
+  transform-origin: 90px 84px;
+  animation: orca-tama-glide 2.7s ease-in-out infinite;
+}
+.orca-tama-root[data-mood='working'] .orca-tama-whole {
+  animation: orca-tama-dash 0.65s ease-in-out infinite;
+}
+.orca-tama-root[data-mood='happy'] .orca-tama-whole {
+  animation: orca-tama-jump 0.78s cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+.orca-tama-root[data-mood='sleep'] .orca-tama-whole {
+  animation: orca-tama-doze 3.5s ease-in-out infinite;
+}
+.orca-tama-root[data-mood='waiting'] .orca-tama-whole {
+  animation: orca-tama-nudge 1.05s ease-in-out infinite;
+}
+
+.orca-tama-tail {
+  transform-origin: 122px 86px;
+  animation: orca-tama-tail-wag 1.3s ease-in-out infinite;
+}
+.orca-tama-root[data-mood='working'] .orca-tama-tail,
+.orca-tama-root[data-mood='happy'] .orca-tama-tail {
+  animation-duration: 0.34s;
+}
+.orca-tama-root[data-mood='sleep'] .orca-tama-tail {
+  animation: orca-tama-tail-slow 3.5s ease-in-out infinite;
+}
+
+.orca-tama-fin-front {
+  transform-origin: 89px 96px;
+  animation: orca-tama-fin-flap 1.65s ease-in-out infinite;
+}
+.orca-tama-fin-back {
+  transform-origin: 68px 97px;
+  animation: orca-tama-fin-back 1.65s ease-in-out infinite;
+}
+.orca-tama-root[data-mood='working'] .orca-tama-fin-front,
+.orca-tama-root[data-mood='happy'] .orca-tama-fin-front {
+  animation-duration: 0.36s;
+}
+.orca-tama-root[data-mood='sleep'] .orca-tama-fin-front,
+.orca-tama-root[data-mood='sleep'] .orca-tama-fin-back {
+  animation: none;
+}
+
+.orca-tama-blink {
+  transform-origin: 56px 79px;
+  animation: orca-tama-blink 4.2s infinite;
+}
+
+.orca-tama-spout {
+  opacity: 0;
+  transform-origin: 74px 52px;
+}
+.orca-tama-root[data-mood='happy'] .orca-tama-spout {
+  opacity: 1;
+  animation: orca-tama-spout 0.74s ease-out infinite;
+}
+.orca-tama-root[data-mood='working'] .orca-tama-spout {
+  opacity: 0.7;
+  animation: orca-tama-spout 0.6s ease-out infinite;
+}
+
+.orca-tama-speedlines {
+  opacity: 0;
+}
+.orca-tama-root[data-mood='working'] .orca-tama-speedlines {
+  opacity: 1;
+  animation: orca-tama-speed 0.46s linear infinite;
+}
+
+.orca-tama-sleep-bubble {
+  display: none;
+  transform-origin: 38px 89px;
+  animation: orca-tama-sbubble 3.5s ease-in-out infinite;
+}
+.orca-tama-root[data-mood='sleep'] .orca-tama-sleep-bubble {
+  display: inline;
+}
+
+.orca-tama-zzz {
+  display: none;
+  animation: orca-tama-zzz 2.3s ease-out infinite;
+}
+.orca-tama-root[data-mood='sleep'] .orca-tama-zzz {
+  display: inline;
+}
+
+.orca-tama-alert {
+  display: none;
+  animation: orca-tama-alert 0.9s ease-in-out infinite;
+}
+.orca-tama-root[data-mood='waiting'] .orca-tama-alert {
+  display: inline;
+}
+
+.orca-tama-squish {
+  animation: orca-tama-squish-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.orca-tama-bubble-bg {
+  animation: orca-tama-bubble-rise linear infinite;
+}
+
+.orca-tama-particle {
+  animation: orca-tama-particle-pop 0.85s ease-out forwards;
+}
+
+.orca-tama-fish-drop {
+  animation: orca-tama-fish-fall 0.65s ease-in forwards;
+}
+
+@keyframes orca-tama-glide {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(1.5deg);
+  }
+}
+@keyframes orca-tama-dash {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-4deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(2deg);
+  }
+}
+@keyframes orca-tama-jump {
+  0%,
+  100% {
+    transform: translateY(3px) scale(1.04, 0.96);
+  }
+  45% {
+    transform: translateY(-13px) scale(0.95, 1.06) rotate(-6deg);
+  }
+}
+@keyframes orca-tama-doze {
+  0%,
+  100% {
+    transform: translateY(5px) rotate(3deg);
+  }
+  50% {
+    transform: translateY(7px) rotate(4deg);
+  }
+}
+@keyframes orca-tama-nudge {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(-4deg);
+  }
+}
+@keyframes orca-tama-tail-wag {
+  0%,
+  100% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(15deg);
+  }
+}
+@keyframes orca-tama-tail-slow {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes orca-tama-fin-flap {
+  0%,
+  100% {
+    transform: rotate(4deg);
+  }
+  50% {
+    transform: rotate(-22deg);
+  }
+}
+@keyframes orca-tama-fin-back {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+@keyframes orca-tama-blink {
+  0%,
+  91%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes orca-tama-spout {
+  0% {
+    transform: scale(0.35) translateY(5px);
+    opacity: 0.2;
+  }
+  45% {
+    transform: scale(1.05) translateY(-1px);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.18) translateY(-5px);
+    opacity: 0;
+  }
+}
+@keyframes orca-tama-speed {
+  0% {
+    transform: translateX(0px);
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(14px);
+    opacity: 0;
+  }
+}
+@keyframes orca-tama-sbubble {
+  0%,
+  100% {
+    transform: scale(0.65);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 0.95;
+  }
+}
+@keyframes orca-tama-zzz {
+  0% {
+    transform: translate(0, 6px) scale(0.8);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(10px, -14px) scale(1.15);
+    opacity: 0;
+  }
+}
+@keyframes orca-tama-alert {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes orca-tama-squish-pop {
+  0% {
+    transform: scale(1, 1);
+  }
+  30% {
+    transform: scale(1.16, 0.84);
+  }
+  65% {
+    transform: scale(0.94, 1.08);
+  }
+  100% {
+    transform: scale(1, 1);
+  }
+}
+@keyframes orca-tama-bubble-rise {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-68px);
+    opacity: 0;
+  }
+}
+@keyframes orca-tama-particle-pop {
+  0% {
+    transform: translate(-50%, 0) scale(0.6);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -32px) scale(1.18);
+    opacity: 0;
+  }
+}
+@keyframes orca-tama-fish-fall {
+  0% {
+    transform: translate(-50%, -8px) rotate(-14deg);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, 34px) rotate(12deg) scale(0.6);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orca-tama-whole,
+  .orca-tama-tail,
+  .orca-tama-fin-front,
+  .orca-tama-fin-back,
+  .orca-tama-blink,
+  .orca-tama-spout,
+  .orca-tama-speedlines,
+  .orca-tama-sleep-bubble,
+  .orca-tama-zzz,
+  .orca-tama-alert,
+  .orca-tama-bubble-bg {
+    animation: none !important;
+  }
+}

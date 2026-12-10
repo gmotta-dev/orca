@@ -16,7 +16,8 @@ export const PET_IPC_CHANNELS = [
   'pet:import',
   'pet:importPetBundle',
   'pet:read',
-  'pet:delete'
+  'pet:delete',
+  'pet:getContextXRay'
 ] as const
 
 export const ORCA_UNINSTALL_IPC_CHANNELS = [
@@ -58,7 +59,7 @@ export function registerLazyRareIpcHandlers(store: Store): void {
   })
   registerLazyIpcHandleGroup(PET_IPC_CHANNELS, async (ipc) => {
     const { registerPetHandlers } = await import('../pets/pet')
-    registerPetHandlers(ipc)
+    registerPetHandlers(ipc, store)
   })
   registerLazyIpcHandleGroup(LINK_PREVIEW_IPC_CHANNELS, async (ipc) => {
     const { registerLinkPreviewHandlers } = await import('../link-preview')

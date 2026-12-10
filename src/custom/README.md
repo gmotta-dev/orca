@@ -204,6 +204,14 @@ git push --force-with-lease origin custom   # (or plain `git push` if you used m
 # 8. Rebuild desktop Orca.exe using Step 4 above
 ```
 
+### Conflict Resolution Policy (Upstream First)
+
+When syncing with `upstream/main`, **upstream changes always take priority**:
+
+- **Never discard upstream improvements** (especially performance optimizations, refactors, bug fixes, or security fixes) by resolving conflicts with `--ours` just to keep a custom patch intact.
+- **Take `upstream/main` as the base first**, then **re-apply or adapt** our custom hook/behavior on top of the new upstream implementation.
+- **Flag structural collisions**: if an upstream refactor or optimization conflicts fundamentally with a custom feature (or natively supersedes it), keep the upstream change and report it to the user so we can re-design or drop the custom patch cleanly instead of fighting upstream.
+
 ---
 
 ## AI Agent Prompt for Upstream Sync
@@ -211,14 +219,17 @@ git push --force-with-lease origin custom   # (or plain `git push` if you used m
 Copy and paste this prompt to an AI coding agent whenever you want to pull the latest official Orca update and reconcile it with this fork:
 
 ```text
-Read src/custom/README.md first to understand all custom features and upstream plug-in points in this Orca fork.
+Read src/custom/README.md first to understand all custom features, upstream plug-in points, and the Conflict Resolution Policy in this Orca fork.
 
 Please sync this fork with the latest official Orca release from `upstream/main`:
 1. Make sure the `upstream` remote points to `https://github.com/stablyai/orca.git` and run `git fetch upstream`.
 2. Inspect what changed upstream since our base commit, specifically checking:
    - Whether any of our plug-in points listed in `src/custom/README.md` changed or will conflict.
    - Whether upstream Orca now natively implements any of our custom features (TypeScript Go to Definition / Find References / Diagnostics, Vim motions, relative line numbers, or References sidebar). If upstream implemented one natively, let me know before removing our custom version.
-3. Rebase (or merge if rebase is messy) `upstream/main` into the current branch and resolve any conflicts while preserving all `src/custom/` features.
+3. Rebase (or merge if rebase is messy) `upstream/main` into the current branch following the **Upstream First** conflict policy:
+   - Always treat `upstream/main` as the source of truth in conflicts—**never** drop upstream performance optimizations, refactors, or bug fixes to preserve a custom patch.
+   - Adopt the updated upstream code first, then re-apply/adapt our custom features cleanly on top of it.
+   - If a custom feature conflicts structurally with an upstream optimization or refactor, keep the upstream change and flag it to me before forcing the old custom code back in.
 4. Run `pnpm install` if `package.json` or `pnpm-lock.yaml` changed, then verify with `pnpm tc:node`, `pnpm tc:web`, and `pnpm exec oxlint src/custom`.
-5. Update `src/custom/README.md` if any plug-in points changed, and summarize what came in from upstream plus any conflicts you resolved.
+5. Update `src/custom/README.md` if any plug-in points changed, and summarize what came in from upstream plus any conflicts you resolved (explicitly noting how upstream changes were preserved).
 ```

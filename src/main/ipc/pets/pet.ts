@@ -16,6 +16,9 @@ import { importPetBundle } from './pet-bundle-import'
 import { classifyFile } from './pet-image-formats'
 import { MAX_BYTES } from './pet-import-size-limits'
 import { getPetsDir, isSafeId, resolvePetFile } from './pet-storage-paths'
+import type { Store } from '../../persistence/loading-store/store'
+import type { ContextXRaySnapshot } from '../../../shared/pets/orca-tamagotchi-types'
+import { scanContextXRaySnapshot } from './context-xray-scanner'
 
 // Validate untrusted IPC shape before resolvePetFile applies path constraints.
 const PetFileRequestSchema = lazyZodSchema(() =>
@@ -40,7 +43,7 @@ async function withPetImportFailure(
   }
 }
 
-export function registerPetHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
+export function registerPetHandlers(ipc: IpcHandleRegistrar = ipcMain, store?: Store): void {
   ipc.handle('pet:import', (event) =>
     withPetImportFailure(async (): Promise<CustomPet | null> => {
       const senderWindow =
@@ -176,4 +179,11 @@ export function registerPetHandlers(ipc: IpcHandleRegistrar = ipcMain): void {
       }
     }
   )
+
+  ipc.handle('pet:getContextXRay', async (): Promise<ContextXRaySnapshot> => {
+    if (!store) {
+      return { scannedAt: Date.now(), sessions: [], knownProjects: [] }
+    }
+    return scanContextXRaySnapshot(store)
+  })
 }

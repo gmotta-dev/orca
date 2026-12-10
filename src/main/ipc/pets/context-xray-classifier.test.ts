@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest'
+import { classifyToolCall } from './context-xray-classifier'
+import {
+  parseAntigravityTranscriptLines,
+  parseClaudeTranscriptLines,
+  parseCodexTranscriptLines
+} from './context-xray-parsers'
+
+describe('context-xray-classifier', () => {
+  it('classifies Windows and POSIX skill, doc, code, edit, and terminal tool calls', () => {
+    expect(
+      classifyToolCall('read_file', {
+        Path: 'C:\\Users\\dev\\.agents\\skills\\orca-cli\\SKILL.md'
+      })
+    ).toMatchObject({ category: 'skills', skillLabel: 'orca-cli/SKILL.md', counter: 'read' })
+
+    expect(classifyToolCall('Read', { file_path: '/repo/docs/STYLEGUIDE.md' })).toMatchObject({
+      category: 'docs',
+      docLabel: 'docs/STYLEGUIDE.md',
+      counter: 'read'
+    })
+
+    expect(classifyToolCall('Read', { file_path: '/repo/src/index.ts' })).toMatchObject({
+      category: 'codeRead',
+      counter: 'read'
+    })
+
+    expect(classifyToolCall('edit_file', { Path: '/repo/src/index.ts' })).toMatchObject({
+      category: 'codeEdit',
+      counter: 'edit'
+    })
+
+    expect(classifyToolCall('run_command', { CommandLine: 'pnpm test' })).toMatchObject({
+      category: 'terminal',
+      counter: 'command'
+    })
+  })
+
+  it('parses Claude JSONL turns, dedupes usage, and attributes tool_result sizes to tool categories', () => {
+    const lines = [
+      JSON.stringify({
+        sessionId: 'c1',
+        cwd: '/work/orca',
+        gitBranch: 'feat/pet',
+        timestamp: '2026-12-09T10:00:00Z',
+        requestId: 'req-1',
+        message: {
+          id: 'msg-1',
+          model: 'claude-sonnet-4-5',
+          usage: {
+            input_tokens: 1000,
+            output_tokens: 200,
+            cache_read_input_tokens: 5000,
+            cache_creation_input_tokens: 100
+          },
+          content: [
+            {
+              type: 'tool_use',
+              id: 't1',
+              name: 'Read',
+              input: { file_path: '/work/orca/AGENTS.md' }
+            },
+            {
+              type: 'tool_use',
+              id: 't2',
+              name: 'Read',
+              input: { file_path: '/home/u/.claude/skills/foo/SKILL.md' }
+            }
+          ]
+        }
+      }),
+      JSON.stringify({
+        sessionId: 'c1',
+        timestamp: '2026-12-09T10:02:00Z',
+        message: {
+          content: [
+            { type: 'tool_result', tool_use_id: 't1', content: 'A'.repeat(400) },
+            { type: 'tool_result', tool_use_id: 't2', content: 'B'.repeat(240) }
+          ]
+        }
+      })
+    ]
+
+    const result = parseClaudeTranscriptLines('fallback', lines)
+    expect(result.turns).toBe(1)
+    expect(result.inputTokens).toBe(1000)
+    expect(result.cacheReadTokens).toBe(5000)
+    expect(result.outputTokens).toBe(200)
+    expect(result.docsRead).toEqual(['orca/AGENTS.md'])
+    expect(result.skillsRead).toEqual(['foo/SKILL.md'])
+    expect(result.categoryChars.docs).toBeGreaterThanOrEqual(400)
+    expect(result.categoryChars.skills).toBeGreaterThanOrEqual(240)
+  })
+
+  it('parses Codex JSONL cumulative token_count and response_item tool calls', () => {
+    const lines = [
+      JSON.stringify({
+        timestamp: '2026-12-09T11:00:00Z',
+        type: 'session_meta',
+        payload: { id: 'cx1', cwd: 'H:\\dev\\repos\\orca', git: { branch: 'main' } }
+      }),
+      JSON.stringify({
+        timestamp: '2026-12-09T11:01:00Z',
+        type: 'turn_context',
+        payload: { model: 'gpt-5.2-codex' }
+      }),
+      JSON.stringify({
+        timestamp: '2026-12-09T11:01:30Z',
+        type: 'response_item',
+        payload: {
+          type: 'function_call',
+          call_id: 'call_1',
+          name: 'exec_command',
+          arguments: '{"cmd":"pnpm test"}'
+        }
+      }),
+      JSON.stringify({
+        timestamp: '2026-12-09T11:01:40Z',
+        type: 'response_item',
+        payload: { type: 'function_call_output', call_id: 'call_1', output: 'X'.repeat(300) }
+      }),
+      JSON.stringify({
+        timestamp: '2026-12-09T11:02:00Z',
+        type: 'event_msg',
+        payload: {
+          type: 'token_count',
+          info: {
+            total_token_usage: {
+              input_tokens: 10000,
+              cached_input_tokens: 7000,
+              output_tokens: 450
+            }
+          }
+        }
+      })
+    ]
+
+    const result = parseCodexTranscriptLines('fallback', lines)
+    expect(result.sessionId).toBe('cx1')
+    expect(result.branch).toBe('main')
+    expect(result.inputTokens).toBe(3000)
+    expect(result.cacheReadTokens).toBe(7000)
+    expect(result.outputTokens).toBe(450)
+    expect(result.commandCount).toBe(1)
+    expect(result.categoryChars.terminal).toBeGreaterThanOrEqual(300)
+  })
+
+  it('parses Antigravity transcript turns with exact tokens and skill/doc attribution', () => {
+    const lines = [
+      JSON.stringify({
+        type: 'USER_INPUT',
+        created_at: '2026-12-10T01:43:02Z',
+        content: 'hello orca'
+      }),
+      JSON.stringify({
+        type: 'PLANNER_RESPONSE',
+        created_at: '2026-12-10T01:43:05Z',
+        model: 'gemini-4-neon-high',
+        input_tokens: 4000,
+        cache_read_tokens: 8000,
+        output_tokens: 300,
+        tool_calls: [
+          {
+            name: 'read_file',
+            args: { Path: 'H:\\dev\\repos\\orca\\docs\\STYLEGUIDE.md' }
+          }
+        ]
+      }),
+      JSON.stringify({
+        type: 'GENERIC',
+        created_at: '2026-12-10T01:43:06Z',
+        content: 'D'.repeat(500)
+      })
+    ]
+
+    const result = parseAntigravityTranscriptLines('conv-1', lines)
+    expect(result.turns).toBe(1)
+    expect(result.inputTokens).toBe(4000)
+    expect(result.cacheReadTokens).toBe(8000)
+    expect(result.outputTokens).toBe(300)
+    expect(result.docsRead).toEqual(['docs/STYLEGUIDE.md'])
+    expect(result.categoryChars.docs).toBeGreaterThanOrEqual(500)
+  })
+})
