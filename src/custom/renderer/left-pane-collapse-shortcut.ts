@@ -14,7 +14,7 @@ function isToggleLeftPaneShortcut(event: KeyboardEvent): boolean {
   if (!event.ctrlKey || !event.altKey || event.metaKey || event.shiftKey) {
     return false
   }
-  return event.code === 'KeyZ' || event.key.toLowerCase() === 'z'
+  return event.code === 'KeyX' || event.key.toLowerCase() === 'x'
 }
 
 function handleToggleLeftPaneKeyDown(event: KeyboardEvent): void {
