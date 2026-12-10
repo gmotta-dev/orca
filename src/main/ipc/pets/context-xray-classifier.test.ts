@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { classifyToolCall } from './context-xray-classifier'
+import { resolveSessionProject } from './context-xray-attribution'
 import {
   parseAntigravityTranscriptLines,
   parseClaudeTranscriptLines,
@@ -180,5 +181,41 @@ describe('context-xray-classifier', () => {
     expect(result.outputTokens).toBe(300)
     expect(result.docsRead).toEqual(['docs/STYLEGUIDE.md'])
     expect(result.categoryChars.docs).toBeGreaterThanOrEqual(500)
+  })
+
+  it('unescapes Antigravity JSON-quoted Windows paths and resolves them to the registered project', () => {
+    const lines = [
+      JSON.stringify({
+        type: 'PLANNER_RESPONSE',
+        created_at: '2026-12-10T01:43:05Z',
+        model: 'gemini-4-neon-medium',
+        input_tokens: 1000,
+        cache_read_tokens: 0,
+        output_tokens: 100,
+        tool_calls: [
+          {
+            name: 'read_file',
+            args: {
+              Path: JSON.stringify('H:\\dev\\repos\\engineering-kit\\docs\\README.md')
+            }
+          }
+        ]
+      })
+    ]
+
+    const metrics = parseAntigravityTranscriptLines('conv-2', lines)
+    expect(metrics.touchedPaths).toEqual(['H:\\dev\\repos\\engineering-kit\\docs\\README.md'])
+    const resolved = resolveSessionProject(
+      metrics,
+      [
+        {
+          key: 'engineering kit',
+          label: 'Engineering Kit',
+          normalizedPath: 'h:/dev/repos/engineering-kit'
+        }
+      ],
+      [{ key: 'engineering kit', label: 'Engineering Kit' }]
+    )
+    expect(resolved).toEqual({ key: 'engineering kit', label: 'Engineering Kit' })
   })
 })

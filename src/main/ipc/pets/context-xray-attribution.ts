@@ -14,7 +14,7 @@ export type BotAutomationMarkers = {
 }
 
 export function normalizePathKey(rawPath: string): string {
-  const normalized = rawPath.replaceAll('\\', '/').replace(/\/+$/, '')
+  const normalized = rawPath.replaceAll('\\', '/').replace(/\/+/g, '/').replace(/\/+$/, '')
   return process.platform === 'win32' ? normalized.toLowerCase() : normalized
 }
 
@@ -135,10 +135,11 @@ function matchProjectForPath(
     }
   }
 
-  // Fallback for deleted/external worktrees nested under ".../worktrees/<repoName>/<branch>".
+  // Fallback for deleted/external worktrees nested under ".../worktrees/<repoFolder>/<branch>".
   const wtMatch = /\/worktrees\/([^/]+)(?:\/|$)/i.exec(normalized)
   if (wtMatch?.[1]) {
-    const repoMatch = canonicalByKey.get(wtMatch[1].toLowerCase())
+    const slug = wtMatch[1].toLowerCase()
+    const repoMatch = canonicalByKey.get(slug) ?? canonicalByKey.get(slug.replaceAll('-', ' '))
     if (repoMatch) {
       return repoMatch
     }
@@ -151,7 +152,17 @@ export function resolveSessionProject(
   roots: readonly ProjectRoot[],
   canonicalProjects: readonly { key: string; label: string }[]
 ): { key: string; label: string } {
-  const canonicalByKey = new Map(canonicalProjects.map((p) => [p.key, p]))
+  const canonicalByKey = new Map<string, { key: string; label: string }>()
+  for (const p of canonicalProjects) {
+    canonicalByKey.set(p.key, p)
+    canonicalByKey.set(p.key.replace(/\s+/g, '-'), p)
+  }
+  for (const root of roots) {
+    const folderSlug = basename(root.normalizedPath).toLowerCase()
+    if (folderSlug && !canonicalByKey.has(folderSlug)) {
+      canonicalByKey.set(folderSlug, { key: root.key, label: root.label })
+    }
+  }
 
   if (metrics.cwd) {
     const matched = matchProjectForPath(metrics.cwd, roots, canonicalByKey)

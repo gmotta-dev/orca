@@ -50,15 +50,23 @@ const TERMINAL_TOOLS = new Set([
 const SKILL_TOOLS = new Set(['skill', 'use_skill', 'read_skill'])
 
 function normalizeSlashes(input: string): string {
-  return input.replaceAll('\\', '/').trim()
+  return input.replaceAll('\\', '/').replace(/\/+/g, '/').trim()
 }
 
 export function stripQuotes(input: string): string {
   const trimmed = input.trim()
-  if (
-    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-    (trimmed.startsWith("'") && trimmed.endsWith("'"))
-  ) {
+  if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
+    try {
+      const parsed: unknown = JSON.parse(trimmed)
+      if (typeof parsed === 'string') {
+        return parsed.trim()
+      }
+    } catch {
+      // Fall through to simple outer quote stripping.
+    }
+    return trimmed.slice(1, -1)
+  }
+  if (trimmed.startsWith("'") && trimmed.endsWith("'")) {
     return trimmed.slice(1, -1)
   }
   return trimmed

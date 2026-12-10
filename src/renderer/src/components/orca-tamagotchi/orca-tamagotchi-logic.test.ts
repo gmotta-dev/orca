@@ -76,9 +76,9 @@ describe('orca-tamagotchi-logic', () => {
     expect(period.turns).toBe(10)
     expect(period.sessionsCount).toBe(1)
     expect(period.projectRows.map((p) => p.key)).toEqual(['orca'])
-    // 10 turns * 15 + floor(50_000 / 25_000) + 1 active day * 50 = 150 + 2 + 50 = 202 XP
-    expect(lifetimeLevel.totalXp).toBe(202)
-    expect(lifetimeLevel.level).toBe(2)
+    // 10 turns * 3 + floor(50_000 / 250_000) + 1 active day * 40 = 30 + 0 + 40 = 70 XP
+    expect(lifetimeLevel.totalXp).toBe(70)
+    expect(lifetimeLevel.level).toBe(1)
   })
 
   it('filters Context X-Ray breakdown by a specific project', () => {
@@ -127,7 +127,7 @@ describe('orca-tamagotchi-logic', () => {
       progressPercent: 0
     })
     const mid = computeOrcaLevel(1500)
-    expect(mid.level).toBeGreaterThanOrEqual(4)
+    expect(mid.level).toBe(3)
     expect(mid.progressPercent).toBeGreaterThanOrEqual(0)
     expect(mid.progressPercent).toBeLessThanOrEqual(100)
   })
@@ -163,7 +163,7 @@ describe('orca-tamagotchi-logic', () => {
     expect(period.sessionsCount).toBe(1)
     expect(period.turns).toBe(4)
     expect(period.petCountInRange).toBe(1)
-    // 4*15 + 1 + 50 + 5 = 116 XP
-    expect(lifetimeLevel.totalXp).toBe(116)
+    // 4*3 + floor(25_000 / 250_000) + 40 + 3 = 55 XP
+    expect(lifetimeLevel.totalXp).toBe(55)
   })
 })

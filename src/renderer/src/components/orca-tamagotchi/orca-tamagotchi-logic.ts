@@ -216,10 +216,10 @@ function summarizeSessions(
   }
 
   const effectiveTurns = turns + liveBonusTurns
-  const xpFromTurns = effectiveTurns * 15
-  const xpFromVolume = Math.floor(totalTokens / 25_000)
-  const xpFromConsistency = activeDaySet.size * 50
-  const xpFromCare = petTimestamps.length * 5 + feedTimestamps.length * 10
+  const xpFromTurns = effectiveTurns * 3
+  const xpFromVolume = Math.floor(totalTokens / 250_000)
+  const xpFromConsistency = activeDaySet.size * 40
+  const xpFromCare = petTimestamps.length * 3 + feedTimestamps.length * 8
   const periodXp = xpFromTurns + xpFromVolume + xpFromConsistency + xpFromCare
 
   return {

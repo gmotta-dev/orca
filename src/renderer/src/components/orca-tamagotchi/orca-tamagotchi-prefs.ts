@@ -79,7 +79,7 @@ export function xpRequiredForLevel(level: number): number {
   }
   let total = 0
   for (let lvl = 1; lvl < level; lvl += 1) {
-    total += Math.round(100 * lvl ** 1.35)
+    total += Math.round(250 * lvl ** 1.55)
   }
   return total
 }

@@ -155,7 +155,7 @@ export function SidebarOrcaDock(): React.JSX.Element {
             <div
               ref={stageRef}
               onClick={handleStageClick}
-              title="Click to pet (+5 XP)"
+              title="Click to pet (+3 XP)"
               className="relative h-[74px] cursor-pointer select-none overflow-hidden"
             >
               <div
@@ -176,7 +176,7 @@ export function SidebarOrcaDock(): React.JSX.Element {
                     type="button"
                     onClick={handleFeedClick}
                     className="flex size-5 items-center justify-center rounded border border-slate-400/20 bg-slate-950/65 text-[10px] text-slate-100 transition hover:bg-sky-500/30"
-                    title="Feed fish (+10 XP)"
+                    title="Feed fish (+8 XP)"
                     aria-label="Feed fish"
                   >
                     🐟

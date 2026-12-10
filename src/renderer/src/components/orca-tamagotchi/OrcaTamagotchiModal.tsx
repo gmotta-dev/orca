@@ -180,7 +180,7 @@ export function OrcaTamagotchiModal({
             onClick={handleStageClick}
             onMouseMove={handleMouseMove}
             onMouseLeave={() => setPupilOffset({ x: 0, y: 0 })}
-            title="Click to pet (+5 XP)"
+            title="Click to pet (+3 XP)"
             className="relative flex h-32 cursor-pointer select-none items-center justify-center overflow-hidden rounded-lg border border-sky-300/25 bg-[radial-gradient(circle_at_50%_25%,rgba(56,189,248,0.25),rgba(7,16,29,0.88))]"
           >
             <div className={cn(petted && 'orca-tama-squish')}>
@@ -208,9 +208,9 @@ export function OrcaTamagotchiModal({
               type="button"
               onClick={handleFeedClick}
               className="absolute right-1.5 bottom-1.5 z-10 rounded-md border border-slate-400/25 bg-slate-950/75 px-1.5 py-0.5 text-[11px] font-medium text-slate-100 transition hover:bg-sky-500/30"
-              title="Feed fish (+10 XP)"
+              title="Feed fish (+8 XP)"
             >
-              🐟 +10 XP
+              🐟 +8 XP
             </button>
           </div>
 

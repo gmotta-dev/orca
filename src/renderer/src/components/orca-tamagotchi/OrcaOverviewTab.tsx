@@ -120,7 +120,7 @@ export function OrcaOverviewTab({
                 {formatCompactTokens(
                   analytics.turns > 0 ? analytics.totalTokens / analytics.turns : 0
                 )}
-                /turn (+1 XP / 25k)
+                /turn (+1 XP / 250k)
               </span>
             </div>
           </div>
