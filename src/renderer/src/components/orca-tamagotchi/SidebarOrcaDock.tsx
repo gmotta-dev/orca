@@ -2,21 +2,19 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown, ChevronUp, Maximize2 } from 'lucide-react'
 import { usePrefersReducedMotion } from '@/hooks/theme/usePrefersReducedMotion'
 import { cn } from '@/lib/class-names'
-import { MiniOrcaSvg, type MiniOrcaMood } from './MiniOrcaSvg'
+import {
+  AQUARIUM_BACKDROP_BY_LEVEL,
+  AquariumWaterEffects,
+  formatAquariumStatusLabel,
+  SWIM_SPEED_BY_AGITATION
+} from './AquariumWaterEffects'
+import { MiniOrcaSvg } from './MiniOrcaSvg'
 import { useOrcaTamagotchiState } from './useOrcaTamagotchiState'
 
 // Lazy-load the expanded dashboard modal so startup only loads the lightweight sidebar dock.
 const LazyOrcaTamagotchiModal = lazy(() =>
   import('./OrcaTamagotchiModal').then((mod) => ({ default: mod.OrcaTamagotchiModal }))
 )
-
-const MOOD_STATUS_LABEL: Record<MiniOrcaMood, string> = {
-  idle: 'Chilling',
-  working: 'Coding ⚡',
-  waiting: 'Needs you!',
-  happy: 'Nice! +XP 🎉',
-  sleep: 'Napping 💤'
-}
 
 type Particle = { id: number; icon: string; x: number; y: number }
 type FishDrop = { id: number; xPct: number }
@@ -37,8 +35,17 @@ export function SidebarOrcaDock(): React.JSX.Element {
   const particleIdRef = useRef(0)
   const petTimerRef = useRef<number | null>(null)
 
-  const { prefs, mood, lifetimeLevel, effectiveAccessory, recordPet, recordFeed, setCollapsed } =
-    tamagotchi
+  const {
+    prefs,
+    mood,
+    activeWorkingCount,
+    agitationLevel,
+    lifetimeLevel,
+    effectiveAccessory,
+    recordPet,
+    recordFeed,
+    setCollapsed
+  } = tamagotchi
 
   // Swim gently inside the aquarium; pause when sleeping, waiting, collapsed, hidden, or reduced-motion.
   useEffect(() => {
@@ -49,7 +56,8 @@ export function SidebarOrcaDock(): React.JSX.Element {
       if (document.hidden) {
         return
       }
-      const speed = mood === 'working' ? 1.45 : mood === 'happy' ? 0.95 : 0.5
+      const speed =
+        mood === 'working' ? SWIM_SPEED_BY_AGITATION[agitationLevel] : mood === 'happy' ? 0.95 : 0.5
       let nextX = posXRef.current + dirRef.current * speed
       if (nextX <= 24) {
         nextX = 24
@@ -64,7 +72,7 @@ export function SidebarOrcaDock(): React.JSX.Element {
       setPosX(nextX)
     }, 55)
     return () => window.clearInterval(timer)
-  }, [mood, prefersReducedMotion, prefs.collapsed])
+  }, [agitationLevel, mood, prefersReducedMotion, prefs.collapsed])
 
   useEffect(() => {
     return () => {
@@ -118,7 +126,7 @@ export function SidebarOrcaDock(): React.JSX.Element {
     <>
       <div className="border-t border-border/60 px-2 pt-1.5 pb-1">
         {prefs.collapsed ? (
-          <div className="flex items-center justify-between gap-2 rounded-md border border-sky-400/20 bg-gradient-to-r from-sky-500/10 to-slate-900/30 px-2 py-1 text-[11px]">
+          <div className="flex items-center justify-between gap-2 rounded-[3px] border border-sky-400/20 bg-gradient-to-r from-sky-500/10 to-slate-900/30 px-2 py-1 text-[11px]">
             <button
               type="button"
               onClick={() => setCollapsed(false)}
@@ -155,21 +163,24 @@ export function SidebarOrcaDock(): React.JSX.Element {
             </div>
           </div>
         ) : (
-          <div className="overflow-hidden rounded-lg border border-sky-300/20 bg-[radial-gradient(ellipse_80%_60%_at_50%_10%,rgba(56,189,248,0.22),transparent_72%),linear-gradient(180deg,#0d2440_0%,#091628_75%,#07101d_100%)]">
+          <div
+            data-agitation={agitationLevel}
+            className={cn(
+              'overflow-hidden rounded-[4px] border transition-colors duration-500',
+              AQUARIUM_BACKDROP_BY_LEVEL[agitationLevel]
+            )}
+          >
             <div
               ref={stageRef}
               onClick={handleStageClick}
-              title="Click to pet (+3 XP)"
+              title={
+                activeWorkingCount > 0
+                  ? `${activeWorkingCount} active chat${activeWorkingCount === 1 ? '' : 's'} • Click to pet (+3 XP)`
+                  : 'Click to pet (+3 XP)'
+              }
               className="relative h-[74px] cursor-pointer select-none overflow-hidden"
             >
-              <div
-                className="orca-tama-bubble-bg pointer-events-none absolute bottom-1.5 left-[16%] size-1.5 rounded-full border border-sky-200/35"
-                style={{ animationDuration: '4.6s' }}
-              />
-              <div
-                className="orca-tama-bubble-bg pointer-events-none absolute bottom-1 left-[76%] size-1.5 rounded-full border border-sky-200/35"
-                style={{ animationDuration: '5.3s', animationDelay: '1.4s' }}
-              />
+              <AquariumWaterEffects agitationLevel={agitationLevel} />
 
               <div className="pointer-events-none absolute inset-x-1.5 top-1 z-10 flex items-center justify-between gap-1">
                 <span className="truncate rounded-full border border-slate-400/20 bg-slate-950/60 px-1.5 py-0.5 text-[10px] font-semibold text-sky-100 backdrop-blur-xs">
@@ -224,6 +235,7 @@ export function SidebarOrcaDock(): React.JSX.Element {
                     <MiniOrcaSvg
                       mood={mood}
                       accessory={effectiveAccessory}
+                      agitationLevel={agitationLevel}
                       petted={petted}
                       width={74}
                       height={62}
@@ -259,7 +271,9 @@ export function SidebarOrcaDock(): React.JSX.Element {
               className="flex w-full items-center justify-between gap-2 border-t border-sky-300/15 bg-slate-950/70 px-2 py-1 text-left text-[10px] text-slate-200 transition hover:bg-slate-900/90"
               title="Click to open AI Analytics & Context X-Ray"
             >
-              <span className="shrink-0 text-sky-200/90">{MOOD_STATUS_LABEL[mood]}</span>
+              <span className="shrink-0 text-sky-200/90">
+                {formatAquariumStatusLabel(mood, activeWorkingCount, agitationLevel)}
+              </span>
               <div className="h-1 flex-1 overflow-hidden rounded-full bg-slate-700/60">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-sky-400 to-indigo-400 transition-all duration-300"

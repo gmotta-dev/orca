@@ -37,7 +37,7 @@ export function OrcaDiagnosticsSections({
 
   return (
     <>
-      <div className="space-y-2 rounded-lg border border-border bg-muted/35 p-3">
+      <div className="space-y-2 rounded-[4px] border border-border bg-muted/35 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold">Where time went</span>
           <span className="font-mono text-[11px] text-muted-foreground">
@@ -74,7 +74,7 @@ export function OrcaDiagnosticsSections({
         )}
       </div>
 
-      <div className="space-y-2 rounded-lg border border-border bg-muted/35 p-3">
+      <div className="space-y-2 rounded-[4px] border border-border bg-muted/35 p-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold">Waste &amp; thrashing signals</span>
           <span className="text-[11px] text-muted-foreground">{scopeLabel}</span>
@@ -103,7 +103,7 @@ export function OrcaDiagnosticsSections({
             <div
               key={tile.label}
               className={cn(
-                'rounded-md border px-2.5 py-2',
+                'rounded-[3px] border px-2.5 py-2',
                 tile.value > 0 ? tile.activeCard : 'border-border bg-background/70'
               )}
             >
@@ -122,7 +122,7 @@ export function OrcaDiagnosticsSections({
       </div>
 
       {breakdown.topConsumers.length > 0 ? (
-        <div className="space-y-2 rounded-lg border border-border bg-muted/35 p-3">
+        <div className="space-y-2 rounded-[4px] border border-border bg-muted/35 p-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold">{consumersHeading}</span>
             <span className="text-[11px] text-muted-foreground">{consumersSubheading}</span>
@@ -134,7 +134,7 @@ export function OrcaDiagnosticsSections({
               return (
                 <div
                   key={`${item.kind}:${item.label}`}
-                  className="space-y-1 rounded-md border border-border bg-background/70 px-2.5 py-1.5"
+                  className="space-y-1 rounded-[3px] border border-border bg-background/70 px-2.5 py-1.5"
                 >
                   <div className="flex items-center justify-between gap-2 text-[11px]">
                     <div className="flex min-w-0 items-center gap-1.5">
@@ -170,7 +170,7 @@ export function OrcaDiagnosticsSections({
         </div>
       ) : null}
 
-      <div className="space-y-2.5 rounded-lg border border-border bg-muted/35 p-3">
+      <div className="space-y-2.5 rounded-[4px] border border-border bg-muted/35 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold">
             Context X-Ray (~{formatCompactTokens(breakdown.estimatedTokens)} est. tokens)
@@ -206,7 +206,7 @@ export function OrcaDiagnosticsSections({
             {breakdown.topSkills.map((sk) => (
               <span
                 key={`sk:${sk.label}`}
-                className="rounded-md border border-purple-400/40 bg-purple-500/10 px-2 py-0.5 font-mono text-[11px] text-purple-200"
+                className="rounded-[3px] border border-purple-400/40 bg-purple-500/10 px-2 py-0.5 font-mono text-[11px] text-purple-200"
               >
                 ⚡ {sk.label}
                 {showChipCounts ? ` (${sk.count}×)` : ''}
@@ -215,7 +215,7 @@ export function OrcaDiagnosticsSections({
             {breakdown.topDocs.map((doc) => (
               <span
                 key={`doc:${doc.label}`}
-                className="rounded-md border border-sky-400/35 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] text-sky-200"
+                className="rounded-[3px] border border-sky-400/35 bg-sky-500/10 px-2 py-0.5 font-mono text-[11px] text-sky-200"
               >
                 📘 {doc.label}
                 {showChipCounts ? ` (${doc.count}×)` : ''}

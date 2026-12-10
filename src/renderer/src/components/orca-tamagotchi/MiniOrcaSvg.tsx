@@ -7,6 +7,7 @@ export type MiniOrcaMood = 'idle' | 'working' | 'waiting' | 'happy' | 'sleep'
 type MiniOrcaSvgProps = {
   mood: MiniOrcaMood
   accessory: OrcaAccessoryId
+  agitationLevel?: 0 | 1 | 2 | 3 | 4
   petted?: boolean
   width?: number
   height?: number
@@ -16,6 +17,7 @@ type MiniOrcaSvgProps = {
 export function MiniOrcaSvg({
   mood,
   accessory,
+  agitationLevel = 0,
   petted = false,
   width = 82,
   height = 70,
@@ -35,6 +37,7 @@ export function MiniOrcaSvg({
     <svg
       className="orca-tama-root select-none"
       data-mood={mood}
+      data-agitation={agitationLevel}
       width={width}
       height={height}
       viewBox="0 0 180 155"

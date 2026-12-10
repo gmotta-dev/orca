@@ -1,4 +1,4 @@
-import { addAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
+import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { toggleLeftPaneCollapse } from './left-pane-collapse-store'
 
 let shortcutInstalled = false
@@ -14,7 +14,24 @@ function isToggleLeftPaneShortcut(event: KeyboardEvent): boolean {
   if (!event.ctrlKey || !event.altKey || event.metaKey || event.shiftKey) {
     return false
   }
-  return event.code === 'KeyB' || event.key.toLowerCase() === 'b'
+  return event.code === 'KeyZ' || event.key.toLowerCase() === 'z'
+}
+
+function handleToggleLeftPaneKeyDown(event: KeyboardEvent): void {
+  if (event.defaultPrevented || event.isComposing || event.repeat) {
+    return
+  }
+  if (!isToggleLeftPaneShortcut(event)) {
+    return
+  }
+  const target = event.target ?? document.activeElement
+  if (shouldYieldShortcutToTarget(target)) {
+    return
+  }
+  if (toggleLeftPaneCollapse()) {
+    event.preventDefault()
+    event.stopImmediatePropagation()
+  }
 }
 
 export function ensureLeftPaneCollapseShortcutInstalled(): void {
@@ -22,25 +39,12 @@ export function ensureLeftPaneCollapseShortcutInstalled(): void {
     return
   }
   shortcutInstalled = true
+  addAppKeyListener('keydown', handleToggleLeftPaneKeyDown, { first: true })
+}
 
-  addAppKeyListener(
-    'keydown',
-    (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.repeat) {
-        return
-      }
-      if (!isToggleLeftPaneShortcut(event)) {
-        return
-      }
-      const target = event.target ?? document.activeElement
-      if (shouldYieldShortcutToTarget(target)) {
-        return
-      }
-      if (toggleLeftPaneCollapse()) {
-        event.preventDefault()
-        event.stopImmediatePropagation()
-      }
-    },
-    { first: true }
-  )
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    removeAppKeyListener('keydown', handleToggleLeftPaneKeyDown)
+    shortcutInstalled = false
+  })
 }

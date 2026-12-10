@@ -58,7 +58,7 @@ export function OrcaProjectsTab({
 
   return (
     <>
-      <div className="space-y-2 rounded-lg border border-border bg-muted/35 p-3">
+      <div className="space-y-2 rounded-[4px] border border-border bg-muted/35 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
           <span>Active projects ({projectSummaries.length})</span>
           <span className="text-[11px] font-normal text-muted-foreground">
@@ -67,13 +67,13 @@ export function OrcaProjectsTab({
         </div>
 
         {projectSummaries.length === 0 ? (
-          <div className="rounded-md border border-border bg-background/50 p-5 text-center text-xs text-muted-foreground">
+          <div className="rounded-[3px] border border-border bg-background/50 p-5 text-center text-xs text-muted-foreground">
             {isScanning
               ? 'Scanning local transcripts (Claude, Codex, and Antigravity)...'
               : 'No active projects with sessions in this range.'}
           </div>
         ) : (
-          <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background/60">
+          <div className="divide-y divide-border overflow-hidden rounded-[3px] border border-border bg-background/60">
             {projectSummaries.map((proj) => {
               const cachePct =
                 proj.cacheReuseRate !== null ? Math.round(proj.cacheReuseRate * 100) : null
@@ -169,7 +169,7 @@ export function OrcaProjectsTab({
         )}
       </div>
 
-      <div className="space-y-2.5 rounded-lg border border-border bg-muted/35 p-3">
+      <div className="space-y-2.5 rounded-[4px] border border-border bg-muted/35 p-3">
         <div className="flex items-center justify-between text-xs font-semibold">
           <span>By Agent</span>
           <span className="text-[11px] font-normal text-muted-foreground">

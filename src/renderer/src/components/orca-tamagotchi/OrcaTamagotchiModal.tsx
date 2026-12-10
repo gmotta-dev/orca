@@ -157,7 +157,7 @@ export function OrcaTamagotchiModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         surface="opaque-panel"
-        className="max-w-3xl overflow-hidden border-border bg-card p-0 text-card-foreground sm:max-w-3xl"
+        className="max-w-3xl overflow-hidden rounded-[4px] border-border bg-card p-0 text-card-foreground sm:max-w-3xl"
       >
         <DialogHeader className="sr-only">
           <DialogTitle>{prefs.name} — AI Analytics &amp; Context X-Ray</DialogTitle>
@@ -173,7 +173,7 @@ export function OrcaTamagotchiModal({
             onMouseMove={handleMouseMove}
             onMouseLeave={() => setPupilOffset({ x: 0, y: 0 })}
             title="Click to pet (+3 XP)"
-            className="relative flex h-32 cursor-pointer select-none items-center justify-center overflow-hidden rounded-lg border border-sky-300/25 bg-[radial-gradient(circle_at_50%_25%,rgba(56,189,248,0.25),rgba(7,16,29,0.88))]"
+            className="relative flex h-32 cursor-pointer select-none items-center justify-center overflow-hidden rounded-[4px] border border-sky-300/25 bg-[radial-gradient(circle_at_50%_25%,rgba(56,189,248,0.25),rgba(7,16,29,0.88))]"
           >
             <div className={cn(petted && 'orca-tama-squish')}>
               <MiniOrcaSvg
@@ -199,7 +199,7 @@ export function OrcaTamagotchiModal({
             <button
               type="button"
               onClick={handleFeedClick}
-              className="absolute right-1.5 bottom-1.5 z-10 rounded-md border border-slate-400/25 bg-slate-950/75 px-1.5 py-0.5 text-[11px] font-medium text-slate-100 transition hover:bg-sky-500/30"
+              className="absolute right-1.5 bottom-1.5 z-10 rounded-[3px] border border-slate-400/25 bg-slate-950/75 px-1.5 py-0.5 text-[11px] font-medium text-slate-100 transition hover:bg-sky-500/30"
               title="Feed fish (+8 XP)"
             >
               🐟 +8 XP
@@ -237,14 +237,14 @@ export function OrcaTamagotchiModal({
               </div>
 
               <div className="flex items-center gap-1.5">
-                <div className="flex items-center gap-0.5 rounded-lg border border-slate-400/20 bg-slate-950/65 p-0.5">
+                <div className="flex items-center gap-0.5 rounded-[4px] border border-slate-400/20 bg-slate-950/65 p-0.5">
                   {RANGE_OPTIONS.map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
                       onClick={() => setRange(opt.id)}
                       className={cn(
-                        'rounded-md px-2 py-0.5 text-[11px] transition',
+                        'rounded-[3px] px-2 py-0.5 text-[11px] transition',
                         range === opt.id
                           ? 'bg-sky-400/25 font-semibold text-sky-100'
                           : 'text-slate-400 hover:text-slate-200'
@@ -301,7 +301,7 @@ export function OrcaTamagotchiModal({
                     disabled={!unlocked}
                     onClick={() => setAccessory(acc.id, lifetimeLevel.level)}
                     className={cn(
-                      'rounded-md border px-2 py-0.5 text-[11px] transition',
+                      'rounded-[3px] border px-2 py-0.5 text-[11px] transition',
                       active
                         ? 'border-sky-400 bg-sky-400/20 font-semibold text-sky-50'
                         : 'border-slate-400/20 bg-slate-900/70 text-slate-300 hover:border-slate-300/40',
@@ -333,7 +333,7 @@ export function OrcaTamagotchiModal({
                   setTab(item.id)
                 }}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition',
+                  'inline-flex items-center gap-1.5 rounded-[3px] border px-2.5 py-1 text-xs font-medium transition',
                   tab === item.id
                     ? 'border-border bg-secondary text-foreground'
                     : 'border-transparent text-muted-foreground hover:bg-accent hover:text-accent-foreground'

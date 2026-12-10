@@ -60,13 +60,13 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
 - **Files in `src/custom/`:**
   - `renderer/csharp-monaco-syntax.ts` — enhanced C# Monarch tokenizer registered via `registerTokensProviderFactory('csharp', ...)`.
 
-### 8. Collapsible Left Split Pane (`Ctrl+Alt+B`)
+### 8. Collapsible Left Split Pane (`Ctrl+Alt+Z`)
 
 - **How it works:** Minimizes/hides the leftmost split column (typically AI chat + terminal) without closing tabs or killing running processes/PTYs/chats, letting the right-side IDE panes (single editor or stacked splits) fill the workspace width. Uses Orca's retained-pane visibility (`display: none`, `inert`, automatic terminal refit on restore) for zero idle overhead and shows a discreet left-edge strip with a tab count badge to restore with the mouse.
-- **Shortcuts:** `Ctrl+Alt+B` (toggle collapse/restore of the left split pane).
+- **Shortcuts:** `Ctrl+Alt+Z` (toggle collapse/restore of the left split pane).
 - **Files in `src/custom/`:**
   - `renderer/left-pane-collapse-store.ts` — per-workspace collapse state, leftmost horizontal split resolution, focus handoff, and `useIsTabGroupHidden` hook.
-  - `renderer/left-pane-collapse-shortcut.ts` — global `Ctrl+Alt+B` keyboard listener via `app-keyboard-router`.
+  - `renderer/left-pane-collapse-shortcut.ts` — global `Ctrl+Alt+Z` keyboard listener via `app-keyboard-router`.
   - `renderer/CollapsedLeftPaneStrip.tsx` — slim left-edge restore strip with `PanelLeftOpen` button and hidden tab count.
 
 ### 9. Markdown Reading Width Modes & Code Block Word Wrap Control

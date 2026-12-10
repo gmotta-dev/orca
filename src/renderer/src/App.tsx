@@ -25,6 +25,7 @@ import {
   WINDOW_CONTROLS_WIDTH,
   hasCustomTitleBar,
   isMac,
+  shortcutPlatform,
   supportsLinuxTilingWindowMode
 } from './app-shell/chrome/app-window-chrome'
 import { useAppChromeLayout, type AppChromeLayout } from './app-shell/chrome/use-app-chrome-layout'
@@ -53,8 +54,8 @@ import { isManagedAuthBlocked } from '../../shared/orca-profiles/orca-managed-au
 import { ManagedSignInGate } from './components/orca-profiles/ManagedSignInGate'
 import { useAppStore } from './store'
 
-// Only the macOS desktop app has a Dock badge.
-const showsDockBadge = isMac && !isWebClientLocation()
+// macOS uses the Dock badge; Windows uses taskbar overlay icon badges.
+const showsDockBadge = (isMac || shortcutPlatform === 'win32') && !isWebClientLocation()
 
 function AppGlobalKeybindings({
   layout,

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, type ReactElement } from 'react'
+import { shortcutPlatform } from '@/app-shell/chrome/app-window-chrome'
 import { createUnreadBadgeCountSelector } from '@/attention/unread/unread-badge-count-selector'
 import { useAppStore } from '@/store/index'
 import { selectFloatingWorkspaceHasUnread } from '@/store/workspaces/floating/floating-workspace-unread-selector'
@@ -47,7 +48,11 @@ export function UnreadDockBadgeSync({
 }: {
   floatingTerminalOpen: boolean
 }): ReactElement | null {
-  const enabled = useAppStore((s) => s.settings?.notifications?.dockUnreadBadge === true)
+  const enabled = useAppStore((s) =>
+    shortcutPlatform === 'win32'
+      ? s.settings?.notifications?.enabled !== false
+      : s.settings?.notifications?.dockUnreadBadge === true
+  )
   if (!enabled) {
     return null
   }

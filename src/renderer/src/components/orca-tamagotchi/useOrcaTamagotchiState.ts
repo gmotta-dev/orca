@@ -22,7 +22,7 @@ import {
 } from './orca-tamagotchi-logic'
 import {
   buildWorktreeMetaIndex,
-  deriveLiveOrcaMood,
+  deriveLiveOrcaStatus,
   shouldIgnoreLiveEntry
 } from './orca-tamagotchi-live-mood'
 
@@ -84,9 +84,9 @@ export function useOrcaTamagotchiState(analyticsEnabled = true) {
     [repos, worktreesByRepo]
   )
 
-  const liveAgentMood = useMemo(
+  const liveStatus = useMemo(
     () =>
-      deriveLiveOrcaMood({
+      deriveLiveOrcaStatus({
         entries: agentStatusByPaneKey.values(),
         acknowledgedAgentsByPaneKey,
         now: getAgentStatusEpochNow(agentStatusEpoch),
@@ -105,6 +105,7 @@ export function useOrcaTamagotchiState(analyticsEnabled = true) {
       worktreeMetaIndex.map
     ]
   )
+  const liveAgentMood = liveStatus.mood
 
   useEffect(() => {
     const ignored = new Set(prefs.ignoredProjectKeys)
@@ -294,6 +295,8 @@ export function useOrcaTamagotchiState(analyticsEnabled = true) {
   return {
     prefs,
     mood,
+    activeWorkingCount: liveStatus.activeWorkingCount,
+    agitationLevel: liveStatus.agitationLevel,
     isScanning,
     range,
     setRange,

@@ -58,7 +58,31 @@ export function shouldIgnoreLiveEntry(
   return ignoredProjects.has(meta.projectKey)
 }
 
-export function deriveLiveOrcaMood(args: {
+export type AquariumAgitationLevel = 0 | 1 | 2 | 3 | 4
+
+export type LiveOrcaStatus = {
+  mood: Exclude<MiniOrcaMood, 'sleep'>
+  activeWorkingCount: number
+  agitationLevel: AquariumAgitationLevel
+}
+
+export function agitationLevelForWorkingCount(activeWorkingCount: number): AquariumAgitationLevel {
+  if (activeWorkingCount <= 0) {
+    return 0
+  }
+  if (activeWorkingCount === 1) {
+    return 1
+  }
+  if (activeWorkingCount === 2) {
+    return 2
+  }
+  if (activeWorkingCount === 3) {
+    return 3
+  }
+  return 4
+}
+
+export function deriveLiveOrcaStatus(args: {
   entries: Iterable<AgentStatusEntry>
   acknowledgedAgentsByPaneKey: Record<string, number>
   now: number
@@ -66,9 +90,10 @@ export function deriveLiveOrcaMood(args: {
   ignoredProjectKeys: readonly string[]
   ignoreBotsAndAutomations: boolean
   ignoreInLiveSidebar: boolean
-}): Exclude<MiniOrcaMood, 'sleep'> {
+}): LiveOrcaStatus {
   const ignored = new Set(args.ignoredProjectKeys)
-  let hasWorking = false
+  let hasWaiting = false
+  let activeWorkingCount = 0
   let hasDone = false
 
   for (const entry of args.entries) {
@@ -82,10 +107,9 @@ export function deriveLiveOrcaMood(args: {
       continue
     }
     if (entry.state === 'blocked' || entry.state === 'waiting') {
-      return 'waiting'
-    }
-    if (entry.state === 'working' && entry.workingMode !== 'monitoring') {
-      hasWorking = true
+      hasWaiting = true
+    } else if (entry.state === 'working' && entry.workingMode !== 'monitoring') {
+      activeWorkingCount += 1
     } else if (
       entry.state === 'done' &&
       isAgentTurnUnacknowledged(
@@ -97,11 +121,29 @@ export function deriveLiveOrcaMood(args: {
     }
   }
 
-  if (hasWorking) {
-    return 'working'
+  const mood: Exclude<MiniOrcaMood, 'sleep'> = hasWaiting
+    ? 'waiting'
+    : activeWorkingCount > 0
+      ? 'working'
+      : hasDone
+        ? 'happy'
+        : 'idle'
+
+  return {
+    mood,
+    activeWorkingCount,
+    agitationLevel: agitationLevelForWorkingCount(activeWorkingCount)
   }
-  if (hasDone) {
-    return 'happy'
-  }
-  return 'idle'
+}
+
+export function deriveLiveOrcaMood(args: {
+  entries: Iterable<AgentStatusEntry>
+  acknowledgedAgentsByPaneKey: Record<string, number>
+  now: number
+  worktreeMetaMap: ReadonlyMap<string, WorktreeFilterMeta>
+  ignoredProjectKeys: readonly string[]
+  ignoreBotsAndAutomations: boolean
+  ignoreInLiveSidebar: boolean
+}): Exclude<MiniOrcaMood, 'sleep'> {
+  return deriveLiveOrcaStatus(args).mood
 }

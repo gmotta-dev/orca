@@ -25,6 +25,7 @@ import {
 } from './NativeChatReasoningDisclosure'
 import { useNativeChatDisclosure } from '../disclosure/native-chat-disclosure-store'
 import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
+import { usePlayfulTurnStatusLabel } from './native-chat-playful-status'
 import { useRetryCountdownSeconds } from './use-retry-countdown-seconds'
 
 // Literal keys with literal fallbacks: a dynamic key registers no catalog reference.
@@ -111,7 +112,7 @@ export function NativeChatTurnActivityLine({
   const retryAt = resolved.source === 'retry' ? resolved.retry.retryAt : undefined
   const remainingSeconds = useRetryCountdownSeconds(retryAt)
   const retryTooltip = resolved.source === 'retry' ? resolved.retry.rawMessage : undefined
-  const label =
+  const baseLabel =
     resolved.source === 'retry'
       ? retryStatusLabel(resolved.retry, remainingSeconds, t)
       : resolved.source === 'activity'
@@ -127,6 +128,7 @@ export function NativeChatTurnActivityLine({
           : resolved.source === 'compacting'
             ? t('components.native-chat.status.compacting', 'Compacting context…')
             : statusLabel(resolved.key, t)
+  const label = usePlayfulTurnStatusLabel(resolved, baseLabel)
   const { reasoning } = line
   // The finished row reads this key too, so a block opened here lands open once it ends.
   const disclosureKey = reasoning
@@ -179,7 +181,11 @@ export function NativeChatTurnActivityLine({
         ) : (
           <>
             <LoadingSpinner className="size-4 shrink-0" />
-            <span id={labelId} className={labelClassName}>
+            <span
+              id={labelId}
+              className={labelClassName}
+              title={label !== baseLabel ? baseLabel : undefined}
+            >
               {label}
             </span>
           </>

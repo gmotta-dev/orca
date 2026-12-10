@@ -21,7 +21,7 @@ export function OrcaSessionsTab({
   sessions: readonly ContextXRaySession[]
 }): React.JSX.Element {
   return (
-    <div className="space-y-2 rounded-lg border border-border bg-muted/35 p-3">
+    <div className="space-y-2 rounded-[4px] border border-border bg-muted/35 p-3">
       <div className="flex items-center justify-between text-xs font-semibold">
         <span>Recent sessions</span>
         <span className="text-[11px] font-normal text-muted-foreground">
@@ -35,7 +35,7 @@ export function OrcaSessionsTab({
           {sessions.slice(0, 25).map((s) => (
             <div
               key={s.sessionId}
-              className="grid grid-cols-[1.3fr_1fr_auto] items-center gap-2 rounded-md border border-border bg-background/70 px-2.5 py-2 text-[11px]"
+              className="grid grid-cols-[1.3fr_1fr_auto] items-center gap-2 rounded-[3px] border border-border bg-background/70 px-2.5 py-2 text-[11px]"
             >
               <div className="min-w-0">
                 <div className="truncate font-semibold text-foreground">{s.projectLabel}</div>
@@ -77,9 +77,9 @@ export function OrcaFiltersTab({
 
   return (
     <>
-      <div className="space-y-2 rounded-lg border border-border bg-muted/35 p-3">
+      <div className="space-y-2 rounded-[4px] border border-border bg-muted/35 p-3">
         <div className="text-xs font-semibold">Orca Bots &amp; Automations</div>
-        <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-background/70 px-3 py-2">
+        <div className="flex items-center justify-between gap-3 rounded-[3px] border border-border bg-background/70 px-3 py-2">
           <div>
             <div className="text-xs font-medium">Ignore bots and automations</div>
             <div className="text-[11px] text-muted-foreground">
@@ -92,7 +92,7 @@ export function OrcaFiltersTab({
             onCheckedChange={onSetIgnoreBots}
           />
         </div>
-        <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-background/70 px-3 py-2">
+        <div className="flex items-center justify-between gap-3 rounded-[3px] border border-border bg-background/70 px-3 py-2">
           <div>
             <div className="text-xs font-medium">Also ignore in live sidebar reactions</div>
             <div className="text-[11px] text-muted-foreground">
@@ -107,7 +107,7 @@ export function OrcaFiltersTab({
         </div>
       </div>
 
-      <div className="space-y-2 rounded-lg border border-border bg-muted/35 p-3">
+      <div className="space-y-2 rounded-[4px] border border-border bg-muted/35 p-3">
         <div className="flex items-center justify-between">
           <span className="text-xs font-semibold">Tracked projects</span>
           <span className="text-[11px] text-muted-foreground">Saved locally on this machine</span>
@@ -121,7 +121,7 @@ export function OrcaFiltersTab({
               return (
                 <div
                   key={proj.key}
-                  className="flex items-center justify-between gap-3 rounded-md border border-border bg-background/70 px-3 py-2"
+                  className="flex items-center justify-between gap-3 rounded-[3px] border border-border bg-background/70 px-3 py-2"
                 >
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold">{proj.label}</div>
@@ -150,7 +150,7 @@ export function OrcaFiltersTab({
         )}
       </div>
 
-      <div className="space-y-2 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+      <div className="space-y-2 rounded-[4px] border border-destructive/30 bg-destructive/5 p-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-xs font-semibold text-foreground">Reset Mini Orca data</div>
@@ -163,7 +163,7 @@ export function OrcaFiltersTab({
               <button
                 type="button"
                 onClick={() => setConfirmingReset(false)}
-                className="rounded-md border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition hover:text-foreground"
+                className="rounded-[3px] border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition hover:text-foreground"
               >
                 Cancel
               </button>
@@ -173,7 +173,7 @@ export function OrcaFiltersTab({
                   onResetAllData()
                   setConfirmingReset(false)
                 }}
-                className="rounded-md border border-destructive bg-destructive px-2.5 py-1 text-[11px] font-semibold text-destructive-foreground transition hover:opacity-90"
+                className="rounded-[3px] border border-destructive bg-destructive px-2.5 py-1 text-[11px] font-semibold text-destructive-foreground transition hover:opacity-90"
               >
                 Confirm reset
               </button>
@@ -182,7 +182,7 @@ export function OrcaFiltersTab({
             <button
               type="button"
               onClick={() => setConfirmingReset(true)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-destructive/45 bg-background px-2.5 py-1 text-[11px] font-semibold text-destructive transition hover:bg-destructive/10"
+              className="inline-flex items-center gap-1.5 rounded-[3px] border border-destructive/45 bg-background px-2.5 py-1 text-[11px] font-semibold text-destructive transition hover:bg-destructive/10"
             >
               <RotateCcw className="size-3" />
               Reset progress

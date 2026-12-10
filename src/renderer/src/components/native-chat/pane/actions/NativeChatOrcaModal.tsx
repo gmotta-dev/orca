@@ -142,7 +142,7 @@ export function NativeChatOrcaModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         surface="opaque-panel"
-        className="max-w-2xl overflow-hidden border-border bg-card p-0 text-card-foreground sm:max-w-2xl"
+        className="max-w-2xl overflow-hidden rounded-[4px] border-border bg-card p-0 text-card-foreground sm:max-w-2xl"
       >
         <DialogHeader className="sr-only">
           <DialogTitle>Chat X-Ray &amp; Diagnostics</DialogTitle>
@@ -153,7 +153,7 @@ export function NativeChatOrcaModal({
 
         <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/25 px-4 py-3 pr-10">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-sky-400/35 bg-[radial-gradient(circle_at_50%_28%,rgba(56,189,248,0.28),rgba(7,16,29,0.9))]">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-[4px] border border-sky-400/35 bg-[radial-gradient(circle_at_50%_28%,rgba(56,189,248,0.28),rgba(7,16,29,0.9))]">
               <svg width="20" height="16" viewBox="0 0 36 28" fill="none" aria-hidden="true">
                 <ellipse
                   cx="17"
@@ -208,7 +208,7 @@ export function NativeChatOrcaModal({
 
         <div className="scrollbar-sleek max-h-[65vh] space-y-3 overflow-y-auto p-4">
           {!chatSession || !breakdown ? (
-            <div className="rounded-lg border border-border bg-muted/30 p-6 text-center text-xs text-muted-foreground">
+            <div className="rounded-[4px] border border-border bg-muted/30 p-6 text-center text-xs text-muted-foreground">
               {isScanning
                 ? 'Scanning local transcript for this chat...'
                 : 'No local transcript found for this chat yet. Send a message and click refresh once the first turn completes.'}
@@ -216,7 +216,7 @@ export function NativeChatOrcaModal({
           ) : (
             <>
               {projectImpact ? (
-                <div className="space-y-2 rounded-lg border border-sky-400/30 bg-sky-500/10 p-3">
+                <div className="space-y-2 rounded-[4px] border border-sky-400/30 bg-sky-500/10 p-3">
                   <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                     <span>Impact on {chatSession.projectLabel} (7d)</span>
                     <span className="font-mono text-sky-300">
@@ -245,7 +245,7 @@ export function NativeChatOrcaModal({
               ) : null}
 
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <div className="rounded-lg border border-border bg-muted/35 p-2.5">
+                <div className="rounded-[4px] border border-border bg-muted/35 p-2.5">
                   <div className="text-3xs text-muted-foreground">Chat Tokens</div>
                   <div className="mt-0.5 font-mono text-sm font-bold text-sky-400">
                     {formatCompactTokens(breakdown.totalTokens)}
@@ -257,7 +257,7 @@ export function NativeChatOrcaModal({
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-border bg-muted/35 p-2.5">
+                <div className="rounded-[4px] border border-border bg-muted/35 p-2.5">
                   <div className="text-3xs text-muted-foreground">Cache Reuse</div>
                   <div
                     className={cn(
@@ -274,7 +274,7 @@ export function NativeChatOrcaModal({
                   <div className="text-3xs text-muted-foreground">Prompt cache hits</div>
                 </div>
 
-                <div className="rounded-lg border border-border bg-muted/35 p-2.5">
+                <div className="rounded-[4px] border border-border bg-muted/35 p-2.5">
                   <div className="text-3xs text-muted-foreground">Peak Context</div>
                   <div className="mt-0.5 font-mono text-sm font-bold text-foreground">
                     {breakdown.peakTurnTokens > 0
@@ -288,7 +288,7 @@ export function NativeChatOrcaModal({
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-border bg-muted/35 p-2.5">
+                <div className="rounded-[4px] border border-border bg-muted/35 p-2.5">
                   <div className="text-3xs text-muted-foreground">Docs &amp; Skills</div>
                   <div className="mt-0.5 font-mono text-sm font-bold text-purple-300">
                     {docsSkillsPct}%

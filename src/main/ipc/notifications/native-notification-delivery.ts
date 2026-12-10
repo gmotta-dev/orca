@@ -28,12 +28,92 @@ import {
   closeDesktopNotification,
   showDesktopNotification
 } from '../../notifications/desktop-notification'
+import { showMiniOrcaDesktopToast } from './mini-orca-toast-window'
 
 export function deliverNativeNotification(
   args: NotificationDispatchRequest,
   notificationOptions: ReturnType<typeof buildNotificationOptions>,
   settings: NotificationSettings
 ): NotificationDispatchResult | Promise<NotificationDispatchResult> {
+  const sharedNotificationShareId = shareIdOfSharedHostId(
+    args.workspaceExecutionHostId ?? args.executionHost
+  )
+  // Main-raised notifications for a shared agent may carry raw folder:<id>; route clicks to the share row.
+  const worktreeId =
+    args.worktreeId && sharedNotificationShareId
+      ? scopeSharedFolderWorkspaceKey(sharedNotificationShareId, args.worktreeId)
+      : args.worktreeId
+  const paneTarget = args.paneKey ? parsePaneKey(args.paneKey) : null
+  // Structured chat keys have synthetic leaves; reveal their unified tab instead of a nonexistent PTY pane.
+  const chatTarget = args.surface === 'agent-session' ? paneTarget : null
+  // Repo-less folder/floating workspaces still bind clicks through their pane target.
+  const repoId = worktreeId?.includes('::') ? getRepoIdFromWorktreeId(worktreeId) : null
+
+  const activateTarget = (): void => {
+    const win = getTrustedUIRendererWindow()
+    if (!win || win.isDestroyed()) {
+      return
+    }
+    if (process.platform === 'darwin' && !isBackgroundLaunch()) {
+      app.focus({ steal: true })
+    }
+    safelyRevealWindow(win)
+    if (!worktreeId || (repoId === null && !paneTarget)) {
+      return
+    }
+    if (repoId !== null) {
+      win.webContents.send('ui:activateWorktree', { repoId, worktreeId })
+    }
+    if (chatTarget) {
+      win.webContents.send('ui:focusEditorTab', {
+        tabId: chatTarget.tabId,
+        worktreeId,
+        paneKey: args.paneKey,
+        userInitiated: true
+      })
+      return
+    }
+    if (!paneTarget) {
+      return
+    }
+    // Stable leaf IDs select the exact split pane.
+    win.webContents.send('ui:focusTerminal', {
+      tabId: paneTarget.tabId,
+      worktreeId,
+      leafId: paneTarget.leafId,
+      ackPaneKeyOnSuccess: args.paneKey,
+      flashFocusedPane: true,
+      scrollToBottomIfOutputSinceLastView: true
+    })
+  }
+
+  if (process.platform === 'win32' && !isBackgroundLaunch()) {
+    const toastId =
+      args.notificationId ?? `mini-orca-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    const needsInput = args.agentState === 'waiting' || args.agentState === 'blocked'
+    const shown = showMiniOrcaDesktopToast({
+      id: toastId,
+      meta: needsInput ? 'Mini Orca • Needs you!' : 'Mini Orca',
+      badge: args.worktreeLabel || (needsInput ? 'waiting' : 'done'),
+      title: notificationOptions.title,
+      body: notificationOptions.body,
+      onClick: activateTarget
+    })
+    if (shown) {
+      const mainWin = getTrustedUIRendererWindow()
+      if (mainWin && !mainWin.isDestroyed() && !mainWin.isFocused()) {
+        mainWin.flashFrame(true)
+        mainWin.once('focus', () => {
+          if (!mainWin.isDestroyed()) {
+            mainWin.flashFrame(false)
+          }
+        })
+      }
+      recordNotificationDeliveryOutcome('delivered')
+      return { delivered: true }
+    }
+  }
+
   if (getEffectiveNotificationSoundId(settings) !== 'system') {
     notificationOptions.silent = true
   }
@@ -87,54 +167,10 @@ export function deliverNativeNotification(
   }
   notification.on('failed', failedHandler)
 
-  const sharedNotificationShareId = shareIdOfSharedHostId(
-    args.workspaceExecutionHostId ?? args.executionHost
-  )
-  // Main-raised notifications for a shared agent may carry raw folder:<id>; route clicks to the share row.
-  const worktreeId =
-    args.worktreeId && sharedNotificationShareId
-      ? scopeSharedFolderWorkspaceKey(sharedNotificationShareId, args.worktreeId)
-      : args.worktreeId
-  const paneTarget = args.paneKey ? parsePaneKey(args.paneKey) : null
-  // Structured chat keys have synthetic leaves; reveal their unified tab instead of a nonexistent PTY pane.
-  const chatTarget = args.surface === 'agent-session' ? paneTarget : null
-  // Repo-less folder/floating workspaces still bind clicks through their pane target.
-  const repoId = worktreeId?.includes('::') ? getRepoIdFromWorktreeId(worktreeId) : null
   if (worktreeId && (repoId !== null || paneTarget)) {
     clickHandler = () => {
       release()
-      const win = getTrustedUIRendererWindow()
-      if (!win || win.isDestroyed()) {
-        return
-      }
-      if (process.platform === 'darwin' && !isBackgroundLaunch()) {
-        app.focus({ steal: true })
-      }
-      safelyRevealWindow(win)
-      if (repoId !== null) {
-        win.webContents.send('ui:activateWorktree', { repoId, worktreeId })
-      }
-      if (chatTarget) {
-        win.webContents.send('ui:focusEditorTab', {
-          tabId: chatTarget.tabId,
-          worktreeId,
-          paneKey: args.paneKey,
-          userInitiated: true
-        })
-        return
-      }
-      if (!paneTarget) {
-        return
-      }
-      // Stable leaf IDs select the exact split pane.
-      win.webContents.send('ui:focusTerminal', {
-        tabId: paneTarget.tabId,
-        worktreeId,
-        leafId: paneTarget.leafId,
-        ackPaneKeyOnSuccess: args.paneKey,
-        flashFocusedPane: true,
-        scrollToBottomIfOutputSinceLastView: true
-      })
+      activateTarget()
     }
     notification.on('click', clickHandler)
   }

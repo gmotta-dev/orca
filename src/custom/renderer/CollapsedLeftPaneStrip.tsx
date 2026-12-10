@@ -37,7 +37,7 @@ export function CollapsedLeftPaneStrip({
       <button
         type="button"
         onClick={restore}
-        title="Restore left panel (Ctrl+Alt+B)"
+        title="Restore left panel (Ctrl+Alt+Z)"
         aria-label="Restore left panel"
         className="flex h-(--workspace-tab-row-height) w-full shrink-0 items-center justify-center border-b border-border text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
       >
@@ -46,7 +46,7 @@ export function CollapsedLeftPaneStrip({
       <button
         type="button"
         onClick={restore}
-        title="Restore left panel (Ctrl+Alt+B)"
+        title="Restore left panel (Ctrl+Alt+Z)"
         aria-label="Restore left panel"
         className="flex flex-1 w-full flex-col items-center justify-start gap-2 pt-2.5 text-muted-foreground/75 transition-colors hover:bg-accent/40 hover:text-foreground"
       >

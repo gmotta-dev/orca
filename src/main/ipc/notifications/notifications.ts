@@ -14,6 +14,7 @@ import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import { setTrayAttention } from '../../tray/system-tray'
 import { isMainWindowVisible } from '../../window/visibility/main-window-visibility'
 import { activeNotificationsById } from './native-notification-lifecycle'
+import { dismissMiniOrcaDesktopToast, isMiniOrcaToastWindow } from './mini-orca-toast-window'
 import { removeReadMacosNotifications } from './macos-notification-center'
 import type { createNotificationDeliveryService } from '../../notifications/notification-delivery-service'
 import {
@@ -49,6 +50,7 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
   const closeNativeAnnouncements = (entries: readonly AnnouncedNotification[]): number => {
     let dismissed = 0
     for (const entry of entries) {
+      dismissMiniOrcaDesktopToast(entry.id)
       const native = activeNotificationsById.get(entry.id)
       if (native) {
         closeDesktopNotification(native.notification)
@@ -189,7 +191,9 @@ export function registerNotificationHandlers(store: Store, runtime?: OrcaRuntime
           createService({
             readNotificationSettings: () => store.getSettings().notifications,
             findActiveWindow: () =>
-              BrowserWindow.getAllWindows().find((window) => !window.isDestroyed()) ?? null,
+              BrowserWindow.getAllWindows().find(
+                (window) => !window.isDestroyed() && !isMiniOrcaToastWindow(window)
+              ) ?? null,
             isWindowVisible: isMainWindowVisible,
             setTrayAttention,
             isNotificationSupported: () => Notification.isSupported(),

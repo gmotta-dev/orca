@@ -37,14 +37,14 @@ export function OrcaOverviewTab({
   return (
     <>
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-        <div className="rounded-lg border border-border bg-muted/40 p-2.5">
+        <div className="rounded-[4px] border border-border bg-muted/40 p-2.5">
           <div className="text-[11px] text-muted-foreground">Total tokens</div>
           <div className="mt-0.5 text-lg font-bold tracking-tight">
             {formatCompactTokens(analytics.totalTokens)}
           </div>
           <div className="text-[10px] text-muted-foreground">{RANGE_SUBTITLE[range]}</div>
         </div>
-        <div className="rounded-lg border border-border bg-muted/40 p-2.5">
+        <div className="rounded-[4px] border border-border bg-muted/40 p-2.5">
           <div className="text-[11px] text-muted-foreground">Cache reuse</div>
           <div className="mt-0.5 text-lg font-bold tracking-tight text-sky-400">
             {analytics.cacheReuseRate === null
@@ -53,7 +53,7 @@ export function OrcaOverviewTab({
           </div>
           <div className="text-[10px] text-muted-foreground">context reused</div>
         </div>
-        <div className="rounded-lg border border-border bg-muted/40 p-2.5">
+        <div className="rounded-[4px] border border-border bg-muted/40 p-2.5">
           <div className="text-[11px] text-muted-foreground">Completed turns</div>
           <div className="mt-0.5 text-lg font-bold tracking-tight">
             {analytics.turns.toLocaleString('en-US')}
@@ -62,7 +62,7 @@ export function OrcaOverviewTab({
             across {analytics.sessionsCount} sessions
           </div>
         </div>
-        <div className="rounded-lg border border-border bg-muted/40 p-2.5">
+        <div className="rounded-[4px] border border-border bg-muted/40 p-2.5">
           <div className="text-[11px] text-muted-foreground">Estimated cost</div>
           <div className="mt-0.5 text-lg font-bold tracking-tight text-emerald-400">
             {analytics.estimatedCostUsd === null
@@ -73,7 +73,7 @@ export function OrcaOverviewTab({
         </div>
       </div>
 
-      <div className="space-y-2.5 rounded-lg border border-border bg-muted/35 p-3">
+      <div className="space-y-2.5 rounded-[4px] border border-border bg-muted/35 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-semibold">{petName} Analytics (XP breakdown)</span>
           <span className="font-mono text-[11px] text-sky-400">
@@ -82,7 +82,7 @@ export function OrcaOverviewTab({
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <div className="rounded-md border border-border bg-background/70 p-2.5">
+          <div className="rounded-[3px] border border-border bg-background/70 p-2.5">
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <Zap className="size-3 text-sky-400" />
@@ -101,7 +101,7 @@ export function OrcaOverviewTab({
             </div>
           </div>
 
-          <div className="rounded-md border border-border bg-background/70 p-2.5">
+          <div className="rounded-[3px] border border-border bg-background/70 p-2.5">
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <Sparkles className="size-3 text-indigo-400" />
@@ -125,7 +125,7 @@ export function OrcaOverviewTab({
             </div>
           </div>
 
-          <div className="rounded-md border border-border bg-background/70 p-2.5">
+          <div className="rounded-[3px] border border-border bg-background/70 p-2.5">
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <Flame className="size-3 text-amber-400" />
@@ -162,7 +162,7 @@ export function OrcaOverviewTab({
             </div>
           </div>
 
-          <div className="rounded-md border border-border bg-background/70 p-2.5">
+          <div className="rounded-[3px] border border-border bg-background/70 p-2.5">
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
               <span className="inline-flex items-center gap-1">
                 <Heart className="size-3 text-rose-400" />
@@ -183,7 +183,7 @@ export function OrcaOverviewTab({
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="space-y-2 rounded-lg border border-border bg-muted/35 p-3">
+        <div className="space-y-2 rounded-[4px] border border-border bg-muted/35 p-3">
           <div className="flex items-center justify-between text-xs font-semibold">
             <span>Token composition</span>
             <span className="text-[11px] font-normal text-muted-foreground">Cache vs Input</span>
@@ -216,7 +216,7 @@ export function OrcaOverviewTab({
           </div>
         </div>
 
-        <div className="space-y-2 rounded-lg border border-border bg-muted/35 p-3">
+        <div className="space-y-2 rounded-[4px] border border-border bg-muted/35 p-3">
           <div className="flex items-center justify-between text-xs font-semibold">
             <span>Last 7 days</span>
             <span className="text-[11px] font-normal text-muted-foreground">Tokens / day</span>

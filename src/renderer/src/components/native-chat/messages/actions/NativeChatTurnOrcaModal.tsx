@@ -124,7 +124,7 @@ export function NativeChatTurnOrcaModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         surface="opaque-panel"
-        className="max-w-2xl overflow-hidden border-border bg-card p-0 text-card-foreground sm:max-w-2xl"
+        className="max-w-2xl overflow-hidden rounded-[4px] border-border bg-card p-0 text-card-foreground sm:max-w-2xl"
       >
         <DialogHeader className="sr-only">
           <DialogTitle>Round X-Ray &amp; Diagnostics</DialogTitle>
@@ -135,7 +135,7 @@ export function NativeChatTurnOrcaModal({
 
         <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/25 px-4 py-3 pr-10">
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-sky-400/35 bg-[radial-gradient(circle_at_50%_28%,rgba(56,189,248,0.28),rgba(7,16,29,0.9))]">
+            <div className="flex size-8 shrink-0 items-center justify-center rounded-[4px] border border-sky-400/35 bg-[radial-gradient(circle_at_50%_28%,rgba(56,189,248,0.28),rgba(7,16,29,0.9))]">
               <svg width="20" height="16" viewBox="0 0 40 32" fill="none" aria-hidden="true">
                 <path
                   d="M17.5 8.5 C18.5 3.2 22.8 3.6 22 9.4 Z"
@@ -204,7 +204,7 @@ export function NativeChatTurnOrcaModal({
 
         <div className="scrollbar-sleek max-h-[65vh] space-y-3 overflow-y-auto p-4">
           {!turn || !breakdown ? (
-            <div className="rounded-lg border border-border bg-muted/30 p-6 text-center text-xs text-muted-foreground">
+            <div className="rounded-[4px] border border-border bg-muted/30 p-6 text-center text-xs text-muted-foreground">
               {isScanning
                 ? 'Reading this response round from the local transcript...'
                 : 'No local transcript data found for this round yet.'}
@@ -212,13 +212,13 @@ export function NativeChatTurnOrcaModal({
           ) : (
             <>
               {turn.promptPreview ? (
-                <div className="rounded-lg border border-border bg-muted/30 px-3 py-2 text-2xs text-muted-foreground">
+                <div className="rounded-[4px] border border-border bg-muted/30 px-3 py-2 text-2xs text-muted-foreground">
                   <span className="font-semibold text-foreground">Prompt: </span>
                   <span>{turn.promptPreview}</span>
                 </div>
               ) : null}
 
-              <div className="space-y-2 rounded-lg border border-sky-400/30 bg-sky-500/10 p-3">
+              <div className="space-y-2 rounded-[4px] border border-sky-400/30 bg-sky-500/10 p-3">
                 <div className="flex items-center justify-between gap-2 text-xs font-semibold">
                   <span>Share of this chat</span>
                   <span className="font-mono text-sky-300">{chatSharePct}% of chat tokens</span>
@@ -243,7 +243,7 @@ export function NativeChatTurnOrcaModal({
               </div>
 
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <div className="rounded-lg border border-border bg-muted/35 p-2.5">
+                <div className="rounded-[4px] border border-border bg-muted/35 p-2.5">
                   <div className="text-3xs text-muted-foreground">Round Tokens</div>
                   <div className="mt-0.5 font-mono text-sm font-bold text-sky-400">
                     {formatCompactTokens(breakdown.totalTokens)}
@@ -255,7 +255,7 @@ export function NativeChatTurnOrcaModal({
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-border bg-muted/35 p-2.5">
+                <div className="rounded-[4px] border border-border bg-muted/35 p-2.5">
                   <div className="text-3xs text-muted-foreground">Cache Reuse</div>
                   <div
                     className={cn(
@@ -272,7 +272,7 @@ export function NativeChatTurnOrcaModal({
                   <div className="text-3xs text-muted-foreground">Prompt cache hits</div>
                 </div>
 
-                <div className="rounded-lg border border-border bg-muted/35 p-2.5">
+                <div className="rounded-[4px] border border-border bg-muted/35 p-2.5">
                   <div className="text-3xs text-muted-foreground">Peak Context</div>
                   <div className="mt-0.5 font-mono text-sm font-bold text-foreground">
                     {breakdown.peakTurnTokens > 0
@@ -286,7 +286,7 @@ export function NativeChatTurnOrcaModal({
                   </div>
                 </div>
 
-                <div className="rounded-lg border border-border bg-muted/35 p-2.5">
+                <div className="rounded-[4px] border border-border bg-muted/35 p-2.5">
                   <div className="text-3xs text-muted-foreground">Docs &amp; Skills</div>
                   <div className="mt-0.5 font-mono text-sm font-bold text-purple-300">
                     {docsSkillsPct}%
