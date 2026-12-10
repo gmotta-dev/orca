@@ -17,7 +17,8 @@ export const PET_IPC_CHANNELS = [
   'pet:importPetBundle',
   'pet:read',
   'pet:delete',
-  'pet:getContextXRay'
+  'pet:getContextXRay',
+  'pet:getTurnXRay'
 ] as const
 
 export const ORCA_UNINSTALL_IPC_CHANNELS = [

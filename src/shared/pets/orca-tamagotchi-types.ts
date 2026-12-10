@@ -62,6 +62,44 @@ export type ContextXRaySnapshot = {
   knownProjects: ContextXRayProjectOption[]
 }
 
+export type ContextXRayTurnRequest = {
+  sessionId: string
+  providerSessionId?: string
+  messageTimestampMs?: number
+}
+
+export type ContextXRayTurnSnapshot = {
+  agent: ContextXRayAgent
+  sessionId: string
+  roundIndex: number
+  totalRounds: number
+  startedAtMs: number
+  endedAtMs: number
+  durationMs: number
+  promptPreview: string | null
+  internalTurns: number
+  inputTokens: number
+  outputTokens: number
+  cacheReadTokens: number
+  cacheWriteTokens: number
+  totalTokens: number
+  chatTotalTokens: number
+  peakTurnTokens: number
+  thinkingDurationMs: number
+  toolsDurationMs: number
+  estimatedCostUsd: number | null
+  categoryChars: ContextCategoryCounts
+  skillsRead: string[]
+  docsRead: string[]
+  readCount: number
+  editCount: number
+  commandCount: number
+  reReadFileCount: number
+  editLoopCount: number
+  failedCommandCount: number
+  topConsumers: ContextConsumerEntry[]
+}
+
 export function createEmptyCategoryCounts(): ContextCategoryCounts {
   return {
     skills: 0,

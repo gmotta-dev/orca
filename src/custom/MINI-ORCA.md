@@ -31,10 +31,10 @@ The goal is twofold:
   - `src/main/ipc/pets/context-xray-metrics.ts` — per-session accumulator helpers.
   - `src/main/ipc/pets/context-xray-parsers.ts` — JSONL parsers for Claude, Codex, and Antigravity (including exact token counts).
   - `src/main/ipc/pets/context-xray-attribution.ts` — maps repos, folder workspaces, worktrees, and `priorWorktreeIds` to canonical projects and flags bot/automation sessions.
-  - `src/main/ipc/pets/context-xray-scanner.ts` — file discovery, `(mtimeMs, size)` cache, cost estimation, and `scanContextXRaySnapshot(store)`.
-  - `src/main/ipc/pets/pet.ts` & `src/main/ipc/register-core-handlers/lazy-rare-ipc-handlers.ts` — registers `pet:getContextXRay`.
+  - `src/main/ipc/pets/context-xray-scanner.ts` & `context-xray-turn-scanner.ts` — file discovery, `(mtimeMs, size)` cache, cost estimation, `scanContextXRaySnapshot(store)`, and single-file per-round `scanTurnXRaySnapshot(req)`.
+  - `src/main/ipc/pets/pet.ts` & `src/main/ipc/register-core-handlers/lazy-rare-ipc-handlers.ts` — registers `pet:getContextXRay` and `pet:getTurnXRay`.
 - **Preload bridge:**
-  - `src/preload/api/pets/pet-api.ts` & `src/preload/api/pets/pet-bridge.ts` — exposes `window.api.pet.getContextXRay()`.
+  - `src/preload/api/pets/pet-api.ts` & `src/preload/api/pets/pet-bridge.ts` — exposes `window.api.pet.getContextXRay()` and `window.api.pet.getTurnXRay()`.
 - **Renderer (Mini Orca dock + expanded analytics modal):**
   - `src/renderer/src/components/orca-tamagotchi/MiniOrcaSvg.tsx` & `orca-tamagotchi.css` — original part-animated SVG mascot.
   - `src/renderer/src/components/orca-tamagotchi/orca-tamagotchi-prefs.ts` — persisted `localStorage` preferences, XP curve, ranks, and accessory unlocks.
@@ -42,7 +42,8 @@ The goal is twofold:
   - `src/renderer/src/components/orca-tamagotchi/orca-tamagotchi-live-mood.ts` & `useOrcaTamagotchiState.ts` — live agent observation (respecting ignored projects/bots) and idle-to-sleep timer.
   - `src/renderer/src/components/orca-tamagotchi/SidebarOrcaDock.tsx` — left-sidebar footer dock (mounted in `src/renderer/src/components/sidebar/index.tsx`), lazy-loading the dashboard modal on click.
   - `src/renderer/src/components/orca-tamagotchi/OrcaTamagotchiModal.tsx`, `OrcaOverviewTab.tsx`, `OrcaProjectsTab.tsx`, `OrcaProjectDetailView.tsx`, `OrcaDetailsTabs.tsx` — expanded 4-tab (`Overview | Projects | Sessions | Filters`) analytics & diagnostics dialog.
-  - `src/renderer/src/components/native-chat/pane/actions/NativeChatOrcaButton.tsx` & `NativeChatOrcaModal.tsx` — per-chat Mini Orca icon button in `NativeChatPaneHeader` that lazy-loads a conversation-scoped X-Ray & Project Impact dialog on click.
+  - `src/renderer/src/components/native-chat/pane/actions/NativeChatOrcaButton.tsx` & `NativeChatOrcaModal.tsx` — per-chat Mini Orca `X-Ray` button in `NativeChatPaneHeader` that lazy-loads a conversation-scoped X-Ray & Project Impact dialog on click.
+  - `src/renderer/src/components/native-chat/messages/actions/NativeChatTurnOrcaAction.tsx` & `NativeChatTurnOrcaModal.tsx` — per-reply Mini Orca icon button on every finished assistant response row that lazy-loads a single-round X-Ray & chat-share dialog on click.
 - **Unit tests:**
   - `src/main/ipc/pets/context-xray-classifier.test.ts`
   - `src/renderer/src/components/orca-tamagotchi/orca-tamagotchi-logic.test.ts`

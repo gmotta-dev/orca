@@ -6,6 +6,10 @@ import {
   parseClaudeTranscriptLines,
   parseCodexTranscriptLines
 } from './context-xray-parsers'
+import {
+  extractTranscriptTurnSnapshots,
+  pickMatchingTurnSnapshot
+} from './context-xray-turn-scanner'
 
 describe('context-xray-classifier', () => {
   it('classifies Windows and POSIX skill, doc, code, edit, and terminal tool calls', () => {
@@ -280,5 +284,59 @@ describe('context-xray-classifier', () => {
       label: 'pnpm test',
       failedCount: 1
     })
+  })
+
+  it('slices multi-round transcripts and picks the round matching a response timestamp', () => {
+    const lines = [
+      JSON.stringify({
+        type: 'USER_INPUT',
+        created_at: '2026-12-10T10:00:00Z',
+        content: 'first prompt'
+      }),
+      JSON.stringify({
+        type: 'PLANNER_RESPONSE',
+        created_at: '2026-12-10T10:00:05Z',
+        input_tokens: 1000,
+        cache_read_tokens: 2000,
+        output_tokens: 200,
+        tool_calls: [{ name: 'read_file', args: { Path: '/repo/docs/A.md' } }]
+      }),
+      JSON.stringify({
+        type: 'USER_INPUT',
+        created_at: '2026-12-10T10:05:00Z',
+        content: 'second prompt'
+      }),
+      JSON.stringify({
+        type: 'PLANNER_RESPONSE',
+        created_at: '2026-12-10T10:05:10Z',
+        input_tokens: 3000,
+        cache_read_tokens: 6000,
+        output_tokens: 500,
+        tool_calls: [{ name: 'run_command', args: { CommandLine: 'pnpm test' } }]
+      })
+    ]
+
+    const rounds = extractTranscriptTurnSnapshots('antigravity', 'conv-rounds', lines)
+    expect(rounds).toHaveLength(2)
+    expect(rounds[0]).toMatchObject({
+      roundIndex: 1,
+      totalRounds: 2,
+      promptPreview: 'first prompt',
+      totalTokens: 3200,
+      chatTotalTokens: 12700,
+      docsRead: ['docs/A.md']
+    })
+    expect(rounds[1]).toMatchObject({
+      roundIndex: 2,
+      totalRounds: 2,
+      promptPreview: 'second prompt',
+      totalTokens: 9500,
+      commandCount: 1
+    })
+
+    const matchedFirst = pickMatchingTurnSnapshot(rounds, Date.parse('2026-12-10T10:00:06Z'))
+    expect(matchedFirst?.roundIndex).toBe(1)
+    const matchedSecond = pickMatchingTurnSnapshot(rounds, Date.parse('2026-12-10T10:05:11Z'))
+    expect(matchedSecond?.roundIndex).toBe(2)
   })
 })

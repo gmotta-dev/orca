@@ -42,7 +42,7 @@ type ScanWorkItem = FileCandidate & { agent: ContextXRayAgent }
 
 const parsedFileCache = new Map<string, CachedFileEntry>()
 
-async function listAntigravityTranscriptFiles(): Promise<string[]> {
+export async function listAntigravityTranscriptFiles(): Promise<string[]> {
   const root = join(app.getPath('userData'), 'agy-sessions')
   const files: string[] = []
   const sessionDirs = await readdir(root, { withFileTypes: true }).catch((error: unknown) =>
@@ -156,7 +156,7 @@ async function pickRecentFiles(
     .slice(0, limit)
 }
 
-function estimateSessionCost(metrics: ParsedTranscriptMetrics): number | null {
+export function estimateSessionCost(metrics: ParsedTranscriptMetrics): number | null {
   if (metrics.agent === 'claude') {
     return estimateClaudeCostUsd(metrics.model, {
       inputTokens: metrics.inputTokens,
