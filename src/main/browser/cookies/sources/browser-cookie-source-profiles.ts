@@ -85,8 +85,8 @@ export const CHROMIUM_BROWSERS: ChromiumBrowserDef[] = [
     label: 'Helium',
     keychainService: 'Helium Storage Key',
     keychainAccount: 'Helium',
-    macRoot: 'net.imput.helium'
-    // Only the macOS install is verified.
+    macRoot: 'net.imput.helium',
+    winRoot: 'imput/Helium/User Data'
   },
   {
     family: 'vivaldi',
