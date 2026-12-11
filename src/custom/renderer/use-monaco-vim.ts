@@ -8,9 +8,24 @@ import {
   useTsReferencesStore
 } from './ts-references-store'
 import { closeWorkspaceEditorTabs } from './vim-tab-close-commands'
+import { VimDeadKeyState } from './vim-dead-keys'
 
 type VimCodeMirrorAdapter = {
   editor?: editor.IStandaloneCodeEditor
+}
+
+type VimKeyMapCall = (key: string, cm: VimCodeMirrorAdapter) => (() => void) | false | undefined
+
+type VimModeStatic = {
+  Vim?: VimGlobalApi
+  keyMap?: Record<string, { call?: VimKeyMapCall }>
+}
+
+type VimAdapterRuntime = VimCodeMirrorAdapter & {
+  attached?: boolean
+  state?: { keyMap?: string }
+  on?: (event: string, handler: (...args: unknown[]) => void) => void
+  dispose: () => void
 }
 
 type VimGlobalApi = {
@@ -118,6 +133,23 @@ function ensureCustomVimBindings(): void {
   })
 }
 
+function dispatchCharToVimOrEditor(
+  vimAdapter: VimAdapterRuntime,
+  editorInstance: editor.IStandaloneCodeEditor,
+  char: string
+): void {
+  const keymap = vimAdapter.state?.keyMap
+  if (keymap === 'vim' && vimAdapter.attached) {
+    const keyMapEntry = (VimMode as unknown as VimModeStatic).keyMap?.[keymap]
+    const cmd = keyMapEntry?.call?.(`'${char}'`, vimAdapter)
+    if (typeof cmd === 'function') {
+      cmd()
+    }
+    return
+  }
+  editorInstance.trigger('keyboard', 'type', { text: char })
+}
+
 export function useMonacoVim(params: {
   editorInstance: editor.IStandaloneCodeEditor | null
   statusBarRef: MutableRefObject<HTMLDivElement | null>
@@ -134,10 +166,58 @@ export function useMonacoVim(params: {
     saveHandlerByEditor.set(editorInstance, () => {
       onSaveRef.current.onSave(editorInstance.getValue())
     })
-    const vimAdapter = initVimMode(editorInstance, statusBarRef.current)
+
+    const deadKeyState = new VimDeadKeyState()
+    let vimAdapter: VimAdapterRuntime | null = null
+
+    // Register before initVimMode so monaco-vim sees defaultPrevented on dead keys.
+    const deadKeyDisposable = editorInstance.onKeyDown((e) => {
+      if (!vimAdapter) {
+        return
+      }
+      const isNormalOrVisualMode = Boolean(
+        vimAdapter.attached && vimAdapter.state?.keyMap === 'vim'
+      )
+      const action = deadKeyState.handleKeyDown(
+        {
+          key: e.browserEvent.key,
+          code: e.browserEvent.code,
+          shiftKey: e.shiftKey,
+          ctrlKey: e.ctrlKey,
+          altKey: e.altKey,
+          metaKey: e.metaKey
+        },
+        isNormalOrVisualMode
+      )
+      if (action.type === 'passthrough') {
+        return
+      }
+      e.preventDefault()
+      e.stopPropagation()
+      if (action.type === 'dispatch') {
+        for (const char of action.chars) {
+          dispatchCharToVimOrEditor(vimAdapter, editorInstance, char)
+        }
+      }
+    })
+
+    const blurDisposable = editorInstance.onDidBlurEditorText(() => {
+      deadKeyState.reset()
+    })
+
+    vimAdapter = initVimMode(editorInstance, statusBarRef.current) as unknown as VimAdapterRuntime
+
+    vimAdapter.on?.('vim-mode-change', () => {
+      if (vimAdapter?.state?.keyMap !== 'vim') {
+        deadKeyState.reset()
+      }
+    })
+
     return () => {
+      deadKeyDisposable.dispose()
+      blurDisposable.dispose()
       saveHandlerByEditor.delete(editorInstance)
-      vimAdapter.dispose()
+      vimAdapter?.dispose()
     }
   }, [editorInstance, statusBarRef, enabled, onSaveRef])
 }
