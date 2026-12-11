@@ -32,6 +32,7 @@ import { installMonacoPeekReferencesPreviewOptions } from './monaco-peek-preview
 import { installMonacoContextMenuPaste } from '@/components/editor/monaco/install-monaco-context-menu-paste'
 import { runMonacoSetupSteps } from './monaco-setup-steps'
 import { installMonacoTsWorkerIdleStop } from './monaco-ts-worker-idle-stop'
+import { installMonacoJsonDefaults } from './monaco-json-defaults'
 import { installMonacoTsNavigationProviders } from '../../../../../custom/renderer/ts-navigation-providers'
 import { onPluginFontLoadsChanged } from '@/store/plugins/appearance/plugin-fonts'
 
@@ -102,6 +103,7 @@ runMonacoSetupSteps([
   ['context-menu paste', () => installMonacoContextMenuPaste(monaco)],
   ['TS worker idle stop', () => installMonacoTsWorkerIdleStop(monaco)],
   ['TS navigation providers', () => installMonacoTsNavigationProviders(monaco)],
+  ['JSON schema defaults', () => installMonacoJsonDefaults(monaco)],
   // Monaco caches glyph widths, so a plugin font that loads after first paint must re-measure.
   ['plugin font remeasure', () => onPluginFontLoadsChanged(() => monaco.editor.remeasureFonts())]
 ])

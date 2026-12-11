@@ -31,6 +31,7 @@ import { useMonacoGitBlame } from '../blame/use-monaco-git-blame'
 import { useMonacoEditorMount } from './use-monaco-editor-mount'
 import { useMonacoVim } from '../../../../../custom/renderer/use-monaco-vim'
 import { useCustomTsEditor } from '../../../../../custom/renderer/ts-diagnostics-sync'
+import { useMonacoJsonSchema } from './use-monaco-json-schema'
 import { snapshotMonacoViewState } from './monaco-view-state-persistence'
 import { MonacoMarkdownAnnotationOverlay } from '../markdown-source-tools/monaco/MonacoMarkdownAnnotationOverlay'
 import { usePluginSyntaxLanguage } from './use-plugin-syntax-language'
@@ -147,6 +148,15 @@ export default function MonacoEditor({
     fileId,
     filePath,
     worktreeId
+  })
+  useMonacoJsonSchema({
+    editorInstance: mountedEditor,
+    modelUri,
+    fileId,
+    filePath,
+    worktreeId,
+    language,
+    content
   })
   useEditorModelRekeyCarry(fileId, modelUri)
   useUnownedEditorModelDisposal(modelUri, modelOwnerKey === unownedModelOwnerKey)
