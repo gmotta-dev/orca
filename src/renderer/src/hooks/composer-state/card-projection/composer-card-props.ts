@@ -130,6 +130,8 @@ export function buildComposerCardProps(state: ComposerModel) {
   const repoCreateDisabled = getQuickComposerCreateDisabled({
     repoId,
     workspaceSeedName,
+    name,
+    requiresName: selectedRepoIsGit,
     creating,
     sourceIntentBlocksCreate,
     selectedRepoRequiresConnection,

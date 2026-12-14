@@ -1,6 +1,8 @@
 export type ComposerCreateGateInput = {
   repoId: string
   workspaceSeedName: string
+  name?: string
+  requiresName?: boolean
   creating: boolean
   sourceIntentBlocksCreate?: boolean
   selectedRepoRequiresConnection: boolean
@@ -11,6 +13,7 @@ export type ComposerCreateGateInput = {
 function hasBlockingCreateState(input: ComposerCreateGateInput): boolean {
   return (
     !input.workspaceSeedName ||
+    (input.requiresName === true && !input.name?.trim()) ||
     input.sourceIntentBlocksCreate === true ||
     input.creating ||
     input.selectedRepoRequiresConnection ||

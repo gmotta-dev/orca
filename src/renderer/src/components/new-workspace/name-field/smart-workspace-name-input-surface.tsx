@@ -23,6 +23,9 @@ export function renderSmartWorkspaceNameInput(
   const {
     selectedSource,
     setSelectedSourceNode,
+    consumeSuppressOpenOnPillFocus,
+    openSelectedSourceSearch,
+    closeSelectedSourceSearchToPill,
     onClearSelectedSource,
     cancelLocalInputFocusFrame,
     localInputFocusFrameRef,
@@ -62,17 +65,57 @@ export function renderSmartWorkspaceNameInput(
     handleEmojiPickerValueChange
   } = controller
   // Emoji only make sense where the user types a name, not a search query.
-  const showEmojiPickerButton = mode === 'smart' || mode === 'text'
+  const showEmojiPickerButton = selectedSource === null && (mode === 'smart' || mode === 'text')
 
-  if (selectedSource) {
+  if (selectedSource && !open) {
+    const canBrowseFromPill = !disabled && mode !== 'text'
     return (
       <div
         ref={setSelectedSourceNode}
         data-workspace-source-pill="true"
         tabIndex={0}
         aria-keyshortcuts={selectedSource.url ? 'Alt+Enter Backspace Delete' : 'Backspace Delete'}
+        onPointerDown={(event) => {
+          if (!canBrowseFromPill) {
+            return
+          }
+          event.preventDefault()
+          openSelectedSourceSearch()
+        }}
+        onFocus={(event) => {
+          if (consumeSuppressOpenOnPillFocus()) {
+            return
+          }
+          if (canBrowseFromPill && isComposerFieldToFieldFocus(event)) {
+            openSelectedSourceSearch()
+          }
+        }}
         onKeyDown={(event) => {
           if (event.currentTarget !== event.target) {
+            return
+          }
+          if (
+            canBrowseFromPill &&
+            (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.shiftKey &&
+            !event.altKey
+          ) {
+            event.preventDefault()
+            openSelectedSourceSearch()
+            return
+          }
+          if (
+            canBrowseFromPill &&
+            event.key.length === 1 &&
+            !event.metaKey &&
+            !event.ctrlKey &&
+            !event.altKey
+          ) {
+            event.preventDefault()
+            onValueChange(event.key)
+            openSelectedSourceSearch()
             return
           }
           if (
@@ -115,7 +158,10 @@ export function renderSmartWorkspaceNameInput(
           event.preventDefault()
           onPlainEnter?.()
         }}
-        className="flex h-9 w-full min-w-0 items-center gap-2 rounded-md border border-input bg-background px-2.5 text-sm shadow-xs outline-none focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30"
+        className={cn(
+          'flex h-9 w-full min-w-0 items-center gap-2 rounded-md border border-input bg-background px-2.5 text-sm shadow-xs outline-none focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 dark:bg-input/30',
+          canBrowseFromPill && 'cursor-pointer'
+        )}
       >
         <SelectionIcon kind={selectedSource.kind} />
         <span className="min-w-0 flex-1 truncate font-medium leading-none text-foreground">
@@ -129,6 +175,7 @@ export function renderSmartWorkspaceNameInput(
                 variant="ghost"
                 size="icon-xs"
                 tabIndex={-1}
+                onPointerDown={(event) => event.stopPropagation()}
                 onClick={openSelectedSource}
                 className="size-6 shrink-0 rounded-sm text-muted-foreground hover:text-foreground"
                 aria-label={t(
@@ -154,6 +201,7 @@ export function renderSmartWorkspaceNameInput(
               variant="ghost"
               size="icon-xs"
               tabIndex={-1}
+              onPointerDown={(event) => event.stopPropagation()}
               onClick={onClearSelectedSource}
               className="size-6 shrink-0 rounded-sm text-muted-foreground hover:text-foreground"
               aria-label={t(
@@ -303,18 +351,47 @@ export function renderSmartWorkspaceNameInput(
           }
           if (event.key === 'Escape' && open) {
             event.stopPropagation()
-            setOpen(false)
+            if (selectedSource) {
+              event.preventDefault()
+              closeSelectedSourceSearchToPill()
+            } else {
+              setOpen(false)
+            }
           }
         }}
-        placeholder={placeholder}
+        placeholder={selectedSource ? selectedSource.label : placeholder}
         disabled={disabled}
         aria-busy={(jiraSource.intent && jiraSource.loading) || unresolvedLinearUrlIntent}
         aria-describedby={
           jiraSource.intent ? jiraStatusId : unresolvedLinearUrlIntent ? linearStatusId : undefined
         }
-        adornment={showEmojiPickerButton ? 'trailing' : 'none'}
+        adornment={showEmojiPickerButton || selectedSource !== null ? 'trailing' : 'none'}
         className="h-9 bg-background pl-8 text-sm"
       />
+      {selectedSource ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              tabIndex={-1}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={onClearSelectedSource}
+              className="absolute top-1/2 right-1.5 size-6 -translate-y-1/2 rounded-sm text-muted-foreground hover:text-foreground"
+              aria-label={t(
+                'auto.components.new.workspace.SmartWorkspaceNameField.7199ff19c7',
+                'Clear selected source'
+              )}
+            >
+              <X className="size-3.5" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="top" sideOffset={6}>
+            {t('auto.components.new.workspace.SmartWorkspaceNameField.0c9e668e3a', 'Clear')}
+          </TooltipContent>
+        </Tooltip>
+      ) : null}
       {showEmojiPickerButton ? (
         <WorkspaceEmojiPickerButton
           className="absolute top-1/2 right-1.5 -translate-y-1/2"

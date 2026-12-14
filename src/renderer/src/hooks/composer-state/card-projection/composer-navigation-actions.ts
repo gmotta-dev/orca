@@ -6,6 +6,7 @@ type ComposerNavigationActionsInput = Pick<
   | 'creating'
   | 'folderPathStatusBlocksCreate'
   | 'folderTargetRequiresConnection'
+  | 'name'
   | 'openSettingsPage'
   | 'openSettingsTarget'
   | 'selectedProjectGroup'
@@ -23,6 +24,7 @@ export function useComposerNavigationActions(input: ComposerNavigationActionsInp
     creating,
     folderPathStatusBlocksCreate,
     folderTargetRequiresConnection,
+    name,
     openSettingsPage,
     openSettingsTarget,
     selectedProjectGroup,
@@ -60,6 +62,7 @@ export function useComposerNavigationActions(input: ComposerNavigationActionsInp
 
   const folderCreateDisabled =
     creating ||
+    !name.trim() ||
     sourceIntentBlocksCreate ||
     !selectedProjectGroup?.parentPath ||
     folderPathStatusBlocksCreate ||

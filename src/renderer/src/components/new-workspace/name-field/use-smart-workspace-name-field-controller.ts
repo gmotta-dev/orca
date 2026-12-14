@@ -25,6 +25,7 @@ export function useSmartWorkspaceNameFieldController(props: SmartWorkspaceNameFi
     props: {
       selectedSource: props.selectedSource,
       inputRef: props.inputRef,
+      onValueChange: props.onValueChange,
       disabled: search.disabled
     },
     state: search
@@ -63,8 +64,9 @@ export function useSmartWorkspaceNameFieldController(props: SmartWorkspaceNameFi
   }, [sourceMode, onActiveSourceModeChange])
   const handleModeChange = (mode: typeof search.mode): void => {
     search.setMode(mode)
-    if (!search.disabled && mode !== 'text' && selectedSource === null) {
+    if (!search.disabled && mode !== 'text') {
       focus.markSourcePopoverUserEngaged()
+      focus.requestInputFocusOnMount()
       focus.setOpen(true)
     } else {
       focus.setOpen(false)

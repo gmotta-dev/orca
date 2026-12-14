@@ -120,10 +120,7 @@ export function NewWorkspaceComposerNameSection({
             htmlFor={workspaceNameInputId}
             className="block min-w-0 truncate text-xs font-medium text-muted-foreground"
           >
-            {t('auto.components.NewWorkspaceComposerCard.2688050e4b', 'Name')}{' '}
-            <span className="text-muted-foreground/70">
-              {t('auto.components.NewWorkspaceComposerCard.0c5d6a479c', '[Optional]')}
-            </span>
+            {t('auto.components.NewWorkspaceComposerCard.2688050e4b', 'Name')}
           </label>
           <Input
             id={workspaceNameInputId}
@@ -131,6 +128,8 @@ export function NewWorkspaceComposerNameSection({
             data-workspace-name-input="true"
             type="text"
             value={name}
+            required
+            aria-required="true"
             onChange={(event) => onNameValueChange(event.target.value)}
             onKeyDown={(event) => {
               if (

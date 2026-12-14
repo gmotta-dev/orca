@@ -21,7 +21,6 @@ export function renderSmartWorkspaceNameField(
     mode,
     localInputRef,
     disabled,
-    selectedSource,
     open,
     handleSourcePopoverOpenChange,
     resolvedCommandValue,
@@ -51,7 +50,7 @@ export function renderSmartWorkspaceNameField(
         />
       )}
       <Popover
-        open={!disabled && open && mode !== 'text' && selectedSource === null}
+        open={!disabled && open && mode !== 'text'}
         onOpenChange={handleSourcePopoverOpenChange}
       >
         <Command

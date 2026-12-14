@@ -275,6 +275,7 @@ export function useComposerSourceState(
     creating: target.asyncComposerState.creating,
     folderPathStatusBlocksCreate: target.runtimeTargetSelection.folderPathStatusBlocksCreate,
     folderTargetRequiresConnection: target.runtimeTargetSelection.folderTargetRequiresConnection,
+    name: target.sourceContextState.name,
     openSettingsPage: target.composerTargetStore.openSettingsPage,
     openSettingsTarget: target.composerTargetStore.openSettingsTarget,
     selectedProjectGroup: target.initialTargetState.selectedProjectGroup,

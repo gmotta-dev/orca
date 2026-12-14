@@ -8,16 +8,20 @@ export function useSmartWorkspaceFieldFocusControls({
   props,
   state
 }: {
-  props: Pick<SmartWorkspaceNameFieldProps, 'selectedSource' | 'inputRef'> & { disabled: boolean }
+  props: Pick<SmartWorkspaceNameFieldProps, 'selectedSource' | 'inputRef' | 'onValueChange'> & {
+    disabled: boolean
+  }
   state: FieldState
 }) {
-  const { disabled, selectedSource, inputRef } = props
+  const { disabled, selectedSource, inputRef, onValueChange } = props
   const { mode, crossRepoPrompt } = state
   const [open, setOpen] = useState(false)
   const [emojiCommandValue, setEmojiCommandValue] = useState('')
   const [emojiCursor, setEmojiCursor] = useState<number | null>(null)
   const localInputRef = useRef<HTMLInputElement | null>(null)
-  const focusedSelectedSourceKeyRef = useRef<string | null>(null)
+  const pendingPillFocusRef = useRef(false)
+  const suppressOpenOnPillFocusRef = useRef(false)
+  const pendingInputFocusRef = useRef(false)
   const tabsListRef = useRef<HTMLDivElement | null>(null)
   const localInputFocusFrameRef = useRef<number | null>(null)
   const deferSourcePopoverUntilInteractionRef = useRef(true)
@@ -26,27 +30,28 @@ export function useSmartWorkspaceFieldFocusControls({
       setOpen(false)
     }
   }, [disabled, mode, crossRepoPrompt])
-  const selectedSourceFocusKey = selectedSource
-    ? `${selectedSource.kind}:${selectedSource.label}:${selectedSource.url ?? ''}`
-    : null
-  const setSelectedSourceNode = useCallback(
-    (node: HTMLDivElement | null) => {
-      if (!node) {
-        focusedSelectedSourceKeyRef.current = null
-        return
-      }
-      if (
-        !selectedSourceFocusKey ||
-        focusedSelectedSourceKeyRef.current === selectedSourceFocusKey
-      ) {
-        return
-      }
-      focusedSelectedSourceKeyRef.current = selectedSourceFocusKey
-      // Why: input unmounts after row acceptance; focus the pill so the next Enter advances.
-      node.focus({ preventScroll: true })
-    },
-    [focusedSelectedSourceKeyRef, selectedSourceFocusKey]
-  )
+  const requestPillFocusAfterClose = useCallback((): void => {
+    pendingPillFocusRef.current = true
+    suppressOpenOnPillFocusRef.current = true
+  }, [])
+  const consumeSuppressOpenOnPillFocus = useCallback((): boolean => {
+    if (!suppressOpenOnPillFocusRef.current) {
+      return false
+    }
+    suppressOpenOnPillFocusRef.current = false
+    return true
+  }, [])
+  const requestInputFocusOnMount = useCallback((): void => {
+    pendingInputFocusRef.current = true
+  }, [])
+  const setSelectedSourceNode = useCallback((node: HTMLDivElement | null) => {
+    if (!node || !pendingPillFocusRef.current) {
+      return
+    }
+    pendingPillFocusRef.current = false
+    // Why: input unmounts after row acceptance or Escape; focus the pill without stealing initial modal focus.
+    node.focus({ preventScroll: true })
+  }, [])
   const cancelLocalInputFocusFrame = useCallback((): void => {
     if (localInputFocusFrameRef.current === null) {
       return
@@ -63,18 +68,36 @@ export function useSmartWorkspaceFieldFocusControls({
     }
     setOpen(true)
   }, [deferSourcePopoverUntilInteractionRef, disabled, mode, setOpen])
+  const openSelectedSourceSearch = useCallback((): void => {
+    if (disabled || mode === 'text') {
+      return
+    }
+    deferSourcePopoverUntilInteractionRef.current = false
+    pendingInputFocusRef.current = true
+    setOpen(true)
+  }, [disabled, mode])
+  const closeSelectedSourceSearchToPill = useCallback((): void => {
+    if (selectedSource && mode !== 'text') {
+      onValueChange('')
+    }
+    requestPillFocusAfterClose()
+    setOpen(false)
+  }, [mode, onValueChange, requestPillFocusAfterClose, selectedSource])
   const handleSourcePopoverOpenChange = useCallback(
     (next: boolean): void => {
-      if (disabled || selectedSource) {
+      if (disabled) {
         setOpen(false)
         return
       }
       if (next && deferSourcePopoverUntilInteractionRef.current) {
         return
       }
+      if (!next && selectedSource && mode !== 'text') {
+        onValueChange('')
+      }
       setOpen(next)
     },
-    [deferSourcePopoverUntilInteractionRef, disabled, selectedSource, setOpen]
+    [deferSourcePopoverUntilInteractionRef, disabled, mode, onValueChange, selectedSource, setOpen]
   )
   // Stable so the memoized emoji picker button skips re-rendering on every keystroke.
   const handleEmojiPickerOpenChange = useCallback((pickerOpen: boolean): void => {
@@ -93,6 +116,10 @@ export function useSmartWorkspaceFieldFocusControls({
       if (inputRef) {
         inputRef.current = node
       }
+      if (node && pendingInputFocusRef.current) {
+        pendingInputFocusRef.current = false
+        node.focus({ preventScroll: true })
+      }
     },
     [cancelLocalInputFocusFrame, inputRef, localInputRef]
   )
@@ -108,6 +135,11 @@ export function useSmartWorkspaceFieldFocusControls({
     tabsListRef,
     localInputFocusFrameRef,
     setSelectedSourceNode,
+    requestPillFocusAfterClose,
+    consumeSuppressOpenOnPillFocus,
+    requestInputFocusOnMount,
+    openSelectedSourceSearch,
+    closeSelectedSourceSearchToPill,
     cancelLocalInputFocusFrame,
     markSourcePopoverUserEngaged,
     tryOpenSourcePopover,

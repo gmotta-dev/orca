@@ -55,6 +55,7 @@ export function useSmartWorkspaceNameFieldActions(
     onLinearIssueSelect,
     onValueChange,
     setOpen,
+    requestPillFocusAfterClose,
     selectedSource,
     setEmojiCursor,
     cancelLocalInputFocusFrame,
@@ -84,10 +85,13 @@ export function useSmartWorkspaceNameFieldActions(
       if (row.kind === 'use-name' || row.kind === 'create-branch') {
         onValueChange(row.name)
       } else if (row.kind === 'github') {
+        requestPillFocusAfterClose()
         onGitHubItemSelect(row.item)
       } else if (row.kind === 'gitlab') {
+        requestPillFocusAfterClose()
         onGitLabItemSelect?.(row.item)
       } else if (row.kind === 'branch') {
+        requestPillFocusAfterClose()
         onBranchSelect(row.refName, row.localBranchName)
       } else if (row.kind === 'jira') {
         const sourceContext = resolveRow(row)?.taskSourceContext
@@ -100,8 +104,10 @@ export function useSmartWorkspaceNameFieldActions(
           )
           return
         }
+        requestPillFocusAfterClose()
         onJiraIssueSelect?.(row.issue, sourceContext)
       } else {
+        requestPillFocusAfterClose()
         onLinearIssueSelect(row.issue)
       }
       setOpen(false)
@@ -114,6 +120,7 @@ export function useSmartWorkspaceNameFieldActions(
       onJiraIssueSelect,
       onLinearIssueSelect,
       onValueChange,
+      requestPillFocusAfterClose,
       setOpen,
       selectJiraAccount
     ]
@@ -174,6 +181,7 @@ export function useSmartWorkspaceNameFieldActions(
           return
         }
         onRepoChange(targetRepo.id)
+        requestPillFocusAfterClose()
         onGitHubItemSelect({ ...item, repoId: targetRepo.id } as GitHubWorkItem)
         setOpen(false)
         setCrossRepoPrompt(null)
@@ -187,6 +195,7 @@ export function useSmartWorkspaceNameFieldActions(
       handledCrossRepoUrlRef,
       onGitHubItemSelect,
       onRepoChange,
+      requestPillFocusAfterClose,
       setCrossRepoPrompt,
       setGithubLoading,
       setOpen

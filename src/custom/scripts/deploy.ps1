@@ -42,6 +42,7 @@ function Ensure-StartMenuShortcut {
 function Find-VcVars64 {
   $candidates = @(
     'C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat',
+    'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat',
     'C:\Program Files\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat',
     'C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat',
     'C:\Program Files\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvars64.bat',
@@ -50,6 +51,16 @@ function Find-VcVars64 {
   foreach ($path in $candidates) {
     if (Test-Path $path) {
       return $path
+    }
+  }
+  $vswhere = 'C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe'
+  if (Test-Path $vswhere) {
+    $installPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null
+    if ($installPath) {
+      $vsPath = Join-Path $installPath 'VC\Auxiliary\Build\vcvars64.bat'
+      if (Test-Path $vsPath) {
+        return $vsPath
+      }
     }
   }
   throw 'vcvars64.bat not found. Install Visual Studio C++ Build Tools.'
@@ -90,8 +101,14 @@ if ($outputFolder -ne 'dist') {
   $builderArgs += " -c.directories.output=$outputFolder"
 }
 
+$cargoBin = Join-Path $env:USERPROFILE '.cargo\bin'
+if (Test-Path $cargoBin) {
+  $env:PATH = "$cargoBin;$env:PATH"
+}
+$pnpmExe = (Get-Command pnpm -ErrorAction Stop).Source
+
 Write-Host "[deploy] Packaging into $outputFolder\win-unpacked\Orca.exe..." -ForegroundColor Cyan
-cmd /c "set PATH=%USERPROFILE%\.cargo\bin;%PATH% && `"$vcVars`" && pnpm exec electron-builder $builderArgs"
+cmd /c "call `"$vcVars`" && `"$pnpmExe`" exec electron-builder $builderArgs"
 if ($LASTEXITCODE -ne 0) {
   exit $LASTEXITCODE
 }
