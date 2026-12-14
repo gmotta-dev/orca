@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useId } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import SmartWorkspaceNameField from '@/components/new-workspace/SmartWorkspaceNameField'
 import { Input } from '@/components/ui/input'
@@ -93,7 +93,8 @@ export function NewWorkspaceComposerNameSection({
   startFromResetHint
 }: NewWorkspaceComposerNameSectionProps): React.JSX.Element {
   const t = useTranslate()
-  const workspaceNameInputId = React.useId()
+  const workspaceNameInputId = useId()
+  const inputId = useId()
   const [sourceSearchQuery, setSourceSearchQuery] = React.useState('')
   const prevRepoIdRef = React.useRef(repoId)
   if (prevRepoIdRef.current !== repoId) {
@@ -150,7 +151,10 @@ export function NewWorkspaceComposerNameSection({
       ) : null}
       <div className="min-w-0 space-y-1">
         <div className="flex items-center justify-between gap-2">
-          <label className="min-w-0 truncate text-xs font-medium text-muted-foreground">
+          <label
+            htmlFor={inputId}
+            className="min-w-0 truncate text-xs font-medium text-muted-foreground"
+          >
             {selectedRepoIsGit
               ? t('auto.components.NewWorkspaceComposerCard.ac3748dcda', 'Create From')
               : t('auto.components.NewWorkspaceComposerCard.0ee17638fe', 'Workspace name')}{' '}
@@ -169,6 +173,7 @@ export function NewWorkspaceComposerNameSection({
           ) : null}
         </div>
         <SmartWorkspaceNameField
+          inputId={inputId}
           inputRef={hasSeparateNameField ? undefined : nameInputRef}
           repos={eligibleRepos}
           selectedRepo={selectedRepo}

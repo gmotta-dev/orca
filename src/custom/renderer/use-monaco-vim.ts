@@ -1,6 +1,5 @@
-import { useEffect, type MutableRefObject } from 'react'
 import type { editor } from 'monaco-editor'
-import { initVimMode, VimMode } from 'monaco-vim'
+import { VimMode } from 'monaco-vim'
 import { dispatchWorkspaceTabCommand } from '@/lib/workspace/tabs/workspace-tab-commands'
 import {
   triggerTsFindReferencesInSidebar,
@@ -9,6 +8,8 @@ import {
 } from './ts-references-store'
 import { closeWorkspaceEditorTabs } from './vim-tab-close-commands'
 import { VimDeadKeyState } from './vim-dead-keys'
+
+const TS_LANGUAGE_IDS = new Set(['typescript', 'javascript', 'typescriptreact', 'javascriptreact'])
 
 type VimCodeMirrorAdapter = {
   editor?: editor.IStandaloneCodeEditor
@@ -25,7 +26,6 @@ type VimAdapterRuntime = VimCodeMirrorAdapter & {
   attached?: boolean
   state?: { keyMap?: string }
   on?: (event: string, handler: (...args: unknown[]) => void) => void
-  dispose: () => void
 }
 
 type VimGlobalApi = {
@@ -38,11 +38,14 @@ type VimGlobalApi = {
     extra?: Record<string, unknown>
   ) => void
   unmap: (lhs: string, ctx?: string) => boolean
-  defineEx: (name: string, prefix: string, fn: (cm: VimCodeMirrorAdapter) => void) => void
 }
 
-const saveHandlerByEditor = new WeakMap<editor.IStandaloneCodeEditor, () => void>()
 let customVimBindingsInstalled = false
+
+function isTsEditor(ed: editor.IStandaloneCodeEditor): boolean {
+  const langId = ed.getModel()?.getLanguageId()
+  return Boolean(langId && TS_LANGUAGE_IDS.has(langId) && window.api?.tsNav)
+}
 
 function ensureCustomVimBindings(): void {
   if (customVimBindingsInstalled) {
@@ -55,15 +58,25 @@ function ensureCustomVimBindings(): void {
   customVimBindingsInstalled = true
 
   vim.defineAction('orcaGoToDefinition', (cm) => {
-    if (cm.editor) {
+    if (!cm.editor) {
+      return
+    }
+    if (isTsEditor(cm.editor)) {
       void triggerTsGoToDefinition(cm.editor)
+    } else {
+      cm.editor.trigger('vim', 'editor.action.revealDefinition', null)
     }
   })
   vim.mapCommand('gd', 'action', 'orcaGoToDefinition', {})
 
   vim.defineAction('orcaFindReferences', (cm) => {
-    if (cm.editor) {
+    if (!cm.editor) {
+      return
+    }
+    if (isTsEditor(cm.editor)) {
       void triggerTsFindReferencesInSidebar(cm.editor)
+    } else {
+      cm.editor.trigger('vim', 'editor.action.referenceSearch.trigger', null)
     }
   })
   vim.mapCommand('gr', 'action', 'orcaFindReferences', {})
@@ -102,8 +115,7 @@ function ensureCustomVimBindings(): void {
   })
   vim.mapCommand('L', 'action', 'orcaNextTab', {}, { context: 'normal' })
 
-  // LazyVim-style leader (<Space>) buffer/tab closing in Normal mode:
-  // <Space>bo (close other tabs), <Space>br (close right), <Space>bl (close left), <Space>bd (close current).
+  // LazyVim-style leader (<Space>) buffer/tab closing in Normal mode.
   vim.unmap('<Space>')
 
   vim.defineAction('orcaCloseOtherTabs', () => {
@@ -125,12 +137,6 @@ function ensureCustomVimBindings(): void {
     closeWorkspaceEditorTabs('current')
   })
   vim.mapCommand('<Space>bd', 'action', 'orcaCloseCurrentTab', {}, { context: 'normal' })
-
-  vim.defineEx('write', 'w', (cm) => {
-    if (cm.editor) {
-      saveHandlerByEditor.get(cm.editor)?.()
-    }
-  })
 }
 
 function dispatchCharToVimOrEditor(
@@ -150,74 +156,53 @@ function dispatchCharToVimOrEditor(
   editorInstance.trigger('keyboard', 'type', { text: char })
 }
 
-export function useMonacoVim(params: {
-  editorInstance: editor.IStandaloneCodeEditor | null
-  statusBarRef: MutableRefObject<HTMLDivElement | null>
-  enabled: boolean
-  onSaveRef: MutableRefObject<{ onSave: (content: string) => void }>
-}): void {
-  const { editorInstance, statusBarRef, enabled, onSaveRef } = params
+/** Installs LazyVim bindings and dead-key handling before `vim.attach()` runs. */
+export function attachCustomVimExtras(
+  editorInstance: editor.IStandaloneCodeEditor,
+  vimInstance: unknown
+): () => void {
+  ensureCustomVimBindings()
+  const vimAdapter = vimInstance as VimAdapterRuntime
+  const deadKeyState = new VimDeadKeyState()
 
-  useEffect(() => {
-    if (!editorInstance || !enabled) {
+  // Register before vim.attach() so monaco-vim sees defaultPrevented on dead keys.
+  const deadKeyDisposable = editorInstance.onKeyDown((e) => {
+    const isNormalOrVisualMode = Boolean(vimAdapter.attached && vimAdapter.state?.keyMap === 'vim')
+    const action = deadKeyState.handleKeyDown(
+      {
+        key: e.browserEvent.key,
+        code: e.browserEvent.code,
+        shiftKey: e.shiftKey,
+        ctrlKey: e.ctrlKey,
+        altKey: e.altKey,
+        metaKey: e.metaKey
+      },
+      isNormalOrVisualMode
+    )
+    if (action.type === 'passthrough') {
       return
     }
-    ensureCustomVimBindings()
-    saveHandlerByEditor.set(editorInstance, () => {
-      onSaveRef.current.onSave(editorInstance.getValue())
-    })
-
-    const deadKeyState = new VimDeadKeyState()
-    let vimAdapter: VimAdapterRuntime | null = null
-
-    // Register before initVimMode so monaco-vim sees defaultPrevented on dead keys.
-    const deadKeyDisposable = editorInstance.onKeyDown((e) => {
-      if (!vimAdapter) {
-        return
+    e.preventDefault()
+    e.stopPropagation()
+    if (action.type === 'dispatch') {
+      for (const char of action.chars) {
+        dispatchCharToVimOrEditor(vimAdapter, editorInstance, char)
       }
-      const isNormalOrVisualMode = Boolean(
-        vimAdapter.attached && vimAdapter.state?.keyMap === 'vim'
-      )
-      const action = deadKeyState.handleKeyDown(
-        {
-          key: e.browserEvent.key,
-          code: e.browserEvent.code,
-          shiftKey: e.shiftKey,
-          ctrlKey: e.ctrlKey,
-          altKey: e.altKey,
-          metaKey: e.metaKey
-        },
-        isNormalOrVisualMode
-      )
-      if (action.type === 'passthrough') {
-        return
-      }
-      e.preventDefault()
-      e.stopPropagation()
-      if (action.type === 'dispatch') {
-        for (const char of action.chars) {
-          dispatchCharToVimOrEditor(vimAdapter, editorInstance, char)
-        }
-      }
-    })
-
-    const blurDisposable = editorInstance.onDidBlurEditorText(() => {
-      deadKeyState.reset()
-    })
-
-    vimAdapter = initVimMode(editorInstance, statusBarRef.current) as unknown as VimAdapterRuntime
-
-    vimAdapter.on?.('vim-mode-change', () => {
-      if (vimAdapter?.state?.keyMap !== 'vim') {
-        deadKeyState.reset()
-      }
-    })
-
-    return () => {
-      deadKeyDisposable.dispose()
-      blurDisposable.dispose()
-      saveHandlerByEditor.delete(editorInstance)
-      vimAdapter?.dispose()
     }
-  }, [editorInstance, statusBarRef, enabled, onSaveRef])
+  })
+
+  const blurDisposable = editorInstance.onDidBlurEditorText(() => {
+    deadKeyState.reset()
+  })
+
+  vimAdapter.on?.('vim-mode-change', () => {
+    if (vimAdapter.state?.keyMap !== 'vim') {
+      deadKeyState.reset()
+    }
+  })
+
+  return () => {
+    deadKeyDisposable.dispose()
+    blurDisposable.dispose()
+  }
 }

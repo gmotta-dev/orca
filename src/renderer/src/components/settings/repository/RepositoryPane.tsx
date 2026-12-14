@@ -14,7 +14,7 @@ import { getRepoKindLabel, isFolderRepo } from '../../../../../shared/repository
 import { useFolderSetupSupport } from '@/lib/workspace/creation/setup/folder-setup-support'
 // oxfmt-ignore
 import { getRepoExecutionHostId, type ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { RepositoryHooksSection } from './hooks/RepositoryHooksSection'
 import { RepositoryMcpSection } from './mcp/RepositoryMcpSection'
 import { WorktreeSymlinksSection } from './worktrees/WorktreeSymlinksSection'
@@ -39,6 +39,7 @@ import { getProjectRuntimeSessionSummary } from './runtime/repository-runtime-se
 import { getRepoOwnerWorktreeVisibilityDefaults } from '../../../store/slices/worktrees/listing/worktree-visibility-defaults-by-host'
 import { RepositoryFormatterSection } from './RepositoryFormatterSection'
 import { RepositoryAgentDefaultsSection } from './RepositoryAgentDefaultsSection'
+import { appStoreActions } from '@/store/actions'
 
 const EMPTY_WSL_DISTROS: string[] = []
 const EMPTY_REMOVAL_SETUPS: ProjectHostSetup[] = []
@@ -116,7 +117,7 @@ export function RepositoryPane({
         )
       }
     : null
-  const fetchWorktrees = useAppStore((state) => state.fetchWorktrees)
+  const fetchWorktrees = appStoreActions.fetchWorktrees
   const runtimeSessionSummary = useAppStore(
     useShallow((state) => getProjectRuntimeSessionSummary(state, repo.id))
   )
@@ -357,14 +358,14 @@ export function RepositoryPane({
           updateProject={updateProject}
           writeSourceControlAiSettings={writeSourceControlAiSettings}
           refreshRepoWorktrees={refreshRepoWorktrees}
-          onBack={() => setActiveSubpage(null)}
+          onBack={onSubPageChange ? undefined : () => setActiveSubpage(null)}
         />
       </div>
     )
   }
 
   return (
-    <div ref={setRepositoryPaneRootRef} className="space-y-8">
+    <div ref={setRepositoryPaneRootRef} className="space-y-10">
       {visibleSections}
     </div>
   )

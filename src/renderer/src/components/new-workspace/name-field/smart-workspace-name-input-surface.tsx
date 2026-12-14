@@ -27,9 +27,11 @@ export function renderSmartWorkspaceNameInput(
     openSelectedSourceSearch,
     closeSelectedSourceSearchToPill,
     onClearSelectedSource,
+    nameInputFocusRing,
     cancelLocalInputFocusFrame,
     localInputFocusFrameRef,
     localInputRef,
+    inputId,
     openSelectedSource,
     onPlainEnter,
     ActiveInputIcon,
@@ -76,17 +78,17 @@ export function renderSmartWorkspaceNameInput(
         tabIndex={0}
         aria-keyshortcuts={selectedSource.url ? 'Alt+Enter Backspace Delete' : 'Backspace Delete'}
         onPointerDown={(event) => {
-          if (!canBrowseFromPill) {
-            return
+          if (canBrowseFromPill) {
+            event.preventDefault()
+            openSelectedSourceSearch()
           }
-          event.preventDefault()
-          openSelectedSourceSearch()
         }}
         onFocus={(event) => {
-          if (consumeSuppressOpenOnPillFocus()) {
-            return
-          }
-          if (canBrowseFromPill && isComposerFieldToFieldFocus(event)) {
+          if (
+            !consumeSuppressOpenOnPillFocus() &&
+            canBrowseFromPill &&
+            isComposerFieldToFieldFocus(event)
+          ) {
             openSelectedSourceSearch()
           }
         }}
@@ -97,10 +99,7 @@ export function renderSmartWorkspaceNameInput(
           if (
             canBrowseFromPill &&
             (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
-            !event.metaKey &&
-            !event.ctrlKey &&
-            !event.shiftKey &&
-            !event.altKey
+            !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
           ) {
             event.preventDefault()
             openSelectedSourceSearch()
@@ -229,10 +228,13 @@ export function renderSmartWorkspaceNameInput(
         )}
       />
       <Input
+        id={inputId}
         ref={setInputNode}
         data-workspace-name-input="true"
         value={value}
+        focusFeedback={nameInputFocusRing.focusFeedback}
         onPointerDown={() => {
+          nameInputFocusRing.onPointerDown()
           if (!disabled && mode !== 'text') {
             markSourcePopoverUserEngaged()
             setOpen(true)
@@ -273,6 +275,7 @@ export function renderSmartWorkspaceNameInput(
           }
         }}
         onFocus={(event) => {
+          nameInputFocusRing.onFocus()
           // Open results only for field-to-field moves; keep dialog autofocus suppressed.
           if (!isComposerFieldToFieldFocus(event)) {
             setEmojiCursor(event.currentTarget.selectionStart)
@@ -282,7 +285,9 @@ export function renderSmartWorkspaceNameInput(
           markSourcePopoverUserEngaged()
           tryOpenSourcePopover()
         }}
+        onBlur={nameInputFocusRing.onBlur}
         onKeyDown={(event) => {
+          nameInputFocusRing.onKeyDown()
           // Why: the enclosing cmdk root would otherwise take Home/End for list jumps.
           if (isCommandInputCaretKey(event)) {
             event.stopPropagation()
@@ -369,28 +374,22 @@ export function renderSmartWorkspaceNameInput(
         className="h-9 bg-background pl-8 text-sm"
       />
       {selectedSource ? (
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              tabIndex={-1}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={onClearSelectedSource}
-              className="absolute top-1/2 right-1.5 size-6 -translate-y-1/2 rounded-sm text-muted-foreground hover:text-foreground"
-              aria-label={t(
-                'auto.components.new.workspace.SmartWorkspaceNameField.7199ff19c7',
-                'Clear selected source'
-              )}
-            >
-              <X className="size-3.5" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="top" sideOffset={6}>
-            {t('auto.components.new.workspace.SmartWorkspaceNameField.0c9e668e3a', 'Clear')}
-          </TooltipContent>
-        </Tooltip>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          tabIndex={-1}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={onClearSelectedSource}
+          className="absolute top-1/2 right-1.5 size-6 -translate-y-1/2 rounded-sm text-muted-foreground hover:text-foreground"
+          title={t('auto.components.new.workspace.SmartWorkspaceNameField.0c9e668e3a', 'Clear')}
+          aria-label={t(
+            'auto.components.new.workspace.SmartWorkspaceNameField.7199ff19c7',
+            'Clear selected source'
+          )}
+        >
+          <X className="size-3.5" />
+        </Button>
       ) : null}
       {showEmojiPickerButton ? (
         <WorkspaceEmojiPickerButton

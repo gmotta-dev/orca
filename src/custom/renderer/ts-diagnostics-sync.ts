@@ -8,6 +8,7 @@ import {
   registerActiveMonacoEditor
 } from './sidebar-focus-navigation'
 import { useTsDiagnosticsStore } from './ts-diagnostics-store'
+import { registerNavigationModelContext } from '@/lib/editor/navigation/monaco-code-navigation'
 
 const TS_MARKER_OWNER = 'orca-ts-diagnostics'
 const ESLINT_MARKER_OWNER = 'orca-eslint-diagnostics'
@@ -54,9 +55,34 @@ export function useCustomTsEditor(params: {
   modelUri: string
   fileId: string
   filePath: string
+  relativePath: string
   worktreeId: string | undefined
 }): void {
-  const { editorInstance, modelUri, fileId, filePath, worktreeId } = params
+  const { editorInstance, modelUri, fileId, filePath, relativePath, worktreeId } = params
+  useEffect(() => {
+    if (!editorInstance || !worktreeId) {
+      return
+    }
+    const registerCurrent = (): (() => void) => {
+      const model = editorInstance.getModel()
+      return model
+        ? registerNavigationModelContext(model.uri.toString(), {
+            worktreeId,
+            filePath,
+            relativePath
+          })
+        : () => {}
+    }
+    let unregister = registerCurrent()
+    const modelSub = editorInstance.onDidChangeModel(() => {
+      unregister()
+      unregister = registerCurrent()
+    })
+    return () => {
+      modelSub.dispose()
+      unregister()
+    }
+  }, [editorInstance, modelUri, worktreeId, filePath, relativePath])
   useEffect(() => {
     if (!editorInstance) {
       return

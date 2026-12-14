@@ -130,7 +130,7 @@ export function installMonacoTsNavigationProviders(monaco: typeof Monaco): void 
     definitions: false,
     references: false,
     diagnostics: false,
-    documentSymbols: true,
+    documentSymbols: false,
     documentRangeFormattingEdits: true,
     signatureHelp: true,
     rename: false,

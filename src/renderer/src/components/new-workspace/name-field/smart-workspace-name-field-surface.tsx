@@ -84,7 +84,7 @@ export function renderSmartWorkspaceNameField(
               'sr-only'
           )}
         >
-          <span>{getJiraSourceStatusMessage(jiraSource, t)}</span>
+          <span>{getJiraSourceStatusMessage(jiraSource, t, controller.jiraRelayedWslMachine)}</span>
           {jiraSource.errorKind === 'disconnected' && onOpenJiraSettings ? (
             <Button type="button" variant="link" size="xs" onClick={onOpenJiraSettings}>
               {t('auto.components.new.workspace.SmartWorkspaceNameField.openSettings', 'Settings')}

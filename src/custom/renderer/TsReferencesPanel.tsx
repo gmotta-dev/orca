@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, FileCode2, Loader2, X } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/class-names'
 import {
   ensureSidebarFocusShortcutInstalled,
   focusActiveMonacoEditor,
@@ -10,23 +9,9 @@ import {
 import {
   openTsLocationInOrca,
   useTsReferencesStore,
-  type TsReferenceFileGroup,
   type TsReferenceItem
 } from './ts-references-store'
-
-type VisibleReferenceRow =
-  | {
-      kind: 'group'
-      key: string
-      group: TsReferenceFileGroup
-    }
-  | {
-      kind: 'item'
-      key: string
-      group: TsReferenceFileGroup
-      item: TsReferenceItem
-      parentGroupRowIndex: number
-    }
+import { TsReferenceRowView, type VisibleReferenceRow } from './TsReferenceRow'
 
 export function TsReferencesPanel(): React.JSX.Element | null {
   const active = useTsReferencesStore((s) => s.active)
@@ -278,19 +263,19 @@ export function TsReferencesPanel(): React.JSX.Element | null {
           setPanelFocused(false)
         }
       }}
-      className={cn(
-        'absolute inset-0 z-10 flex min-h-0 flex-col bg-background outline-none',
-        panelFocused && 'ring-1 ring-inset ring-ring/60'
-      )}
+      className="absolute inset-0 z-10 flex min-h-0 flex-col bg-sidebar outline-none"
     >
-      <div className="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-border px-2">
-        <div className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
-          References{symbolName ? `: ${symbolName}` : ''}
-          {!loading && (
-            <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
-              ({totalCount} in {groups.length} {groups.length === 1 ? 'file' : 'files'})
+      <div className="flex h-7 shrink-0 items-center justify-between gap-2 border-b border-border/50 px-2.5">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 text-2xs font-medium text-muted-foreground">
+          <span className="shrink-0">References</span>
+          {symbolName ? (
+            <span className="min-w-0 truncate font-mono text-foreground">{symbolName}</span>
+          ) : null}
+          {!loading ? (
+            <span className="shrink-0 tabular-nums">
+              · {totalCount} in {groups.length} {groups.length === 1 ? 'file' : 'files'}
             </span>
-          )}
+          ) : null}
         </div>
         <Button
           type="button"
@@ -302,116 +287,50 @@ export function TsReferencesPanel(): React.JSX.Element | null {
             focusActiveMonacoEditor()
           }}
           aria-label="Close references"
-          className="text-muted-foreground hover:text-foreground"
+          className="size-5 text-muted-foreground hover:text-foreground"
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="size-3" />
         </Button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek px-2 py-1">
         {loading ? (
-          <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            <span>Finding references...</span>
+          <div className="flex h-6 items-center gap-1.5 px-2 text-xs text-muted-foreground">
+            <Loader2 className="size-3.5 shrink-0 animate-spin" />
+            <span>Finding references…</span>
           </div>
         ) : groups.length === 0 || !worktreeId || !worktreePath ? (
-          <div className="px-4 py-8 text-center text-xs text-muted-foreground">
+          <div className="flex h-6 items-center px-2 text-xs text-muted-foreground">
             No references found{symbolName ? ` for "${symbolName}"` : ''}.
           </div>
         ) : (
-          <div className="py-0.5">
-            {visibleRows.map((row, rowIndex) => {
-              const isSelected = rowIndex === effectiveSelectedIndex
-              if (row.kind === 'group') {
-                const expanded = !collapsedPaths.has(row.group.filePath)
-                const fileName = row.group.relativePath.split('/').at(-1) ?? row.group.relativePath
-                const dirPart = row.group.relativePath.includes('/')
-                  ? row.group.relativePath.slice(0, row.group.relativePath.lastIndexOf('/'))
-                  : ''
-
-                return (
-                  <button
-                    key={row.key}
-                    ref={(el) => {
-                      if (el) {
-                        rowRefs.current.set(row.key, el)
-                      } else {
-                        rowRefs.current.delete(row.key)
-                      }
-                    }}
-                    type="button"
-                    tabIndex={-1}
-                    role="treeitem"
-                    aria-expanded={expanded}
-                    aria-selected={isSelected}
-                    onClick={() => {
-                      setSelectedIndex(rowIndex)
-                      toggleGroupCollapsed(row.group.filePath)
-                      panelRef.current?.focus({ preventScroll: true })
-                    }}
-                    className={cn(
-                      'flex w-full items-center gap-1.5 border-t border-border/50 px-2 py-1 text-left text-xs first:border-t-0',
-                      isSelected
-                        ? panelFocused
-                          ? 'bg-accent text-accent-foreground'
-                          : 'bg-accent/60 text-foreground'
-                        : 'hover:bg-accent/40'
-                    )}
-                    title={row.group.relativePath}
-                  >
-                    {expanded ? (
-                      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    ) : (
-                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    )}
-                    <FileCode2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    <span className="truncate font-medium text-foreground">{fileName}</span>
-                    {dirPart && (
-                      <span className="truncate text-[11px] text-muted-foreground">{dirPart}</span>
-                    )}
-                    <span className="ml-auto shrink-0 rounded bg-muted px-1.5 py-0.25 text-[10px] text-muted-foreground">
-                      {row.group.items.length}
-                    </span>
-                  </button>
-                )
-              }
-
-              return (
-                <button
-                  key={row.key}
-                  ref={(el) => {
-                    if (el) {
-                      rowRefs.current.set(row.key, el)
-                    } else {
-                      rowRefs.current.delete(row.key)
-                    }
-                  }}
-                  type="button"
-                  tabIndex={-1}
-                  role="treeitem"
-                  aria-selected={isSelected}
-                  onClick={(event) => {
-                    setSelectedIndex(rowIndex)
-                    openReference(row.item, event.shiftKey)
-                  }}
-                  className={cn(
-                    'flex w-full items-baseline gap-2 py-0.5 pl-7 pr-2 text-left font-mono text-[11px]',
-                    isSelected
-                      ? panelFocused
-                        ? 'bg-accent text-accent-foreground'
-                        : 'bg-accent/60 text-foreground'
-                      : 'hover:bg-accent/40'
-                  )}
-                  title={`${row.group.relativePath}:${row.item.line}:${row.item.column}`}
-                >
-                  <span className="w-8 shrink-0 text-right text-muted-foreground">
-                    {row.item.line}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-foreground/90">
-                    {row.item.lineText || `Line ${row.item.line}`}
-                  </span>
-                </button>
-              )
-            })}
+          <div>
+            {visibleRows.map((row, rowIndex) => (
+              <TsReferenceRowView
+                key={row.key}
+                row={row}
+                rowIndex={rowIndex}
+                isSelected={rowIndex === effectiveSelectedIndex}
+                panelFocused={panelFocused}
+                expanded={!collapsedPaths.has(row.group.filePath)}
+                symbolName={symbolName}
+                setRowRef={(key, el) => {
+                  if (el) {
+                    rowRefs.current.set(key, el)
+                  } else {
+                    rowRefs.current.delete(key)
+                  }
+                }}
+                onSelectGroup={(idx, filePath) => {
+                  setSelectedIndex(idx)
+                  toggleGroupCollapsed(filePath)
+                  panelRef.current?.focus({ preventScroll: true })
+                }}
+                onSelectItem={(idx, item, shouldClose) => {
+                  setSelectedIndex(idx)
+                  openReference(item, shouldClose)
+                }}
+              />
+            ))}
           </div>
         )}
       </div>

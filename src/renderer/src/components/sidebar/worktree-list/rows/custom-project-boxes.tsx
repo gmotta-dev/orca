@@ -8,6 +8,11 @@ import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-
 import { getWorktreeVirtualRowTransform, shouldUseHeaderTopSpacing } from '../viewport/virtual-rows'
 import { getRenderRowKey, type RenderRow } from '../listing/render-row'
 import { resolveProjectGroupHeaderColor } from './project-header-color'
+import {
+  getProjectGroupHeaderPaddingLeft,
+  PINNED_SECTION_HEADER_PADDING_LEFT,
+  WORKTREE_SECTION_HEADER_PADDING_LEFT
+} from './indentation'
 
 export type CustomProjectBoxRowPosition = {
   inBox: boolean
@@ -197,31 +202,50 @@ export function renderProjectBoxBackdrops(
   return boxes.length > 0 ? boxes : null
 }
 
-export function getCustomProjectBoxHeaderConfig(args: {
-  customCardStyle?: boolean
-  isPinnedHeader: boolean
-  isRepoHeader: boolean
-  isProjectGroupHeader: boolean
-  projectGroupDepth: number
-  isHeaderCollapsed: boolean
-  count: number
-  repoHeaderColor?: string
-  defaultPaddingLeft: number
-}): {
+export function getCustomProjectBoxHeaderConfig(
+  customCardStyle: boolean | undefined,
+  groupBy: WorktreeGroupBy,
+  row: Extract<RenderRow, { type: 'header' }>,
+  isHeaderCollapsed: boolean,
+  repoHeaderColor: string | undefined
+): {
   enabled: boolean
   closed: boolean
   style: React.CSSProperties
 } {
+  const isPinned = row.key === PINNED_GROUP_KEY
+  const isProject = groupBy === 'repo' && (row.repo !== undefined || row.projectGroup !== undefined)
   const enabled = Boolean(
-    args.customCardStyle &&
-    !args.isPinnedHeader &&
-    (args.isRepoHeader || args.isProjectGroupHeader) &&
-    args.projectGroupDepth === 0
+    customCardStyle && !isPinned && isProject && (row.projectGroupDepth ?? 0) === 0
   )
-  const closed = enabled && (args.isHeaderCollapsed || args.count === 0)
+  const closed = enabled && (isHeaderCollapsed || row.count === 0)
+  const defaultPaddingLeft = isProject
+    ? getProjectGroupHeaderPaddingLeft(row.projectGroupDepth ?? 0)
+    : isPinned
+      ? PINNED_SECTION_HEADER_PADDING_LEFT
+      : WORKTREE_SECTION_HEADER_PADDING_LEFT
   const style: React.CSSProperties = {
-    paddingLeft: enabled ? 9 : args.defaultPaddingLeft,
-    ...(enabled && args.repoHeaderColor ? { '--proj-tint': args.repoHeaderColor } : {})
+    paddingLeft: enabled ? 9 : defaultPaddingLeft,
+    ...(enabled && repoHeaderColor ? { '--proj-tint': repoHeaderColor } : {})
   } as React.CSSProperties
   return { enabled, closed, style }
+}
+
+export function resolveCustomCollapsedDot(
+  customHasThreads: boolean,
+  customThreadsCollapsed: boolean,
+  liveWork: string | null | undefined,
+  agents: readonly { state: string }[]
+): 'working' | 'ready' | null {
+  if (!customHasThreads || !customThreadsCollapsed) {
+    return null
+  }
+  if (
+    liveWork === 'working' ||
+    liveWork === 'monitoring' ||
+    agents.some((a) => a.state === 'working')
+  ) {
+    return 'working'
+  }
+  return agents.length > 0 ? 'ready' : null
 }

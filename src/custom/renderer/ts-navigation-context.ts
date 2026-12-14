@@ -49,8 +49,24 @@ function resolveWorktreePath(worktreeId: string | undefined): string | null {
   return worktrees.find((worktree) => worktree.id === worktreeId)?.path ?? null
 }
 
+const TS_LSP_LANGUAGE_IDS = new Set([
+  'typescript',
+  'javascript',
+  'typescriptreact',
+  'javascriptreact'
+])
+
 export function getTsNavModelContext(modelUri: string): ModelNavContext | undefined {
   return modelContextByUri.get(modelUri)
+}
+
+/** Returns true when our local tsserver LSP owns definition/references/hover for this model. */
+export function isModelHandledByCustomTsLsp(model: Monaco.editor.ITextModel): boolean {
+  return Boolean(
+    window.api?.tsNav &&
+    TS_LSP_LANGUAGE_IDS.has(model.getLanguageId()) &&
+    modelContextByUri.has(model.uri.toString())
+  )
 }
 
 export function registerTsNavModelContext(params: {
@@ -143,11 +159,9 @@ export function openTsNavTargetInOrcaEditor(
       ? selectionOrPosition.startColumn
       : (selectionOrPosition?.column ?? 1)
 
+  // Let upstream's navigation opener handle same-file jumps so Navigation History records them.
   if (source.getModel()?.uri.toString() === resourceKey) {
-    source.setPosition({ lineNumber: line, column })
-    source.revealPositionInCenter({ lineNumber: line, column })
-    source.focus()
-    return true
+    return false
   }
 
   const targetContext =

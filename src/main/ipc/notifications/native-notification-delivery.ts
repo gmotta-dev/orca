@@ -1,14 +1,10 @@
-import { app, Notification } from 'electron'
+import { Notification } from 'electron'
 import {
   getEffectiveNotificationSoundId,
   type NotificationDispatchRequest,
   type NotificationDispatchResult,
   type NotificationSettings
 } from '../../../shared/notifications/notification-settings-types'
-import { safelyRevealWindow } from '../../window/activation/focus-existing-window'
-import { isBackgroundLaunch } from '../../window/activation/foreground-activation-policy'
-import { getRepoIdFromWorktreeId } from '../../../shared/worktree/id'
-import { parsePaneKey } from '../../../shared/workspace-layout/stable-pane-id'
 import {
   scopeSharedFolderWorkspaceKey,
   shareIdOfSharedHostId
@@ -22,18 +18,28 @@ import {
   trackNotificationDisplay
 } from './native-notification-lifecycle'
 import { recordNotificationDeliveryOutcome } from './notification-permission-probe'
-import { getTrustedUIRendererWindow } from '../ui'
+import {
+  resolveNotificationWorkspace,
+  type NotificationWorkspaceRuntime
+} from './notification-owner-routing'
+import {
+  openNotificationClickRoute,
+  resolveNotificationClickRoute
+} from './notification-click-route'
 import {
   cancelPendingDesktopNotification,
   closeDesktopNotification,
   showDesktopNotification
 } from '../../notifications/desktop-notification'
+import { isBackgroundLaunch } from '../../window/activation/foreground-activation-policy'
+import { mainWindow } from '../../window/app-window-registry'
 import { showMiniOrcaDesktopToast } from './mini-orca-toast-window'
 
 export function deliverNativeNotification(
   args: NotificationDispatchRequest,
   notificationOptions: ReturnType<typeof buildNotificationOptions>,
-  settings: NotificationSettings
+  settings: NotificationSettings,
+  runtime?: NotificationWorkspaceRuntime
 ): NotificationDispatchResult | Promise<NotificationDispatchResult> {
   const sharedNotificationShareId = shareIdOfSharedHostId(
     args.workspaceExecutionHostId ?? args.executionHost
@@ -43,49 +49,12 @@ export function deliverNativeNotification(
     args.worktreeId && sharedNotificationShareId
       ? scopeSharedFolderWorkspaceKey(sharedNotificationShareId, args.worktreeId)
       : args.worktreeId
-  const paneTarget = args.paneKey ? parsePaneKey(args.paneKey) : null
-  // Structured chat keys have synthetic leaves; reveal their unified tab instead of a nonexistent PTY pane.
-  const chatTarget = args.surface === 'agent-session' ? paneTarget : null
-  // Repo-less folder/floating workspaces still bind clicks through their pane target.
-  const repoId = worktreeId?.includes('::') ? getRepoIdFromWorktreeId(worktreeId) : null
-
-  const activateTarget = (): void => {
-    const win = getTrustedUIRendererWindow()
-    if (!win || win.isDestroyed()) {
-      return
-    }
-    if (process.platform === 'darwin' && !isBackgroundLaunch()) {
-      app.focus({ steal: true })
-    }
-    safelyRevealWindow(win)
-    if (!worktreeId || (repoId === null && !paneTarget)) {
-      return
-    }
-    if (repoId !== null) {
-      win.webContents.send('ui:activateWorktree', { repoId, worktreeId })
-    }
-    if (chatTarget) {
-      win.webContents.send('ui:focusEditorTab', {
-        tabId: chatTarget.tabId,
-        worktreeId,
-        paneKey: args.paneKey,
-        userInitiated: true
-      })
-      return
-    }
-    if (!paneTarget) {
-      return
-    }
-    // Stable leaf IDs select the exact split pane.
-    win.webContents.send('ui:focusTerminal', {
-      tabId: paneTarget.tabId,
-      worktreeId,
-      leafId: paneTarget.leafId,
-      ackPaneKeyOnSuccess: args.paneKey,
-      flashFocusedPane: true,
-      scrollToBottomIfOutputSinceLastView: true
-    })
-  }
+  const workspaceIdentity = resolveNotificationWorkspace(args, runtime)
+  const clickRoute = resolveNotificationClickRoute(
+    worktreeId,
+    args.paneKey,
+    args.surface === 'agent-session'
+  )
 
   if (process.platform === 'win32' && !isBackgroundLaunch()) {
     const toastId =
@@ -97,10 +66,14 @@ export function deliverNativeNotification(
       badge: args.worktreeLabel || (needsInput ? 'waiting' : 'done'),
       title: notificationOptions.title,
       body: notificationOptions.body,
-      onClick: activateTarget
+      onClick: () => {
+        if (clickRoute && workspaceIdentity) {
+          openNotificationClickRoute(clickRoute, workspaceIdentity)
+        }
+      }
     })
     if (shown) {
-      const mainWin = getTrustedUIRendererWindow()
+      const mainWin = mainWindow()
       if (mainWin && !mainWin.isDestroyed() && !mainWin.isFocused()) {
         mainWin.flashFrame(true)
         mainWin.once('focus', () => {
@@ -167,10 +140,10 @@ export function deliverNativeNotification(
   }
   notification.on('failed', failedHandler)
 
-  if (worktreeId && (repoId !== null || paneTarget)) {
+  if (clickRoute && workspaceIdentity) {
     clickHandler = () => {
       release()
-      activateTarget()
+      openNotificationClickRoute(clickRoute, workspaceIdentity)
     }
     notification.on('click', clickHandler)
   }

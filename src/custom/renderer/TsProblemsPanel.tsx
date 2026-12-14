@@ -4,12 +4,12 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  FileCode2,
   Loader2,
   RefreshCw,
   X
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { FileTypeIcon } from '@/components/icons/FileTypeIcon'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { openTsLocationInOrca } from './ts-references-store'
 import {
@@ -74,27 +74,36 @@ function ProblemFileGroup({
     : ''
 
   return (
-    <div className="border-b border-border/50 last:border-b-0">
+    <div className="pt-1 first:pt-0">
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
-        className="flex w-full items-center gap-1.5 px-2 py-1 text-left text-xs hover:bg-accent/60"
+        className="flex h-6 w-full cursor-default items-center gap-1.5 rounded-sm px-2 text-left text-xs transition-colors hover:bg-foreground/5 dark:hover:bg-accent/50"
         title={group.relativePath}
       >
         {expanded ? (
-          <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <ChevronDown className="size-3 shrink-0 text-muted-foreground" />
         ) : (
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <ChevronRight className="size-3 shrink-0 text-muted-foreground" />
         )}
-        <FileCode2 className="h-3.5 w-3.5 shrink-0 text-destructive" />
-        <span className="truncate font-medium text-destructive">{fileName}</span>
-        {dirPart && <span className="truncate text-[11px] text-muted-foreground">{dirPart}</span>}
-        <span className="ml-auto shrink-0 rounded bg-destructive/15 px-1.5 py-0.25 text-[10px] font-medium text-destructive">
+        <FileTypeIcon
+          filePath={group.relativePath}
+          className="size-3.5 shrink-0 text-muted-foreground"
+        />
+        <span className="min-w-0 shrink truncate text-destructive">{fileName}</span>
+        {dirPart ? (
+          <span className="min-w-0 flex-1 basis-0 truncate text-2xs text-muted-foreground">
+            {dirPart}
+          </span>
+        ) : (
+          <span className="flex-1" />
+        )}
+        <span className="shrink-0 pl-1.5 text-2xs tabular-nums text-destructive">
           {group.items.length}
         </span>
       </button>
       {expanded && (
-        <div className="pb-1">
+        <div>
           {group.items.map((item, idx) => (
             <button
               key={`${item.filePath}:${item.line}:${item.column}:${item.code}:${idx}`}
@@ -109,15 +118,15 @@ function ProblemFileGroup({
                   column: item.column
                 })
               }
-              className="flex w-full items-start gap-2 py-1 pl-7 pr-2 text-left text-[11px] hover:bg-accent/60"
+              className="flex w-full cursor-default items-start gap-1.5 rounded-sm py-0.5 pl-7 pr-2 text-left text-xs transition-colors hover:bg-foreground/5 dark:hover:bg-accent/50"
               title={`${group.relativePath}:${item.line}:${item.column} (${item.code})`}
             >
-              <span className="w-8 shrink-0 text-right font-mono text-muted-foreground">
+              <span className="w-7 shrink-0 text-right text-2xs tabular-nums text-muted-foreground">
                 {item.line}
               </span>
               <span className="min-w-0 flex-1 text-foreground/90">
                 <span>{item.message}</span>{' '}
-                <span className="font-mono text-[10px] text-muted-foreground">{item.code}</span>
+                <span className="font-mono text-2xs text-muted-foreground">{item.code}</span>
               </span>
             </button>
           ))}
@@ -153,16 +162,16 @@ export function TsProblemsPanel(): React.JSX.Element | null {
       tabIndex={0}
       data-ignore-file-explorer-keys="true"
       {...{ [TS_PROBLEMS_PANEL_ATTR]: 'true' }}
-      className="absolute inset-0 z-10 flex min-h-0 flex-col bg-background outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+      className="absolute inset-0 z-10 flex min-h-0 flex-col bg-sidebar outline-none"
     >
-      <div className="flex h-8 shrink-0 items-center justify-between gap-1 border-b border-border px-2">
-        <div className="min-w-0 flex-1 truncate text-xs font-medium text-foreground">
+      <div className="flex h-7 shrink-0 items-center justify-between gap-1 border-b border-border/50 px-2.5">
+        <div className="min-w-0 flex-1 truncate text-2xs font-medium text-muted-foreground">
           Problems
           {!loading && !statusMessage && (
-            <span className="ml-1.5 text-[11px] font-normal text-muted-foreground">
-              ({totalCount}
+            <span className="ml-1.5 tabular-nums font-normal text-muted-foreground">
+              · {totalCount}
               {truncated ? '+' : ''} in {groups.length} {groups.length === 1 ? 'file' : 'files'} ·{' '}
-              {(durationMs / 1000).toFixed(1)}s)
+              {(durationMs / 1000).toFixed(1)}s
             </span>
           )}
         </div>
@@ -174,12 +183,12 @@ export function TsProblemsPanel(): React.JSX.Element | null {
             disabled={loading}
             onClick={() => void runProjectCheck(worktreeId, worktreePath)}
             aria-label="Re-run TypeScript check"
-            className="text-muted-foreground hover:text-foreground"
+            className="size-5 text-muted-foreground hover:text-foreground"
           >
             {loading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="size-3 animate-spin" />
             ) : (
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className="size-3" />
             )}
           </Button>
         )}
@@ -189,12 +198,12 @@ export function TsProblemsPanel(): React.JSX.Element | null {
           size="icon-xs"
           onClick={close}
           aria-label="Close problems"
-          className="text-muted-foreground hover:text-foreground"
+          className="size-5 text-muted-foreground hover:text-foreground"
         >
-          <X className="h-3.5 w-3.5" />
+          <X className="size-3" />
         </Button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-sleek px-2 py-1">
         {loading ? (
           <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted-foreground">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />

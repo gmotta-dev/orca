@@ -4,34 +4,34 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
 
 ## Custom Features
 
-### 1. TypeScript / React Navigation & IntelliSense (`Go to Definition`, `Find All References`, `Hover`, `Autocomplete`)
+### 1. Hybrid TypeScript / React LSP (`tsserver`) + Upstream Multi-Language Navigation
 
-- **How it works:** Spawns `tsserver` (from the active project's `node_modules/typescript`, falling back to Orca's bundled `typescript-api`) in the Electron main process per worktree (LRU cap of 3 active servers) and bridges it to Monaco Editor via IPC—including full project-aware TypeScript/React autocomplete (`completionInfo`) for properties, imported types, generics, and JSX attributes.
-- **Shortcuts:** `F12` / `Ctrl+Click` / `gd` (Go to Definition), `Shift+F12` / `gr` / context menu (Find All References in sidebar), hover / `K` (types & JSDoc).
+- **How it works:** Spawns `tsserver` (from the active project's `node_modules/typescript`, falling back to Orca's bundled `typescript-api`) in the Electron main process per worktree (LRU cap of 3 active servers) and bridges it to Monaco Editor via IPC for local TypeScript/JavaScript files—providing semantic `Go to Definition`, `Find All References`, inferred-type `Hover`, and full project-aware TypeScript/React autocomplete (`completionInfo`). Upstream Orca's zero-daemon ripgrep + tree-sitter navigation (`monaco-code-navigation.ts`) handles all other 10 languages (C#, Python, Go, Rust, Java, C++, Ruby, PHP, Bash), remote hosts, Document Outline (`Ctrl+Shift+O`), and Navigation History without duplicate providers.
+- **Shortcuts:** `F12` / `Ctrl+Click` / `gd` (Go to Definition), `Shift+F12` / `gr` / context menu (Find All References in sidebar for TS/JS, Monaco Peek for other languages), hover / `K` (types & JSDoc).
 - **Files in `src/custom/`:**
   - `shared/ts-navigation-types.ts` — IPC request/response contracts.
   - `main/ts-server-protocol.ts`, `main/ts-server-process.ts`, `main/ts-navigation-manager.ts`, `main/editor-ts-navigation.ts` — `tsserver` process, worktree pool, and IPC handlers.
   - `preload/ts-navigation-bridge.ts` — exposes `window.api.tsNav`.
-  - `renderer/ts-navigation-context.ts`, `renderer/ts-navigation-providers.ts` — Monaco providers and cross-file tab navigation at exact line/column.
+  - `renderer/ts-navigation-context.ts`, `renderer/ts-navigation-providers.ts` — Monaco providers, `isModelHandledByCustomTsLsp` hybrid guard (in `ts-navigation-context.ts`), and cross-file tab navigation at exact line/column.
 
 ### 2. References Panel in the File Explorer (Right Sidebar)
 
 - **How it works:** Instead of Monaco's inline peek popup, `Find All References` (`gr`, `Shift+F12`, or right-click **Find All References (Sidebar)**) opens and auto-focuses a VS Code-style grouped references panel directly inside the right-sidebar File Explorer, with match counts, line numbers, code previews, and full keyboard navigation (`ArrowUp`/`ArrowDown` or `j`/`k`, `ArrowLeft`/`ArrowRight` or `h`/`l` to collapse/expand groups, `Enter`/`Space` to jump to the reference and focus the editor, `Escape` to return focus to the editor, `q` / `R` in the panel or `gR` in Vim Normal mode to close the panel).
 - **Files in `src/custom/`:**
   - `renderer/ts-references-store.ts` — Zustand store for reference results + direct `triggerTsGoToDefinition` and `triggerTsFindReferencesInSidebar` helpers.
-  - `renderer/TsReferencesPanel.tsx` — sidebar panel UI with keyboard navigation and auto-focus.
+  - `renderer/TsReferencesPanel.tsx`, `renderer/TsReferenceRow.tsx` — File Explorer-native references view (matching `CombinedSearchResults` styling, `bg-sidebar`, `FileTypeIcon`, symbol highlights, keyboard navigation, and auto-focus).
   - `renderer/sidebar-focus-navigation.ts` — LazyVim-style `Ctrl+H` focus toggle between the active Monaco editor and the right sidebar (References panel, Problems panel, or File Explorer tree), plus `Enter` to open files/toggle folders in the File Explorer tree.
 
-### 3. Vim Motions (`monaco-vim`) + Hybrid Relative Line Numbers + Dead Keys
+### 3. Vim Extras on Upstream Vim Mode + Hybrid Relative Line Numbers + Dead Keys
 
-- **How it works:** Enables Vim keybindings in file editors with a compact bottom status bar, hybrid relative line numbers (`lineNumbers: 'relative'`, LazyVim-style), dead-key sequence support in Normal and Visual modes (e.g. ABNT2 / US-International quotes/backticks/tildes like `'` / `` ` `` / `~` / `"` / `^`), and toggles under **Settings -> Editor** (both enabled by default).
-- **Integrated Normal-mode mappings:** `gd` (Go to Definition), `gr` (Find All References in sidebar), `gR` (Close References sidebar), `K` (Hover), `H` / `L` (`Shift+H` / `Shift+L`, previous/next open editor tab—LazyVim style), `<Space>bo` (close other editor tabs), `<Space>br` (close editor tabs to the right), `<Space>bl` (close editor tabs to the left), `<Space>bd` (close current editor tab), `:w` (Save). _(Orca also supports `Ctrl+Shift+[` / `Ctrl+Shift+]` globally for tab switching.)_
+- **How it works:** Builds on upstream Orca's native `monaco-vim` mode (`VimStatusBar`, `attach-vim.ts`, `editorKeybindings: 'vim'`, supporting files and editable diffs) by plugging in dead-key sequence support in Normal and Visual modes (e.g. ABNT2 / US-International `'`, `` ` ``, `~`, `"`, `^`), LazyVim-style Normal-mode keymaps, and a **Line numbers** (`Absolute` / `Relative`) toggle under **Settings -> Editor** (default `relative`).
+- **Integrated Normal-mode mappings:** `gd` (Go to Definition—`tsserver` for TS/JS, upstream navigation for other languages), `gr` (Find All References—sidebar for TS/JS, Monaco Peek for other languages), `gR` (Close References sidebar), `K` (Hover), `H` / `L` (`Shift+H` / `Shift+L`, previous/next open editor tab—LazyVim style), `<Space>bo` (close other editor tabs), `<Space>br` (close editor tabs to the right), `<Space>bl` (close editor tabs to the left), `<Space>bd` (close current editor tab). _(`:w` Save is handled natively by upstream `attach-vim.ts`.)_
 - **Files in `src/custom/`:**
-  - `renderer/use-monaco-vim.ts` — `monaco-vim` initialization and custom key mappings.
+  - `renderer/use-monaco-vim.ts` — `attachCustomVimExtras` hook called by upstream `attach-vim.ts` for LazyVim mappings and dead keys.
   - `renderer/vim-dead-keys.ts`, `renderer/vim-dead-keys.test.ts` — dead-key sequence handling in Normal and Visual modes.
   - `renderer/vim-tab-close-commands.ts` — LazyVim-style editor tab closing (`others`, `right`, `left`, `current`).
-  - `renderer/EditorVimModeSetting.tsx` — Settings toggles for Vim motions and Line numbers (`Absolute` / `Relative`).
-  - `shared/custom-editor-settings.ts` — custom settings type extension.
+  - `renderer/EditorVimModeSetting.tsx` — Settings toggle for Line numbers (`Absolute` / `Relative`).
+  - `shared/custom-editor-settings.ts` — custom settings type extension (`editorLineNumbers`).
 
 ### 4. Live Diagnostics (TypeScript + Project-Local ESLint) & File Explorer Error Highlighting
 
@@ -90,7 +90,7 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
 
 - **How it works:** Adds a **Custom** sidebar card style that groups each project into a tinted rounded box (`5px` radius) with always-visible header actions, crisp worktree cards (`5px` radius), a clean child-worktree lineage tree without a double-bordered family backdrop or cross-cutting sibling dividers, a full-width (`100%`) children count toggle button (`4px` radius), and overlap-free curved tree connectors (`╰─` / `├─`) pointing into each worktree's chat rows (`4px` radius).
 - **Key files:**
-  - `src/renderer/src/components/sidebar/worktree-list/rows/custom-project-boxes.tsx`, `virtual-row-dispatch.tsx`, `lineage-guides.tsx`, `SectionHeader.tsx`, `SectionHeaderTrailingActions.tsx`.
+  - `src/renderer/src/components/sidebar/worktree-list/rows/custom-project-boxes.tsx`, `virtual-row-dispatch.tsx`, `lineage-guides.tsx`, `SectionHeader.tsx`.
   - `src/renderer/src/components/sidebar/workspace-card/identity/WorktreeLineageToggle.tsx`, `surface/worktree-card-surface.tsx`, `activity/WorktreeCardAgents.tsx`.
   - `src/renderer/src/store/appearance/worktree-card-style.ts`, `src/renderer/src/assets/main.css`.
 
@@ -110,17 +110,12 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
   - `src/main/ipc/notifications/mini-orca-toast-window.ts`, `mini-orca-toast-html.ts`, `src/main/dock/windows-taskbar-badge.ts`.
   - `src/renderer/src/components/orca-tamagotchi/*`, `src/renderer/src/components/native-chat/pane/actions/NativeChatOrca*.tsx`, `src/renderer/src/components/native-chat/messages/actions/NativeChatTurnOrca*.tsx`, `native-chat-playful-status.ts`.
 
-### 14. Local & Remote JSON Schema Support in Monaco Editor
-
-- **How it works:** Automatically resolves and loads local (`./...`) and remote (`https://...`) `$schema` references for JSON/JSONC files opened in Monaco Editor, providing live schema validation, hover documentation, and autocomplete.
-- **Key files:**
-  - `src/renderer/src/lib/editor/monaco/monaco-json-defaults.ts`, `monaco-json-schema-loader.ts`, `monaco-json-schema-registry.ts`, `monaco-json-schema-utils.ts`.
-  - `src/renderer/src/components/editor/monaco/use-monaco-json-schema.ts`, `MonacoEditor.tsx`, `monaco-setup.ts`.
-
-### 15. Helium Browser Cookie Import (Windows)
+### 14. Helium Browser Cookie Import (Windows)
 
 - **How it works:** Adds Windows profile detection for the **Helium** browser in Orca's browser cookie import flow.
 - **Key file:** `src/main/browser/cookies/sources/browser-cookie-source-profiles.ts`.
+
+_(Note: Custom JSON Schema support was removed after upstream Orca added native `$schema` + SchemaStore validation.)_
 
 ---
 
@@ -142,7 +137,7 @@ When syncing with upstream Orca, these are the upstream files touched by this fo
   - `src/main/ipc/repos/repo-update-handler.ts`, `src/main/persistence/tracking-repos/repo-*.ts`, `src/main/runtime/session-tabs/chat/structured-session-create-support.ts`, `src/main/runtime/client/settings/runtime-client-settings*.ts`, `src/main/runtime/construction/runtime-store-contract.ts` — per-project default AI settings and custom card style persistence.
   - `src/preload/api-types.ts`, `src/preload/index.ts`, `src/preload/api/pets/pet-*.ts`, `src/preload/api/projects/repository-api.ts` — exposes `window.api.tsNav`, pet/X-Ray, and repo default AI IPC bridges.
 - **Renderer / Shared:**
-  - `src/renderer/src/lib/editor/monaco/monaco-setup.ts`, `src/renderer/src/components/editor/monaco/MonacoEditor.tsx`, `monaco-editor-input-bindings.ts` — wires `tsNav`, `useMonacoVim` (including dead keys), `useMonacoJsonSchema`, relative `lineNumbers`, and **Find All References (Sidebar)**.
+  - `src/renderer/src/lib/editor/monaco/monaco-setup.ts`, `src/renderer/src/lib/editor/navigation/monaco-code-navigation.ts`, `monaco-navigation-providers.ts`, `monaco-navigation-hover.ts`, `src/renderer/src/components/editor/monaco/MonacoEditor.tsx`, `attach-vim.ts`, `monaco-editor-input-bindings.ts` — wires hybrid `tsNav` (preventing duplicate TS/JS providers alongside upstream ripgrep + tree-sitter navigation), `attachCustomVimExtras` (LazyVim mappings + dead keys on upstream Vim mode), relative `lineNumbers`, and **Find All References (Sidebar)**.
   - `src/renderer/src/store/slices/editor/tabs/editor-open-target-group.ts` — tab focus fix when opening editor files.
   - `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx`, `FileExplorerToolbar.tsx`, `FileExplorerRow.tsx` — mounts `<TsReferencesPanel />`, `<TsProblemsPanel />`, `<UnsavedFilesSection />`, TS check button, and error/warning highlights.
   - `src/renderer/index.html`, `src/renderer/src/App.tsx`, `src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx`, `src/renderer/src/attention/unread/UnreadDockBadgeSync.tsx` — **Orca Custom** title/badge and Windows taskbar unread sync.

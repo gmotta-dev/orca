@@ -16,6 +16,7 @@ import { applyNativeChatSessionOptionSettingsMutation } from '../../../../shared
 import type { NativeChatSessionOptionSettingsMutation } from '../../../../shared/native-chat/input/native-chat-session-options'
 import { getHostDisplayLabelOverrides } from '../../../../shared/execution-host/host-setting-overrides'
 import { getSettingsFocusedExecutionHostId } from '../../../../shared/execution-host/execution-host'
+import { normalizeDefaultWorktreeHostId } from '../../../../shared/execution-host/default-worktree-host'
 import { getDefaultWorkspaceCleanupRules } from '../../../../shared/workspace-cleanup/workspace-cleanup-policy'
 import { nativeChatQueueFollowUps } from '../../../../shared/native-chat/input/composer/native-chat-follow-up-behavior'
 import { nativeChatShowsCiResultLines } from '../../../../shared/native-chat/settings/native-chat-appearance-settings'
@@ -49,6 +50,7 @@ import { hostNativeChatDefaults } from '../../../../shared/native-chat/settings/
 import { projectSourceControlLaunchRecipes } from './runtime-client-source-control-ai-projection'
 import { settingsUpdateHookReconcile } from './runtime-client-settings-hook-reconcile'
 import { projectHostOwnedSettings } from '../../../../shared/settings/host-owned-settings'
+import { trackAutomaticAccountSwitchingSettingUpdate } from '../../../telemetry/automatic-account-switch-limit-telemetry'
 
 /** Which Orca cloud services this host registered; headless hosts register none. */
 export type RuntimeSharingServicePresence = {
@@ -86,6 +88,7 @@ export class RuntimeClientSettingsController {
         ...(this.sharingServices?.skills() === false ? (['agentSkillSharingEnabled'] as const) : [])
       ]),
       defaultTuiAgent: settings.defaultTuiAgent ?? null,
+      defaultWorktreeHostId: normalizeDefaultWorktreeHostId(settings.defaultWorktreeHostId),
       newWorkspaceSetupOnly: false,
       disabledTuiAgents: settings.disabledTuiAgents ?? [],
       agentCmdOverrides: settings.agentCmdOverrides ?? {},
@@ -95,6 +98,8 @@ export class RuntimeClientSettingsController {
       claudeSubagentNavigationEnabled: settings.claudeSubagentNavigationEnabled !== false,
       // Mobile honors this Copy option; absence from older hosts means on (#19770).
       terminalCopyTrimsGutter: settings.terminalCopyTrimsGutter !== false,
+      // Mobile honors Scroll to Bottom on Input; absence from older hosts means on.
+      terminalScrollOnUserInput: settings.terminalScrollOnUserInput !== false,
       // Phones size their terminal scrollback and word selection the way this desktop's terminals do.
       terminalScrollbackRows: normalizeDesktopTerminalScrollbackRows(
         settings.terminalScrollbackRows
@@ -115,6 +120,7 @@ export class RuntimeClientSettingsController {
       worktreeCardStyleInSettings: settings.worktreeCardStyleInSettings === true,
       worktreeCardDetailsRow: settings.worktreeCardDetailsRow !== false,
       compactWorktreeCards: settings.compactWorktreeCards === true,
+      showPinnedWorktreesInGroups: settings.showPinnedWorktreesInGroups === true,
       minimaxGroupId: settings.minimaxGroupId ?? '',
       minimaxUsageModels: settings.minimaxUsageModels ?? 'general',
       minimaxEndpoint: settings.minimaxEndpoint ?? 'overseas',
@@ -189,6 +195,7 @@ export class RuntimeClientSettingsController {
       { notifyListeners: true }
     )
     const settings = this.store.getSettings()
+    trackAutomaticAccountSwitchingSettingUpdate(beforeSettings, settings, updates)
     await getClaudeAgentViewService().reconcile(settings)
     // Nesting moves the worktree roots the base-directory watcher follows.
     if (updates.worktreeVisibilityDefaults !== undefined || updates.nestWorkspaces !== undefined) {
@@ -202,17 +209,11 @@ export class RuntimeClientSettingsController {
   }
 
   getTerminalQuickCommands(): TerminalQuickCommand[] {
-    if (!this.store?.getSettings) {
-      throw new Error('runtime_unavailable')
-    }
-    return this.store.getSettings().terminalQuickCommands ?? []
+    return this.requireWritableStore().getSettings().terminalQuickCommands ?? []
   }
 
   getAgentLaunch(): AgentLaunchSettings {
-    if (!this.store?.getSettings) {
-      throw new Error('runtime_unavailable')
-    }
-    return projectAgentLaunchSettings(this.store.getSettings(), process.platform)
+    return projectAgentLaunchSettings(this.requireWritableStore().getSettings(), process.platform)
   }
 
   async mutateAgentLaunch(mutation: AgentLaunchSettingsMutation): Promise<AgentLaunchSettings> {
@@ -234,6 +235,7 @@ export class RuntimeClientSettingsController {
             !haveSameDisabledTuiAgents(before.disabledTuiAgents, applied.disabledTuiAgents),
           reconcileHermesHooks: hermesLaunchNeedsPlugin(before, applied)
         },
+        writtenHostIds: [],
         rollback: () => {
           const rollback = agentLaunchSettingsRollbackUpdates(
             before,
@@ -261,37 +263,39 @@ export class RuntimeClientSettingsController {
   }
 
   updateTerminalQuickCommands(mutation: TerminalQuickCommandMutation): TerminalQuickCommand[] {
-    if (!this.store?.getSettings || !this.store.updateSettings) {
-      throw new Error('runtime_unavailable')
-    }
-    const current = this.getTerminalQuickCommands()
-    const next = applyTerminalQuickCommandMutation(current, mutation)
-    this.store.updateSettings({ terminalQuickCommands: next }, { notifyListeners: true })
+    const store = this.requireWritableStore()
+    const next = applyTerminalQuickCommandMutation(this.getTerminalQuickCommands(), mutation)
+    store.updateSettings({ terminalQuickCommands: next }, { notifyListeners: true })
     return this.getTerminalQuickCommands()
   }
 
-  updatePRBotAuthorOverride(args: { author: string; isBot: boolean }): RuntimeClientSettings {
-    if (!this.store?.getSettings || !this.store.updateSettings) {
+  private requireWritableStore() {
+    const store = this.store
+    if (!store?.getSettings || !store.updateSettings) {
       throw new Error('runtime_unavailable')
     }
-    const current = this.store.getSettings().prBotAuthorOverrides
-    this.store.updateSettings(
-      { prBotAuthorOverrides: applyPRBotAuthorOverride(current, args.author, args.isBot) },
-      { notifyListeners: true }
+    return store as Required<Pick<RuntimeStore, 'getSettings' | 'updateSettings'>>
+  }
+
+  updatePRBotAuthorOverride(args: { author: string; isBot: boolean }): RuntimeClientSettings {
+    const store = this.requireWritableStore()
+    const prBotAuthorOverrides = applyPRBotAuthorOverride(
+      store.getSettings().prBotAuthorOverrides,
+      args.author,
+      args.isBot
     )
+    store.updateSettings({ prBotAuthorOverrides }, { notifyListeners: true })
     return this.get()
   }
 
   updateNativeChatSessionOptions(mutation: NativeChatSessionOptionSettingsMutation): void {
-    if (!this.store?.getSettings || !this.store.updateSettings) {
-      throw new Error('runtime_unavailable')
-    }
+    const store = this.requireWritableStore()
     const next = applyNativeChatSessionOptionSettingsMutation(
-      this.store.getSettings().nativeChatSessionOptions,
+      store.getSettings().nativeChatSessionOptions,
       mutation
     )
     if (next) {
-      this.store.updateSettings({ nativeChatSessionOptions: next }, { notifyListeners: true })
+      store.updateSettings({ nativeChatSessionOptions: next }, { notifyListeners: true })
     }
   }
 
@@ -311,13 +315,13 @@ export class RuntimeClientSettingsController {
         keepSharedEntries: isWslHostOrcadProcess(),
         shouldHydrateShellPath: getAppEnvironment().isPackaged(),
         onInstallError: recordManagedHookInstallFailure,
-        shouldContinue: (agent) => {
-          const current = this.store?.getSettings()
-          return current !== undefined && isAgentStatusHooksEnabledForAgent(current, agent)
-        }
+        shouldContinue: (agent) =>
+          Boolean(
+            this.store?.getSettings() &&
+            isAgentStatusHooksEnabledForAgent(this.store.getSettings()!, agent)
+          )
       })
     })
-    this.reconciliationTail = reconciliation.catch(() => {})
-    return reconciliation
+    return ((this.reconciliationTail = reconciliation.catch(() => {})), reconciliation)
   }
 }

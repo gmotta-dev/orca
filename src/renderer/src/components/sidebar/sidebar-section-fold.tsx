@@ -54,7 +54,7 @@ export function animateSidebarSectionFold(control: HTMLElement, toggle: () => vo
   })
 }
 
-/** The fold arrow of a top-level sidebar section header; it lights up with the header's `peer` fold button. */
+/** The fold arrow of a top-level sidebar section header; it lights up with the header's `peer` fold button and shows with collapse-all. */
 export function SidebarSectionFoldChevron({
   collapsed
 }: {

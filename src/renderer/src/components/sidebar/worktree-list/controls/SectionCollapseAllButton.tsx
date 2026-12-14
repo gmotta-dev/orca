@@ -5,8 +5,9 @@ import { ShortcutKeyCombo } from '@/components/ui/ShortcutKeyCombo'
 import type { ShortcutKeyComboDetails } from '@/lib/keyboard/useShortcutLabel'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
+import { SIDEBAR_HEADER_FOLD_PIN_ATTRIBUTE } from '../../sidebar-header-reveal'
 
-/** A section header's collapse-all toggle, shown while the header is hovered or holds focus. */
+/** A section header's collapse-all toggle, revealed together with the header's fold chevron. */
 export function SectionCollapseAllButton({
   allCollapsed,
   onToggle,
@@ -36,6 +37,7 @@ export function SectionCollapseAllButton({
       <Tooltip>
         <span
           {...toggleAttributes}
+          {...(announcing ? { [SIDEBAR_HEADER_FOLD_PIN_ATTRIBUTE]: '' } : {})}
           className={cn(
             'flex w-6 shrink-0 text-muted-foreground/70 transition-colors group-hover/sidebar-header:text-muted-foreground',
             announcing && 'text-foreground'

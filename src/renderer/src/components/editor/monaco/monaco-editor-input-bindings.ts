@@ -1,9 +1,11 @@
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react'
 import { KeyCode, KeyMod, type editor } from 'monaco-editor'
 import { triggerTsFindReferencesInSidebar } from '../../../../../custom/renderer/ts-references-store'
+import { isModelHandledByCustomTsLsp } from '../../../../../custom/renderer/ts-navigation-context'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store/index'
 import { translate } from '@/i18n/i18n'
+import { getModelText } from '../model-lifetime/buffer-text/monaco-model-file-text'
 import { getMonacoCodebaseSearchQuery } from './monaco-codebase-search'
 import { formatSelectionReference } from '../contextual-copy/selection-copy'
 import { openAddToChatMenuAt } from '../../native-chat/selection-quotes/add-to-chat-point-menu'
@@ -12,7 +14,8 @@ import { getDiffCommentPopoverLeft } from '../../diff-comments/diff-comment-popo
 import {
   installEditorAddReviewNoteShortcut,
   installEditorSaveShortcut,
-  installMonacoEditorFindShortcut
+  installMonacoEditorFindShortcut,
+  installMonacoEditorHistoryBindings
 } from '../commands/editor-shortcuts'
 import {
   getMonacoMarkdownSelectionAnnotationTarget,
@@ -25,6 +28,7 @@ import type { MonacoEditorPropsRef } from './monaco-editor-mount-params'
 type MonacoEditorInputBindingsParams = {
   editorInstance: editor.IStandaloneCodeEditor
   worktreeId: string | undefined
+  passiveMirror?: boolean
   editorContainerRef: MutableRefObject<HTMLDivElement | null>
   propsRef: MonacoEditorPropsRef
   readOnlyRef: MutableRefObject<boolean>
@@ -43,6 +47,7 @@ export function installMonacoEditorInputBindings(params: MonacoEditorInputBindin
   const {
     editorInstance,
     worktreeId,
+    passiveMirror = false,
     editorContainerRef,
     propsRef,
     readOnlyRef,
@@ -55,10 +60,15 @@ export function installMonacoEditorInputBindings(params: MonacoEditorInputBindin
   const editorDomNode = editorInstance.getContainerDomNode()
   const pasteCaptureNode = editorContainerRef.current ?? editorDomNode
   const cleanupSaveShortcut = installEditorSaveShortcut(editorDomNode, () => {
-    const value = editorInstance.getValue()
-    propsRef.current.onSave(value)
+    const model = editorInstance.getModel()
+    if (model) {
+      propsRef.current.onSave(getModelText(model))
+    }
   })
   const cleanupFindShortcut = installMonacoEditorFindShortcut(editorInstance)
+  const cleanupHistoryBindings = passiveMirror
+    ? () => {}
+    : installMonacoEditorHistoryBindings(editorInstance)
   const cleanupAddReviewNoteShortcut = installEditorAddReviewNoteShortcut(editorDomNode, () => {
     // Preserve open drafts during same-tick chords before the composer guard mounts.
     if (commentPopoverRef.current) {
@@ -88,7 +98,12 @@ export function installMonacoEditorInputBindings(params: MonacoEditorInputBindin
     contextMenuGroupId: 'navigation',
     contextMenuOrder: 1.5,
     run: () => {
-      void triggerTsFindReferencesInSidebar(editorInstance)
+      const model = editorInstance.getModel()
+      if (model && isModelHandledByCustomTsLsp(model)) {
+        void triggerTsFindReferencesInSidebar(editorInstance)
+      } else {
+        editorInstance.trigger('keyboard', 'editor.action.referenceSearch.trigger', null)
+      }
     }
   })
   const searchInFilesAction = editorInstance.addAction({
@@ -176,6 +191,7 @@ export function installMonacoEditorInputBindings(params: MonacoEditorInputBindin
     disposeInputBindings: () => {
       cleanupSaveShortcut()
       cleanupFindShortcut()
+      cleanupHistoryBindings()
       cleanupAddReviewNoteShortcut()
       pasteCaptureNode.removeEventListener('paste', onLargeTextPaste, { capture: true })
       findReferencesInSidebarAction.dispose()
