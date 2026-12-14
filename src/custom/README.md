@@ -128,6 +128,7 @@ When syncing with upstream Orca, these are the upstream files touched by this fo
   - `package.json` (`monaco-vim`, `custom:deploy` script)
   - `.gitignore` (`dist-next/`, `dist-staging/`)
   - `config/electron-builder.config.cjs` — excludes `dist*` directories from packaging.
+  - `config/build-plugins/main-chunk-budget-guard.ts` — raises `orca-profiles/profile-index-store` static closure budget by +20 KB for custom repo/settings fields.
   - `config/tsconfig.node.json`, `config/tsconfig.web.json`, `config/tsconfig.tc.web.json` (`src/custom/*` includes)
 - **Main / Preload:**
   - `src/main/ipc/register-core-handlers/register-core-handlers.ts` and `lazy-rare-ipc-handlers.ts` — registers `editor-ts-navigation` and Context X-Ray / pet IPC handlers.
