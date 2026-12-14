@@ -16,6 +16,9 @@ import {
   type PendingToolMeta
 } from './context-xray-classifier'
 
+const ORCA_BOT_PREAMBLE_RE =
+  /^\s*(?:<USER_REQUEST>\s*)?\[Orca(?:\s+rules\s+update:\s|:\s+your other chats active in the last\s)/i
+
 function parseJsonObject(line: string): Record<string, unknown> | null {
   if (!line || line.charCodeAt(0) !== 123) {
     return null
@@ -48,6 +51,9 @@ export function parseAntigravityTranscriptLines(
     }
 
     if (rec.type === 'USER_INPUT') {
+      if (typeof rec.content === 'string' && ORCA_BOT_PREAMBLE_RE.test(rec.content)) {
+        state.isAutomationHint = true
+      }
       state.categoryChars.chat += textLengthOf(rec.content)
       pendingTools = []
       lastMs = tsMs ?? lastMs

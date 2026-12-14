@@ -28,6 +28,13 @@ export function renderSmartWorkspaceSourceResults(
       // Why: results must not cover the create-workspace dialog's submit footer.
       style={{ maxHeight }}
       onOpenAutoFocus={(event) => event.preventDefault()}
+      onCloseAutoFocus={(event) => event.preventDefault()}
+      onEscapeKeyDown={(event) => {
+        if (controller.selectedSource) {
+          event.preventDefault()
+          controller.closeSelectedSourceSearchToPill()
+        }
+      }}
       onPointerDownOutside={(event) => {
         // Input/mode tabs are anchors outside Radix content; interacting with them must keep results open.
         const target = event.target as Node
@@ -37,7 +44,15 @@ export function renderSmartWorkspaceSourceResults(
       }}
       onFocusOutside={(event) => {
         const target = event.target as Node
-        if (localInputRef.current?.contains(target) || tabsListRef.current?.contains(target)) {
+        const active = target.ownerDocument?.activeElement ?? document.activeElement
+        if (
+          localInputRef.current?.contains(target) ||
+          tabsListRef.current?.contains(target) ||
+          // Why: opening search from a focused pill unmounts it mid-focusin while activeElement is already the search input.
+          (!target.isConnected &&
+            active instanceof Node &&
+            (localInputRef.current?.contains(active) || tabsListRef.current?.contains(active)))
+        ) {
           event.preventDefault()
         }
       }}

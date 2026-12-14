@@ -7,11 +7,15 @@ export function SmartWorkspaceSourceTabs({
   model,
   onModeChange,
   inputRef,
+  pillRef,
+  onForwardFocusToPill,
   tabsListRef
 }: {
   model: Pick<WorkItemSourceSearch, 'mode' | 'availableModes'>
   onModeChange: (mode: WorkItemSourceSearch['mode']) => void
   inputRef?: React.RefObject<HTMLInputElement | null>
+  pillRef?: React.RefObject<HTMLDivElement | null>
+  onForwardFocusToPill?: () => void
   tabsListRef?: React.RefObject<HTMLDivElement | null>
 }): React.JSX.Element {
   // Why: the wrapper scrolls; TabsList and TabsTrigger own their own spacing and type.
@@ -35,9 +39,16 @@ export function SmartWorkspaceSourceTabs({
           onFocusCapture={(event) => {
             const previous = event.relatedTarget instanceof HTMLElement ? event.relatedTarget : null
             const list = event.currentTarget
-            if (previous && previous !== inputRef?.current && !list.contains(previous)) {
+            const fieldTarget = inputRef?.current ?? pillRef?.current ?? null
+            if (previous && previous !== fieldTarget && !list.contains(previous)) {
               event.stopPropagation()
-              inputRef?.current?.focus({ preventScroll: true })
+              if (inputRef?.current) {
+                inputRef.current.focus({ preventScroll: true })
+              } else if (onForwardFocusToPill) {
+                onForwardFocusToPill()
+              } else {
+                pillRef?.current?.focus({ preventScroll: true })
+              }
             }
           }}
         >

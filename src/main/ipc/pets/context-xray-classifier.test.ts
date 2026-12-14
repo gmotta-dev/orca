@@ -221,6 +221,49 @@ describe('context-xray-classifier', () => {
       [{ key: 'engineering kit', label: 'Engineering Kit' }]
     )
     expect(resolved).toEqual({ key: 'engineering kit', label: 'Engineering Kit' })
+
+    const workspaceMetrics = parseAntigravityTranscriptLines('conv-2-ws', [
+      JSON.stringify({
+        type: 'PLANNER_RESPONSE',
+        created_at: '2026-12-14T10:00:00Z',
+        input_tokens: 500,
+        cache_read_tokens: 0,
+        output_tokens: 50,
+        tool_calls: [
+          {
+            name: 'read_file',
+            args: {
+              Path: JSON.stringify(
+                'C:\\Users\\gabri\\orca\\workspaces\\engineering-kit\\Kit-Align-And-CLI-Fixes\\kit\\index.ts'
+              )
+            }
+          }
+        ]
+      })
+    ])
+    expect(
+      resolveSessionProject(
+        workspaceMetrics,
+        [
+          {
+            key: 'engineering kit',
+            label: 'Engineering Kit',
+            normalizedPath: 'f:/dev/repos/engineering-kit'
+          }
+        ],
+        [{ key: 'engineering kit', label: 'Engineering Kit' }]
+      )
+    ).toEqual({ key: 'engineering kit', label: 'Engineering Kit' })
+
+    const botMetrics = parseAntigravityTranscriptLines('conv-bot', [
+      JSON.stringify({
+        type: 'USER_INPUT',
+        created_at: '2026-12-14T10:00:00Z',
+        content:
+          '<USER_REQUEST> [Orca: your other chats active in the last 48 h, newest first. `orca bot chats` lists them.]'
+      })
+    ])
+    expect(botMetrics.isAutomationHint).toBe(true)
   })
 
   it('tracks peak turn tokens, thinking/tools split, re-reads, edit loops, failed commands, and top consumers', () => {

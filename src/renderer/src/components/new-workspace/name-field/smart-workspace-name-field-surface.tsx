@@ -46,6 +46,10 @@ export function renderSmartWorkspaceNameField(
           model={controller}
           onModeChange={controller.handleModeChange}
           inputRef={controller.localInputRef}
+          pillRef={controller.selectedSourcePillRef}
+          onForwardFocusToPill={
+            !disabled && mode !== 'text' ? controller.openSelectedSourceSearch : undefined
+          }
           tabsListRef={controller.tabsListRef}
         />
       )}

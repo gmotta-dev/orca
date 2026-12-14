@@ -23,6 +23,7 @@ export function useSmartWorkspaceFieldFocusControls({
   const [emojiCommandValue, setEmojiCommandValue] = useState('')
   const [emojiCursor, setEmojiCursor] = useState<number | null>(null)
   const localInputRef = useRef<HTMLInputElement | null>(null)
+  const selectedSourcePillRef = useRef<HTMLDivElement | null>(null)
   const pendingPillFocusRef = useRef(false)
   const suppressOpenOnPillFocusRef = useRef(false)
   const pendingInputFocusRef = useRef(false)
@@ -49,6 +50,7 @@ export function useSmartWorkspaceFieldFocusControls({
     pendingInputFocusRef.current = true
   }, [])
   const setSelectedSourceNode = useCallback((node: HTMLDivElement | null) => {
+    selectedSourcePillRef.current = node
     if (!node || !pendingPillFocusRef.current) {
       return
     }
@@ -137,6 +139,7 @@ export function useSmartWorkspaceFieldFocusControls({
     emojiCursor,
     setEmojiCursor,
     localInputRef,
+    selectedSourcePillRef,
     tabsListRef,
     localInputFocusFrameRef,
     setSelectedSourceNode,

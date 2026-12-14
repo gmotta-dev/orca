@@ -135,11 +135,11 @@ function matchProjectForPath(
     }
   }
 
-  // Fallback for deleted/external worktrees nested under ".../worktrees/<repoFolder>/<branch>".
-  const wtMatch = /\/worktrees\/([^/]+)(?:\/|$)/i.exec(normalized)
+  // Fallback for deleted/external worktrees nested under ".../worktrees/<repoFolder>/<branch>" or ".../workspaces/<repoFolder>/<branch>".
+  const wtMatch = /\/(?:worktrees|workspaces)\/([^/]+)(?:\/|$)/i.exec(normalized)
   if (wtMatch?.[1]) {
     const slug = wtMatch[1].toLowerCase()
-    const repoMatch = canonicalByKey.get(slug) ?? canonicalByKey.get(slug.replaceAll('-', ' '))
+    const repoMatch = canonicalByKey.get(slug) ?? canonicalByKey.get(slug.replace(/[-_]+/g, ' '))
     if (repoMatch) {
       return repoMatch
     }
