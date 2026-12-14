@@ -243,7 +243,8 @@ export function extractTranscriptTurnSnapshots(
       reReadFileCount: diag.reReadFileCount,
       editLoopCount: diag.editLoopCount,
       failedCommandCount: metrics.failedCommandCount,
-      topConsumers: diag.topConsumers
+      topConsumers: diag.topConsumers,
+      topRepeatedConsumers: diag.topRepeatedConsumers
     }
   })
 }

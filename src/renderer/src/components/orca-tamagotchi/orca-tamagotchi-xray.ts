@@ -68,6 +68,7 @@ export type ContextXRayBreakdown = {
   editLoopCount: number
   failedCommandCount: number
   topConsumers: ContextConsumerEntry[]
+  topRepeatedConsumers: ContextConsumerEntry[]
   sessionsAnalyzed: number
   sessionsWithDocsOrSkills: number
   categoryChars: ContextCategoryCounts
@@ -248,17 +249,22 @@ export function computeContextXRayBreakdown(
     for (const doc of s.docsRead) {
       docCounts.set(doc, (docCounts.get(doc) ?? 0) + 1)
     }
-    for (const consumer of s.topConsumers) {
+    const seenInSession = new Set<string>()
+    for (const consumer of [...s.topConsumers, ...(s.topRepeatedConsumers ?? [])]) {
       const key = `${consumer.kind}:${consumer.label}`
+      if (seenInSession.has(key)) {
+        continue
+      }
+      seenInSession.add(key)
       const existing = consumerMap.get(key)
-      if (existing) {
+      if (!existing) {
+        consumerMap.set(key, { ...consumer })
+      } else {
         existing.chars += consumer.chars
         existing.count += consumer.count
         if (consumer.failedCount) {
           existing.failedCount = (existing.failedCount ?? 0) + consumer.failedCount
         }
-      } else {
-        consumerMap.set(key, { ...consumer })
       }
     }
   }
@@ -284,6 +290,10 @@ export function computeContextXRayBreakdown(
     editLoopCount,
     failedCommandCount,
     topConsumers: [...consumerMap.values()].sort((a, b) => b.chars - a.chars).slice(0, 6),
+    topRepeatedConsumers: [...consumerMap.values()]
+      .filter((entry) => entry.count >= 2)
+      .sort((a, b) => b.count - a.count || b.chars - a.chars)
+      .slice(0, 8),
     sessionsAnalyzed: scoped.length,
     sessionsWithDocsOrSkills,
     categoryChars,

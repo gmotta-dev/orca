@@ -23,6 +23,21 @@ const NOT_IN_CUSTOM_BOX: CustomProjectBoxRowPosition = {
   isSibling: false
 }
 
+export function getCustomProjectBoxRowPadding(
+  pos: CustomProjectBoxRowPosition,
+  frame: { parent: number | null; end: number; before: number; closing: number; after: number },
+  rowIndex: number
+): { top: number; bottom: number } {
+  if (!pos.inBox) {
+    return { top: frame.before, bottom: frame.closing + frame.after }
+  }
+  const isChild = frame.parent !== null
+  return {
+    top: pos.isFirst ? 5 : isChild ? 2 : 4,
+    bottom: pos.isLast ? 5 : isChild || frame.end > rowIndex ? 2 : 4
+  }
+}
+
 export function getCustomProjectBoxRowPosition(
   rows: readonly RenderRow[],
   index: number,
@@ -48,10 +63,12 @@ export function getCustomProjectBoxRowPosition(
   if (!inBox) {
     return NOT_IN_CUSTOM_BOX
   }
+  const row = rows[index]
   const prevRow = index > 0 ? rows[index - 1] : undefined
   const nextRow = index + 1 < rows.length ? rows[index + 1] : undefined
+  const isChild = (row?.type === 'item' || row?.type === 'folder-workspace') && row.depth > 0
   const isFirst = prevRow?.type === 'header'
-  const isSibling = prevRow?.type === 'item' || prevRow?.type === 'folder-workspace'
+  const isSibling = !isChild && (prevRow?.type === 'item' || prevRow?.type === 'folder-workspace')
   const isLast =
     !nextRow ||
     nextRow.type === 'host-header' ||
@@ -148,8 +165,8 @@ export function renderProjectBoxBackdrops(
       })
       const shapeClass = cn(
         'pointer-events-none absolute left-1.5 right-1.5 top-0',
-        includesTop && 'rounded-t-[11px]',
-        includesBottom && 'rounded-b-[11px]'
+        includesTop && 'rounded-t-[5px]',
+        includesBottom && 'rounded-b-[5px]'
       )
       const boxStyle = {
         height,

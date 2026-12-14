@@ -79,7 +79,10 @@ export function WorktreeLineageToggle({
       // letting the card start a drag or take Enter as before.
       draggable={inline ? false : undefined}
       data-worktree-card-identity-indicator={inline ? '' : undefined}
-      className="relative z-10 h-auto min-h-4 max-w-full"
+      className={cn(
+        'relative z-10 h-auto min-h-4 max-w-full',
+        !inline && 'w-full justify-between rounded-[4px] px-2 py-0.5'
+      )}
       aria-label={ariaLabel}
       aria-describedby={description ? descriptionId : undefined}
       aria-expanded={!collapsed}
@@ -91,7 +94,12 @@ export function WorktreeLineageToggle({
       onFocus={hover?.onFocus}
       onClick={onToggle}
     >
-      <span className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-x-1 gap-y-0.5 py-px">
+      <span
+        className={cn(
+          'min-w-0 max-w-full flex-wrap items-center gap-x-1 gap-y-0.5 py-px',
+          inline ? 'inline-flex' : 'flex w-full justify-between'
+        )}
+      >
         <span className="inline-flex shrink-0 items-center gap-1">
           <Workflow className="size-2.5" />
           {inline ? (
@@ -160,7 +168,7 @@ export function WorktreeLineageToggle({
       className={cn(
         inline
           ? 'relative inline-flex min-w-0 shrink-0 items-center'
-          : '@container relative mt-1 flex min-w-0 justify-start'
+          : '@container relative mt-1 flex w-full min-w-0'
       )}
     >
       {inline ? (

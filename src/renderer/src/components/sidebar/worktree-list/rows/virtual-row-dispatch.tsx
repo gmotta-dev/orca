@@ -31,7 +31,11 @@ import {
 } from './notice-rows'
 import { renderWorktreeItemRow, type WorktreeItemRowContext } from './item-row'
 import { LineageGuides } from './lineage-guides'
-import { getCustomProjectBoxRowPosition, renderProjectBoxBackdrops } from './custom-project-boxes'
+import {
+  getCustomProjectBoxRowPadding,
+  getCustomProjectBoxRowPosition,
+  renderProjectBoxBackdrops
+} from './custom-project-boxes'
 import { renderWorktreeSectionHeaderRow } from './SectionHeader'
 import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
 import type { SectionHeaderRowContext } from './section-header-row-context'
@@ -220,6 +224,9 @@ export function renderWorktreeVirtualRow(
     ctx.groupBy
   )
 
+  const rowPadding = getCustomProjectBoxRowPadding(customBoxPos, frame, vItem.index)
+  const useFamilySurface = !ctx.customCardStyle && activeFamily && frame.root === vItem.index
+
   return (
     <div
       key={vItem.key}
@@ -235,7 +242,7 @@ export function renderWorktreeVirtualRow(
       data-workspace-status={itemWorkspaceStatus ?? undefined}
       className={cn(
         'absolute left-0 right-0 top-0',
-        activeFamily && frame.root === vItem.index && 'worktree-sidebar-family-root',
+        useFamilySurface && 'worktree-sidebar-family-root',
         ctx.worktreeDragState.draggingWorktreeId !== null &&
           'transition-transform duration-150 ease-out will-change-transform'
       )}
@@ -257,21 +264,15 @@ export function renderWorktreeVirtualRow(
       <div
         className="relative"
         data-worktree-lineage-row={frame.guides ? '' : undefined}
-        style={{
-          paddingTop: customBoxPos.inBox ? (customBoxPos.isFirst ? 5 : 4) : frame.before,
-          paddingBottom: customBoxPos.inBox
-            ? customBoxPos.isLast
-              ? 5
-              : 4
-            : frame.closing + frame.after
-        }}
+        style={{ paddingTop: rowPadding.top, paddingBottom: rowPadding.bottom }}
       >
         {frame.guides && (
           <LineageGuides
-            guides={frame.guides}
-            before={frame.before}
+            guides={ctx.customCardStyle ? { ...frame.guides, stem: null } : frame.guides}
+            before={rowPadding.top}
             height={vItem.size}
             hidden={guidesInDraggedRange || familyHidden}
+            rowLeft={customBoxPos.inBox ? -10 : 0}
           />
         )}
         <div
@@ -286,14 +287,12 @@ export function renderWorktreeVirtualRow(
                 ctx: ctx.folderWorkspace,
                 row,
                 frame,
-                lineage: { onToggle: folderLineageToggle(ctx, row), childIsActive: activeFamily }
+                lineage: {
+                  onToggle: folderLineageToggle(ctx, row),
+                  childIsActive: !ctx.customCardStyle && activeFamily
+                }
               })
-            : renderWorktreeItemRow(
-                ctx.item,
-                row,
-                frame,
-                activeFamily && frame.root === vItem.index
-              )}
+            : renderWorktreeItemRow(ctx.item, row, frame, useFamilySurface)}
         </div>
       </div>
     </div>
@@ -305,7 +304,7 @@ export function renderActiveFamilyBackdrops(
   ctx: WorktreeVirtualRowContext,
   virtualItems: readonly VirtualItem[]
 ): React.JSX.Element[] | null {
-  if (ctx.activeFamilyRoots.size === 0 || virtualItems.length === 0) {
+  if (ctx.customCardStyle || ctx.activeFamilyRoots.size === 0 || virtualItems.length === 0) {
     return null
   }
   const backdrops: React.JSX.Element[] = []

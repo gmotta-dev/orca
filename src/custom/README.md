@@ -22,12 +22,13 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
   - `renderer/TsReferencesPanel.tsx` — sidebar panel UI with keyboard navigation and auto-focus.
   - `renderer/sidebar-focus-navigation.ts` — LazyVim-style `Ctrl+H` focus toggle between the active Monaco editor and the right sidebar (References panel, Problems panel, or File Explorer tree), plus `Enter` to open files/toggle folders in the File Explorer tree.
 
-### 3. Vim Motions (`monaco-vim`) + Hybrid Relative Line Numbers
+### 3. Vim Motions (`monaco-vim`) + Hybrid Relative Line Numbers + Dead Keys
 
-- **How it works:** Enables Vim keybindings in file editors with a compact bottom status bar, hybrid relative line numbers (`lineNumbers: 'relative'`, LazyVim-style), and toggles under **Settings -> Editor** (both enabled by default).
+- **How it works:** Enables Vim keybindings in file editors with a compact bottom status bar, hybrid relative line numbers (`lineNumbers: 'relative'`, LazyVim-style), dead-key sequence support in Normal and Visual modes (e.g. ABNT2 / US-International quotes/backticks/tildes like `'` / `` ` `` / `~` / `"` / `^`), and toggles under **Settings -> Editor** (both enabled by default).
 - **Integrated Normal-mode mappings:** `gd` (Go to Definition), `gr` (Find All References in sidebar), `gR` (Close References sidebar), `K` (Hover), `H` / `L` (`Shift+H` / `Shift+L`, previous/next open editor tab—LazyVim style), `<Space>bo` (close other editor tabs), `<Space>br` (close editor tabs to the right), `<Space>bl` (close editor tabs to the left), `<Space>bd` (close current editor tab), `:w` (Save). _(Orca also supports `Ctrl+Shift+[` / `Ctrl+Shift+]` globally for tab switching.)_
 - **Files in `src/custom/`:**
   - `renderer/use-monaco-vim.ts` — `monaco-vim` initialization and custom key mappings.
+  - `renderer/vim-dead-keys.ts`, `renderer/vim-dead-keys.test.ts` — dead-key sequence handling in Normal and Visual modes.
   - `renderer/vim-tab-close-commands.ts` — LazyVim-style editor tab closing (`others`, `right`, `left`, `current`).
   - `renderer/EditorVimModeSetting.tsx` — Settings toggles for Vim motions and Line numbers (`Absolute` / `Relative`).
   - `shared/custom-editor-settings.ts` — custom settings type extension.
@@ -77,34 +78,81 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
   - `renderer/MarkdownReadingWidthToggleButton.tsx` — header toggle button for Compact / Wide / Full width.
   - `renderer/custom-markdown-overrides.css` — width variable overrides, no-wrap default for code blocks, and grouped wrap/copy button styles.
 
+### 10. Per-Project Default AI (Agent / Model / Effort) & Hide Default Branch Override
+
+- **How it works:** Adds a **Default AI** configuration per project under Project Settings (default chat agent, model, and reasoning effort) used when creating new chats or workspaces in that repo, plus a per-project option to hide the default branch worktree override in the sidebar.
+- **Key files:**
+  - `src/shared/agent-launch/choices/repo-agent-defaults.ts`, `src/renderer/src/lib/agent-session/launch/repo-agent-defaults-resolution.ts` — schema and resolution helpers.
+  - `src/renderer/src/components/settings/repository/RepositoryAgentDefaultsSection.tsx` — Project Settings UI.
+  - Wired into repo persistence/IPC (`repo-update-handler.ts`, `repo-hydration.ts`, `repo-sanitization.ts`, `repo-update-operations.ts`), new-workspace composer, and sidebar filters.
+
+### 11. Custom Boxed Project-Card Sidebar Style
+
+- **How it works:** Adds a **Custom** sidebar card style that groups each project into a tinted rounded box (`5px` radius) with always-visible header actions, crisp worktree cards (`5px` radius), a clean child-worktree lineage tree without a double-bordered family backdrop or cross-cutting sibling dividers, a full-width (`100%`) children count toggle button (`4px` radius), and overlap-free curved tree connectors (`╰─` / `├─`) pointing into each worktree's chat rows (`4px` radius).
+- **Key files:**
+  - `src/renderer/src/components/sidebar/worktree-list/rows/custom-project-boxes.tsx`, `virtual-row-dispatch.tsx`, `lineage-guides.tsx`, `SectionHeader.tsx`, `SectionHeaderTrailingActions.tsx`.
+  - `src/renderer/src/components/sidebar/workspace-card/identity/WorktreeLineageToggle.tsx`, `surface/worktree-card-surface.tsx`, `activity/WorktreeCardAgents.tsx`.
+  - `src/renderer/src/store/appearance/worktree-card-style.ts`, `src/renderer/src/assets/main.css`.
+
+### 12. Separate Workspace Name Field & Auto-Slugified Branch Names
+
+- **How it works:** Separates the workspace display name from the git branch name in the New Workspace composer, automatically slugifying new branch names from the workspace title and preselecting the repo's default origin branch as the start point.
+- **Key files:**
+  - `src/shared/new-workspace/branch-name-slug.ts`, `src/shared/new-workspace/composer-branch-selection.ts`.
+  - `src/renderer/src/hooks/composer-state/workspace-start-point/use-default-origin-branch-preselect.ts`, `composer-source-state.ts`, `NewWorkspaceComposerNameSection.tsx`, `ComposerBranchChoice.tsx`.
+
+### 13. Mini Orca Tamagotchi Sidebar Dock, Context X-Ray Diagnostics & Windows Notifications
+
+- **How it works:** Adds a live **Mini Orca** pet dock in the sidebar with aquarium effects, XP/mood progression, and project/workflow diagnostics; per-chat and per-round **Context X-Ray** modals on native chat headers and assistant replies (with Antigravity/Claude/Codex transcript parsing, path attribution, **Most repeated commands & files (2×+)** frequency ranking, and a one-click **Copy for AI** structured audit prompt button in all three X-Ray views); playful native-chat activity lines; and custom Windows Mini Orca toast notifications + Windows taskbar unread badge. See [`src/custom/MINI-ORCA.md`](./MINI-ORCA.md) for full architecture and metrics details.
+- **Key files:**
+  - `src/custom/MINI-ORCA.md` — full specification and diagnostics reference.
+  - `src/main/ipc/pets/context-xray-*.ts`, `src/main/ipc/pets/pet.ts`, `src/shared/pets/orca-tamagotchi-types.ts`.
+  - `src/main/ipc/notifications/mini-orca-toast-window.ts`, `mini-orca-toast-html.ts`, `src/main/dock/windows-taskbar-badge.ts`.
+  - `src/renderer/src/components/orca-tamagotchi/*`, `src/renderer/src/components/native-chat/pane/actions/NativeChatOrca*.tsx`, `src/renderer/src/components/native-chat/messages/actions/NativeChatTurnOrca*.tsx`, `native-chat-playful-status.ts`.
+
+### 14. Local & Remote JSON Schema Support in Monaco Editor
+
+- **How it works:** Automatically resolves and loads local (`./...`) and remote (`https://...`) `$schema` references for JSON/JSONC files opened in Monaco Editor, providing live schema validation, hover documentation, and autocomplete.
+- **Key files:**
+  - `src/renderer/src/lib/editor/monaco/monaco-json-defaults.ts`, `monaco-json-schema-loader.ts`, `monaco-json-schema-registry.ts`, `monaco-json-schema-utils.ts`.
+  - `src/renderer/src/components/editor/monaco/use-monaco-json-schema.ts`, `MonacoEditor.tsx`, `monaco-setup.ts`.
+
+### 15. Helium Browser Cookie Import (Windows)
+
+- **How it works:** Adds Windows profile detection for the **Helium** browser in Orca's browser cookie import flow.
+- **Key file:** `src/main/browser/cookies/sources/browser-cookie-source-profiles.ts`.
+
 ---
 
 ## Plug-in Points in Upstream Orca Files
 
-When syncing with upstream Orca, these are the only upstream files touched:
+When syncing with upstream Orca, these are the upstream files touched by this fork:
 
-- **Dependencies & TypeScript config:**
+- **Dependencies, Build & Agent Rules:**
+  - `AGENTS.md` — adds the **Custom Fork Documentation** rule requiring `src/custom/README.md` to stay updated.
   - `package.json` (`monaco-vim`, `custom:deploy` script)
   - `.gitignore` (`dist-next/`, `dist-staging/`)
+  - `config/electron-builder.config.cjs` — excludes `dist*` directories from packaging.
   - `config/tsconfig.node.json`, `config/tsconfig.web.json`, `config/tsconfig.tc.web.json` (`src/custom/*` includes)
 - **Main / Preload:**
-  - `src/main/ipc/register-core-handlers/register-core-handlers.ts` — calls `registerEditorTsNavigationHandlers()`.
+  - `src/main/ipc/register-core-handlers/register-core-handlers.ts` and `lazy-rare-ipc-handlers.ts` — registers `editor-ts-navigation` and Context X-Ray / pet IPC handlers.
   - `src/main/updater/lifecycle/updater-setup.ts` — disables official auto-updater so upstream releases never overwrite this custom build.
-  - `src/preload/api-types.ts` and `src/preload/index.ts` — expose `window.api.tsNav`.
+  - `src/main/browser/cookies/sources/browser-cookie-source-profiles.ts` — Helium browser cookie detection on Windows.
+  - `src/main/dock/unread-badge.ts` and `src/main/ipc/notifications/native-notification-delivery.ts`, `notifications.ts` — Windows taskbar badge and Mini Orca toast delivery.
+  - `src/main/ipc/repos/repo-update-handler.ts`, `src/main/persistence/tracking-repos/repo-*.ts`, `src/main/runtime/session-tabs/chat/structured-session-create-support.ts`, `src/main/runtime/client/settings/runtime-client-settings*.ts`, `src/main/runtime/construction/runtime-store-contract.ts` — per-project default AI settings and custom card style persistence.
+  - `src/preload/api-types.ts`, `src/preload/index.ts`, `src/preload/api/pets/pet-*.ts`, `src/preload/api/projects/repository-api.ts` — exposes `window.api.tsNav`, pet/X-Ray, and repo default AI IPC bridges.
 - **Renderer / Shared:**
-  - `src/renderer/src/lib/editor/monaco/monaco-setup.ts` — registers `installMonacoTsNavigationProviders`.
-  - `src/renderer/src/components/editor/monaco/MonacoEditor.tsx` — wires `useMonacoVim`, `useCustomTsEditor`, relative `lineNumbers`, and the Vim status bar.
-  - `src/renderer/src/components/editor/monaco/monaco-editor-input-bindings.ts` — adds `Shift+F12` / context-menu **Find All References (Sidebar)** action.
-  - `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx` — mounts `<TsReferencesPanel />`, `<TsProblemsPanel />`, and `<UnsavedFilesSection />`.
-  - `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorerToolbar.tsx` — adds the **Run TypeScript check** button.
-  - `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorerRow.tsx` — highlights files/folders with TS/ESLint errors and warnings.
-  - `src/renderer/index.html` and `src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx` — sets window title to **Orca Custom** and adds a subtle `Custom` badge in the titlebar.
-  - `src/renderer/src/components/tab-group/TabGroupSplitNodeTree.tsx` — collapses the leftmost horizontal split branch and mounts `<CollapsedLeftPaneStrip />`.
-  - `src/renderer/src/components/tab-group/retained-pane/RetainedPaneHost.tsx`, `src/renderer/src/components/browser-pane/assemble-chrome/BrowserPaneOverlayLayer.tsx`, `src/renderer/src/components/emulator-pane/EmulatorPaneOverlayLayer.tsx` — hides retained overlays belonging to a collapsed left pane without unmounting live sessions.
-  - `src/renderer/src/assets/main.css` — imports `src/custom/renderer/custom-markdown-overrides.css`.
-  - `src/renderer/src/components/editor/panel/header/EditorPanelHeader.tsx` — mounts `<MarkdownReadingWidthToggleButton />` beside Table of Contents.
-  - `src/renderer/src/components/editor/rich-markdown/code-blocks/RichMarkdownCodeBlock.tsx` and `src/renderer/src/components/editor/markdown-preview/render-tree/CodeBlockCopyButton.tsx` — adds per-block word wrap toggle and disables default wrap/spellcheck in code blocks.
-  - `src/shared/settings/global-settings-types.ts`, `src/shared/settings/default-global-settings.ts`, `src/renderer/src/components/settings/editor/GeneralEditorSettingsSection.tsx` — `editorVimMode` and `editorLineNumbers` settings.
+  - `src/renderer/src/lib/editor/monaco/monaco-setup.ts`, `src/renderer/src/components/editor/monaco/MonacoEditor.tsx`, `monaco-editor-input-bindings.ts` — wires `tsNav`, `useMonacoVim` (including dead keys), `useMonacoJsonSchema`, relative `lineNumbers`, and **Find All References (Sidebar)**.
+  - `src/renderer/src/store/slices/editor/tabs/editor-open-target-group.ts` — tab focus fix when opening editor files.
+  - `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx`, `FileExplorerToolbar.tsx`, `FileExplorerRow.tsx` — mounts `<TsReferencesPanel />`, `<TsProblemsPanel />`, `<UnsavedFilesSection />`, TS check button, and error/warning highlights.
+  - `src/renderer/index.html`, `src/renderer/src/App.tsx`, `src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx`, `src/renderer/src/attention/unread/UnreadDockBadgeSync.tsx` — **Orca Custom** title/badge and Windows taskbar unread sync.
+  - `src/renderer/src/components/tab-group/TabGroupSplitNodeTree.tsx`, `retained-pane/RetainedPaneHost.tsx`, `browser-pane/assemble-chrome/BrowserPaneOverlayLayer.tsx`, `emulator-pane/EmulatorPaneOverlayLayer.tsx` — collapsible left split pane (`Ctrl+Alt+X`).
+  - `src/renderer/src/assets/main.css` — imports `custom-markdown-overrides.css` and defines custom boxed project-card, curved chat connector, and tightened radius styles.
+  - `src/renderer/src/components/editor/panel/header/EditorPanelHeader.tsx`, `rich-markdown/code-blocks/RichMarkdownCodeBlock.tsx`, `markdown-preview/render-tree/CodeBlockCopyButton.tsx` — Markdown reading width toggle and per-block word wrap control.
+  - `src/renderer/src/components/sidebar/index.tsx`, `chrome/sidebar-header-actions.tsx`, `sidebar-section-fold.tsx`, `workspace-card/*`, `worktree-list/*`, `src/renderer/src/store/appearance/worktree-card-style.ts` — Custom boxed project-card sidebar style, clean child lineage tree, full-width children toggle, and `<SidebarOrcaDock />`.
+  - `src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx`, `messages/actions/NativeChatRowActionsProvider.tsx`, `messages/rows/NativeChatAssistantMessageRow.tsx`, `messages/reasoning/NativeChatTurnActivityLine.tsx` — per-chat / per-round Context X-Ray modals and playful activity status lines.
+  - `src/renderer/src/components/new-workspace/*`, `src/renderer/src/hooks/composer-state/*`, `src/renderer/src/hooks/useComposerState.ts`, `src/shared/new-workspace/*` — separate workspace name field, auto-slugified branch names, and per-project default AI resolution.
+  - `src/renderer/src/components/settings/editor/GeneralEditorSettingsSection.tsx`, `settings/repository/*`, `src/shared/settings/global-settings-types.ts`, `default-global-settings.ts`, `src/shared/repository/repo-types.ts`, `src/shared/rpc-contract/*` — custom editor, sidebar card style, and per-project default AI settings.
 
 ---
 
@@ -151,7 +199,7 @@ What `src/custom/scripts/deploy.ps1` does automatically:
 3. **Single `dist` folder, always:**
    - If `dist\win-unpacked\Orca.exe` is closed → builds straight into `dist\` and launches it.
    - If `dist\win-unpacked\Orca.exe` is currently running (e.g. you ran `pnpm custom:deploy` from inside Orca) → builds into a temporary `dist-staging\`, then automatically closes the old `dist` Orca, swaps `dist-staging` → `dist`, and relaunches `dist\win-unpacked\Orca.exe`!
-4. Creates/updates the Start Menu shortcut **`Orca Custom`** (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Orca Custom.lnk`) pointing to `H:\dev\repos\orca\dist\win-unpacked\Orca.exe` so **Raycast** always launches your latest custom build without confusion.
+4. Creates/updates the Start Menu shortcut **`Orca Custom`** (`%APPDATA%\Microsoft\Windows\Start Menu\Programs\Orca Custom.lnk`) pointing to `<repo>\dist\win-unpacked\Orca.exe` so **Raycast** always launches your latest custom build without confusion.
 
 Optional flags:
 
@@ -225,7 +273,7 @@ Please sync this fork with the latest official Orca release from `upstream/main`
 1. Make sure the `upstream` remote points to `https://github.com/stablyai/orca.git` and run `git fetch upstream`.
 2. Inspect what changed upstream since our base commit, specifically checking:
    - Whether any of our plug-in points listed in `src/custom/README.md` changed or will conflict.
-   - Whether upstream Orca now natively implements any of our custom features (TypeScript Go to Definition / Find References / Diagnostics, Vim motions, relative line numbers, or References sidebar). If upstream implemented one natively, let me know before removing our custom version.
+   - Whether upstream Orca now natively implements any of our custom features listed in `src/custom/README.md` (TypeScript/JSON Schema LSP, Vim motions, Custom sidebar card style, per-project default AI, Mini Orca / Context X-Ray, Helium cookie import, etc.). If upstream implemented one natively, let me know before removing our custom version.
 3. Rebase (or merge if rebase is messy) `upstream/main` into the current branch following the **Upstream First** conflict policy:
    - Always treat `upstream/main` as the source of truth in conflicts—**never** drop upstream performance optimizations, refactors, or bug fixes to preserve a custom patch.
    - Adopt the updated upstream code first, then re-apply/adapt our custom features cleanly on top of it.

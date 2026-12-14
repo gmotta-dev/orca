@@ -1,3 +1,7 @@
+# Custom Fork Documentation
+
+- Whenever you add, change, or remove a custom fork feature, shortcut, setting, or upstream plug-in point, you **MUST** update [`src/custom/README.md`](./src/custom/README.md) (both **Custom Features** and **Plug-in Points in Upstream Orca Files**) in the same task before finishing.
+
 # Never steal focus
 
 - Run tests and agent-launched apps with `ORCA_BACKGROUND_LAUNCH=1`. Never show, focus or activate windows on the user's desktop; use CDP screenshots of hidden renderers.

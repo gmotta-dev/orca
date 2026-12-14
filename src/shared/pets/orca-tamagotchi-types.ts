@@ -49,6 +49,7 @@ export type ContextXRaySession = {
   editLoopCount: number
   failedCommandCount: number
   topConsumers: ContextConsumerEntry[]
+  topRepeatedConsumers?: ContextConsumerEntry[]
 }
 
 export type ContextXRayProjectOption = {
@@ -98,6 +99,7 @@ export type ContextXRayTurnSnapshot = {
   editLoopCount: number
   failedCommandCount: number
   topConsumers: ContextConsumerEntry[]
+  topRepeatedConsumers?: ContextConsumerEntry[]
 }
 
 export function createEmptyCategoryCounts(): ContextCategoryCounts {

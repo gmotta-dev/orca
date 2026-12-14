@@ -38,7 +38,8 @@ The goal is twofold:
 - **Renderer (Mini Orca dock + expanded analytics modal):**
   - `src/renderer/src/components/orca-tamagotchi/MiniOrcaSvg.tsx` & `orca-tamagotchi.css` — original part-animated SVG mascot.
   - `src/renderer/src/components/orca-tamagotchi/orca-tamagotchi-prefs.ts` — persisted `localStorage` preferences, XP curve, ranks, and accessory unlocks.
-  - `src/renderer/src/components/orca-tamagotchi/orca-tamagotchi-logic.ts` & `orca-tamagotchi-xray.ts` — session filtering, XP analytics, streaks, and Context X-Ray aggregation.
+  - `src/renderer/src/components/orca-tamagotchi/orca-tamagotchi-logic.ts`, `orca-tamagotchi-xray.ts` & `orca-tamagotchi-ai-report.ts` — session filtering, XP analytics, streaks, Context X-Ray aggregation (including repeated-call frequency), and compact Markdown AI audit prompt formatting.
+  - `src/renderer/src/components/orca-tamagotchi/CopyXRayAiPromptButton.tsx` — one-click **Copy for AI** clipboard action shared across Project, Chat, and Round X-Ray headers.
   - `src/renderer/src/components/orca-tamagotchi/orca-tamagotchi-live-mood.ts` & `useOrcaTamagotchiState.ts` — live agent observation (respecting ignored projects/bots) and idle-to-sleep timer.
   - `src/renderer/src/components/orca-tamagotchi/SidebarOrcaDock.tsx` — left-sidebar footer dock (mounted in `src/renderer/src/components/sidebar/index.tsx`), lazy-loading the dashboard modal on click.
   - `src/renderer/src/components/orca-tamagotchi/OrcaTamagotchiModal.tsx`, `OrcaOverviewTab.tsx`, `OrcaProjectsTab.tsx`, `OrcaProjectDetailView.tsx`, `OrcaDetailsTabs.tsx` — expanded 4-tab (`Overview | Projects | Sessions | Filters`) analytics & diagnostics dialog.
@@ -57,5 +58,7 @@ The goal is twofold:
    - **Context Health & Cache:** Total tokens, cache reuse %, peak context tokens per turn, and average tokens per turn.
    - **Where Time Went:** Step-to-step LLM Thinking vs. Tools/Terminal split (idle gaps > 5m excluded) + average duration per turn.
    - **Waste & Thrashing Signals:** Repeated file re-reads (3×+ in a session), edit loops (5×+ edits on the same file), and failed terminal commands (`exit code !== 0` / `is_error`).
+   - **Most Repeated Commands & Files (2×+):** Ranked by call frequency (with estimated token weight and failed counts) so high-frequency noisy commands/files surface even when individual outputs are small.
    - **Top Context Consumers:** Ranked list of the heaviest files and terminal outputs consuming context in that project.
    - **Context X-Ray & Docs/Skills ROI:** Proportional category bar plus the exact `SKILL.md` and `*.md` docs read across sessions.
+   - **Copy for AI:** One-click button in Project, Chat, and Round X-Ray headers that copies a compact, structured Markdown diagnostic prompt ready to paste into any AI chat for root-cause auditing.

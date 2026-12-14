@@ -23,6 +23,8 @@ import {
   loadOrcaTamagotchiPrefs
 } from '../../../orca-tamagotchi/orca-tamagotchi-logic'
 import { OrcaDiagnosticsSections } from '../../../orca-tamagotchi/OrcaDiagnosticsSections'
+import { buildContextXRayAiPrompt } from '../../../orca-tamagotchi/orca-tamagotchi-ai-report'
+import { CopyXRayAiPromptButton } from '../../../orca-tamagotchi/CopyXRayAiPromptButton'
 
 const AGENT_LABELS: Record<ContextXRayAgent, string> = {
   claude: 'Claude',
@@ -138,6 +140,22 @@ export function NativeChatOrcaModal({
     ? breakdown.categoryPercents.docs + breakdown.categoryPercents.skills
     : 0
 
+  const buildAiPrompt = useCallback(() => {
+    if (!chatSession || !breakdown) {
+      return ''
+    }
+    return buildContextXRayAiPrompt({
+      scopeTitle: `Chat in ${chatSession.projectLabel}`,
+      scopeMeta: `${AGENT_LABELS[chatSession.agent]} • branch: ${chatSession.branch ?? 'none'} • ${chatSession.turns} turns • ${chatSession.durationMinutes}m`,
+      breakdown,
+      extraContextLines: projectImpact
+        ? [
+            `**Project 7d share:** ${projectImpact.tokenSharePct}% of tokens (${formatCompactTokens(chatSession.totalTokens)} / ${formatCompactTokens(projectImpact.projectTokens)}), ${projectImpact.turnSharePct}% of turns`
+          ]
+        : undefined
+    })
+  }, [breakdown, chatSession, projectImpact])
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -193,17 +211,22 @@ export function NativeChatOrcaModal({
             </div>
           </div>
 
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
-            onClick={() => void refresh()}
-            disabled={isScanning}
-            title="Refresh local transcript"
-          >
-            <RefreshCw className={cn('size-3.5', isScanning && 'animate-spin')} />
-          </Button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {chatSession && breakdown ? (
+              <CopyXRayAiPromptButton buildPrompt={buildAiPrompt} />
+            ) : null}
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+              onClick={() => void refresh()}
+              disabled={isScanning}
+              title="Refresh local transcript"
+            >
+              <RefreshCw className={cn('size-3.5', isScanning && 'animate-spin')} />
+            </Button>
+          </div>
         </div>
 
         <div className="scrollbar-sleek max-h-[65vh] space-y-3 overflow-y-auto p-4">

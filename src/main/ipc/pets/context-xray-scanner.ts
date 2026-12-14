@@ -268,7 +268,8 @@ export async function scanContextXRaySnapshot(store: Store): Promise<ContextXRay
       reReadFileCount: diagnostics.reReadFileCount,
       editLoopCount: diagnostics.editLoopCount,
       failedCommandCount: metrics.failedCommandCount,
-      topConsumers: diagnostics.topConsumers
+      topConsumers: diagnostics.topConsumers,
+      topRepeatedConsumers: diagnostics.topRepeatedConsumers
     })
   }
 

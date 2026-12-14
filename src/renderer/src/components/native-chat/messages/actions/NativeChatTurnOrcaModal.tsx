@@ -22,6 +22,8 @@ import {
   formatDurationMs
 } from '../../../orca-tamagotchi/orca-tamagotchi-logic'
 import { OrcaDiagnosticsSections } from '../../../orca-tamagotchi/OrcaDiagnosticsSections'
+import { buildContextXRayAiPrompt } from '../../../orca-tamagotchi/orca-tamagotchi-ai-report'
+import { CopyXRayAiPromptButton } from '../../../orca-tamagotchi/CopyXRayAiPromptButton'
 
 const AGENT_LABELS: Record<ContextXRayAgent, string> = {
   claude: 'Claude',
@@ -60,7 +62,8 @@ function toSyntheticSession(turn: ContextXRayTurnSnapshot): ContextXRaySession {
     reReadFileCount: turn.reReadFileCount,
     editLoopCount: turn.editLoopCount,
     failedCommandCount: turn.failedCommandCount,
-    topConsumers: turn.topConsumers
+    topConsumers: turn.topConsumers,
+    topRepeatedConsumers: turn.topRepeatedConsumers
   }
 }
 
@@ -119,6 +122,24 @@ export function NativeChatTurnOrcaModal({
     turn && turn.chatTotalTokens > 0
       ? Math.min(100, Math.round((turn.totalTokens / turn.chatTotalTokens) * 100))
       : 0
+
+  const buildAiPrompt = useCallback(() => {
+    if (!turn || !breakdown) {
+      return ''
+    }
+    return buildContextXRayAiPrompt({
+      scopeTitle: `Round ${turn.roundIndex} of ${turn.totalRounds}`,
+      scopeMeta: `${AGENT_LABELS[turn.agent]} • ${turn.internalTurns} model steps • ${formatDurationMs(turn.durationMs)}`,
+      breakdown,
+      promptPreview: turn.promptPreview,
+      extraContextLines:
+        turn.chatTotalTokens > 0
+          ? [
+              `**Share of this chat:** ${chatSharePct}% (${formatCompactTokens(turn.totalTokens)} / ${formatCompactTokens(turn.chatTotalTokens)} tokens)`
+            ]
+          : undefined
+    })
+  }, [breakdown, chatSharePct, turn])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -189,17 +210,20 @@ export function NativeChatTurnOrcaModal({
             </div>
           </div>
 
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
-            onClick={() => void refresh()}
-            disabled={isScanning}
-            title="Refresh round transcript"
-          >
-            <RefreshCw className={cn('size-3.5', isScanning && 'animate-spin')} />
-          </Button>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {turn && breakdown ? <CopyXRayAiPromptButton buildPrompt={buildAiPrompt} /> : null}
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="size-7 shrink-0 text-muted-foreground hover:text-foreground"
+              onClick={() => void refresh()}
+              disabled={isScanning}
+              title="Refresh round transcript"
+            >
+              <RefreshCw className={cn('size-3.5', isScanning && 'animate-spin')} />
+            </Button>
+          </div>
         </div>
 
         <div className="scrollbar-sleek max-h-[65vh] space-y-3 overflow-y-auto p-4">

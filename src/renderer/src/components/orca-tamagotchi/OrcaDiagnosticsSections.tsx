@@ -34,6 +34,7 @@ export function OrcaDiagnosticsSections({
     totalMeasuredMs > 0 ? Math.round((breakdown.thinkingDurationMs / totalMeasuredMs) * 100) : 0
   const toolsPct = totalMeasuredMs > 0 ? 100 - thinkingPct : 0
   const maxConsumerChars = Math.max(1, ...breakdown.topConsumers.map((c) => c.chars))
+  const maxRepeatedCount = Math.max(1, ...breakdown.topRepeatedConsumers.map((c) => c.count))
 
   return (
     <>
@@ -120,6 +121,55 @@ export function OrcaDiagnosticsSections({
           ))}
         </div>
       </div>
+
+      {breakdown.topRepeatedConsumers.length > 0 ? (
+        <div className="space-y-2 rounded-[4px] border border-border bg-muted/35 p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold">Most repeated commands &amp; files</span>
+            <span className="text-[11px] text-muted-foreground">Called 2× or more</span>
+          </div>
+          <div className="space-y-1.5">
+            {breakdown.topRepeatedConsumers.map((item) => {
+              const badge = CONSUMER_BADGE[item.kind]
+              const widthPct = Math.max(8, Math.round((item.count / maxRepeatedCount) * 100))
+              return (
+                <div
+                  key={`rep:${item.kind}:${item.label}`}
+                  className="space-y-1 rounded-[3px] border border-border bg-background/70 px-2.5 py-1.5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span
+                        className={cn(
+                          'shrink-0 rounded border px-1 py-0.5 font-mono text-[9px] font-semibold',
+                          badge.className
+                        )}
+                      >
+                        {badge.label}
+                      </span>
+                      <span className="truncate font-mono text-foreground">{item.label}</span>
+                      {item.failedCount ? (
+                        <span className="shrink-0 rounded border border-rose-400/35 bg-rose-500/10 px-1 text-[9px] text-rose-300">
+                          {item.failedCount} failed
+                        </span>
+                      ) : null}
+                    </div>
+                    <span className="shrink-0 font-mono text-[10px] text-amber-300">
+                      {item.count}× • ~{formatCompactTokens(Math.round(item.chars / 4))} tok
+                    </span>
+                  </div>
+                  <div className="h-1 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-amber-400/80"
+                      style={{ width: `${widthPct}%` }}
+                    />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      ) : null}
 
       {breakdown.topConsumers.length > 0 ? (
         <div className="space-y-2 rounded-[4px] border border-border bg-muted/35 p-3">

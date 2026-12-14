@@ -77,7 +77,7 @@ export function LineageGuides({
       {branch?.last && (
         <span
           data-worktree-lineage-guide="branch"
-          className="absolute top-0 rounded-bl-[6px] border-b border-l"
+          className="absolute top-0 rounded-bl-[5px] border-b border-l"
           style={{
             left: branch.x - rowLeft,
             width: tickWidth(branch.to - branch.x),

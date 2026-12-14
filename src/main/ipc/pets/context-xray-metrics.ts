@@ -256,6 +256,7 @@ export function finalizeSessionDiagnostics(state: ParsedTranscriptMetrics): {
   reReadFileCount: number
   editLoopCount: number
   topConsumers: ContextConsumerEntry[]
+  topRepeatedConsumers: ContextConsumerEntry[]
 } {
   let reReadFileCount = 0
   for (const count of Object.values(state.fileReadCounts)) {
@@ -269,9 +270,14 @@ export function finalizeSessionDiagnostics(state: ParsedTranscriptMetrics): {
       editLoopCount += 1
     }
   }
-  const topConsumers = Object.values(state.consumerTotals)
+  const allConsumers = Object.values(state.consumerTotals)
+  const topConsumers = allConsumers
     .filter((entry) => entry.chars > 0)
     .sort((a, b) => b.chars - a.chars)
     .slice(0, MAX_TOP_CONSUMERS)
-  return { reReadFileCount, editLoopCount, topConsumers }
+  const topRepeatedConsumers = allConsumers
+    .filter((entry) => entry.count >= 2)
+    .sort((a, b) => b.count - a.count || b.chars - a.chars)
+    .slice(0, MAX_TOP_CONSUMERS)
+  return { reReadFileCount, editLoopCount, topConsumers, topRepeatedConsumers }
 }
