@@ -89,3 +89,45 @@ export function separatorEquivalentPrefixEnd(
   }
   return -1
 }
+
+/** Filename match + prefix bonus, including separator-free queries (e.g. `useitem` -> `use-item.ts`). */
+export function quickOpenFilenameBonus(
+  filename: string,
+  query: string,
+  queryWithoutSeparators: string | undefined
+): number {
+  const equivalentSeparators = queryWithoutSeparators !== undefined
+  const nameStart = filename.charCodeAt(0) === 46 && query.charCodeAt(0) !== 46 ? 1 : 0
+  if (
+    equivalentSeparators
+      ? filenameContainsSeparatorVariant(filename, query) ||
+        filename.includes(queryWithoutSeparators)
+      : filename.includes(query)
+  ) {
+    let prefixEnd = -1
+    if (!equivalentSeparators) {
+      prefixEnd = filename.startsWith(query, nameStart) ? nameStart + query.length : -1
+    } else if (queryWithoutSeparators !== '') {
+      prefixEnd = separatorEquivalentPrefixEnd(filename, queryWithoutSeparators, nameStart)
+    }
+    const prefix =
+      prefixEnd === -1
+        ? 0
+        : prefixEnd === filename.length || filename.lastIndexOf('.') === prefixEnd
+          ? 100
+          : 50
+    return 100 + prefix
+  }
+  if (
+    equivalentSeparators ||
+    (!filename.includes('-') && !filename.includes('_')) ||
+    !filename.replace(/[-_]/g, '').includes(query)
+  ) {
+    return 0
+  }
+  const prefixEnd = separatorEquivalentPrefixEnd(filename, query, nameStart)
+  if (prefixEnd === -1) {
+    return 95
+  }
+  return prefixEnd === filename.length || filename.lastIndexOf('.') === prefixEnd ? 190 : 140
+}

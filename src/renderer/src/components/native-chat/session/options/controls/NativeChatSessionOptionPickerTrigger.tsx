@@ -34,6 +34,7 @@ export function NativeChatSessionOptionPickerTrigger({
             type="button"
             variant="ghost"
             size="xs"
+            data-native-chat-model-picker-trigger="true"
             aria-label={props.accessibleName}
             aria-description={props.ariaDescription || undefined}
             aria-disabled={props.disabled || undefined}

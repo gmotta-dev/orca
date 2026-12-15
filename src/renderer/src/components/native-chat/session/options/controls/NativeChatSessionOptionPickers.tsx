@@ -192,17 +192,18 @@ function SessionOptionPopover(props: {
       ? nativeChatSessionOptionDisabledReason(options[0]?.disabledReason, say)
       : null
 
-  const set = (descriptor: SessionOptionDescriptor, value: SessionOptionValue): void => {
-    if (pendingIds.has(descriptor.id)) {
+  const set = (d: SessionOptionDescriptor, value: SessionOptionValue, force = false): void => {
+    if (pendingIds.has(d.id)) {
       return
     }
     focusReturn.notePick()
     if (
-      descriptor.valueSource === 'unknown' ||
-      descriptor.valueSource === 'default' ||
-      (descriptor.fallbackModel ?? descriptor.kind.currentValue) !== value
+      force ||
+      d.valueSource === 'unknown' ||
+      d.valueSource === 'default' ||
+      (d.fallbackModel ?? d.kind.currentValue) !== value
     ) {
-      props.onSet(descriptor, value)
+      props.onSet(d, value)
     }
   }
   const act = (descriptor: SessionOptionDescriptor): void => {

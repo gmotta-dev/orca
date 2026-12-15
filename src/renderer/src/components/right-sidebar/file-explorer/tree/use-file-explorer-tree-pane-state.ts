@@ -6,13 +6,11 @@ import { useWorkspaceFileBrowserActionPredicate } from '@/lib/browser/documents/
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
-import type { GitStatusEntry } from '../../../../../../shared/git/status/git-status-types'
-import type { FileExplorerRowProjection } from './file-explorer-row-projection'
-import type { TreeNode } from './file-explorer-types'
-import {
+import type {
   buildFolderStatusMap,
   buildStatusMap
 } from '../../../../../../shared/git/status/git-path-decoration'
+import { useFileExplorerGitStatusMaps } from '../../../../../../custom/renderer/file-explorer-git-status'
 import { useFileDeletion } from '../mutations/useFileDeletion'
 import { useFileExplorerDragDrop } from '../mutations/useFileExplorerDragDrop'
 import { useFileExplorerHandlers } from '../mutations/useFileExplorerHandlers'
@@ -28,10 +26,9 @@ import type { OpenExplorerSearchOptions } from '../selection/file-explorer-searc
 import type { useFileExplorerTree } from './useFileExplorerTree'
 import { runtimeTargetForOwnerEnvironment } from '@/runtime/rpc/targets/runtime-client-target'
 import type { LocalPathOpenOwner } from '@/lib/files/os-open/local-path-open-guard'
+import type { FileExplorerRowProjection } from './file-explorer-row-projection'
+import type { TreeNode } from './file-explorer-types'
 import { appStoreActions } from '@/store/actions'
-
-// Why: a stable reference keeps the selector from re-rendering the pane when the active worktree has no status.
-const NO_GIT_STATUS_ENTRIES: GitStatusEntry[] = []
 
 type UseFileExplorerTreePaneStateParams = {
   onRevealOutsideRoot?: () => void
@@ -130,10 +127,9 @@ export function useFileExplorerTreePaneState({
   const openFile = appStoreActions.openFile
   const makePreviewFilePermanent = appStoreActions.makePreviewFilePermanent
   const showGitDecorations = !activeRepo || !isFolderRepo(activeRepo)
-  const entries = useAppStore((s) =>
-    activeWorktreeId && showGitDecorations
-      ? (s.gitStatusByWorktree[activeWorktreeId] ?? NO_GIT_STATUS_ENTRIES)
-      : NO_GIT_STATUS_ENTRIES
+  const { statusByRelativePath, folderStatusByRelativePath } = useFileExplorerGitStatusMaps(
+    activeWorktreeId,
+    showGitDecorations
   )
   const closeFile = appStoreActions.closeFile
 
@@ -150,9 +146,6 @@ export function useFileExplorerTreePaneState({
     [activeRepo?.connectionId, ownerRuntimeEnvironmentId, activeWorktreeId, worktreePath]
   )
   const isWindows = useMemo(() => navigator.userAgent.includes('Windows'), [])
-
-  const statusByRelativePath = useMemo(() => buildStatusMap(entries), [entries])
-  const folderStatusByRelativePath = useMemo(() => buildFolderStatusMap(entries), [entries])
 
   const deletion = useFileDeletion({
     activeWorktreeId,

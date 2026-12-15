@@ -63,9 +63,11 @@ export const BranchEntryRow = React.memo(function BranchEntryRow({
       <div
         data-source-control-path={entry.path}
         data-source-control-area="branch"
+        data-source-control-nav-row="true"
+        tabIndex={0}
         data-current={isOpenFile ? 'true' : undefined}
         className={cn(
-          'group flex cursor-pointer items-center gap-1 pr-3 py-1 transition-colors',
+          'group flex cursor-pointer items-center gap-1 pr-3 py-1 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
           getSourceControlRowHighlightClass(isOpenFile)
         )}
         style={{

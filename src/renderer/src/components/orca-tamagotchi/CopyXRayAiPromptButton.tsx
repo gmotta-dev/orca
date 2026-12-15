@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Sparkles } from 'lucide-react'
+import { toast } from 'sonner'
 import { cn } from '@/lib/class-names'
 
 type CopyXRayAiPromptButtonProps = {
   buildPrompt: () => string
   className?: string
   disabled?: boolean
+}
+
+async function writeTextToClipboard(text: string): Promise<void> {
+  if (window.api?.ui?.writeTerminalClipboardText) {
+    await window.api.ui.writeTerminalClipboardText(text)
+    return
+  }
+  await navigator.clipboard.writeText(text)
 }
 
 export function CopyXRayAiPromptButton({
@@ -29,7 +38,11 @@ export function CopyXRayAiPromptButton({
       return
     }
     try {
-      await navigator.clipboard.writeText(buildPrompt())
+      const prompt = buildPrompt()
+      if (!prompt) {
+        return
+      }
+      await writeTextToClipboard(prompt)
       setCopied(true)
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current)
@@ -39,7 +52,7 @@ export function CopyXRayAiPromptButton({
         timerRef.current = null
       }, 2000)
     } catch {
-      // Clipboard write may fail if document lost focus.
+      toast.error('Failed to copy X-Ray prompt to clipboard.')
     }
   }, [buildPrompt, disabled])
 

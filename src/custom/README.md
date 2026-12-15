@@ -24,7 +24,7 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
 
 ### 3. Vim Extras on Upstream Vim Mode + Hybrid Relative Line Numbers + Dead Keys
 
-- **How it works:** Builds on upstream Orca's native `monaco-vim` mode (`VimStatusBar`, `attach-vim.ts`, `editorKeybindings: 'vim'`, supporting files and editable diffs) by plugging in dead-key sequence support in Normal and Visual modes (e.g. ABNT2 / US-International `'`, `` ` ``, `~`, `"`, `^`), LazyVim-style Normal-mode keymaps, and a **Line numbers** (`Absolute` / `Relative`) toggle under **Settings -> Editor** (default `relative`).
+- **How it works:** Builds on upstream Orca's native `monaco-vim` mode (`VimStatusBar`, `attach-vim.ts`, `editorKeybindings: 'vim'`, supporting files and editable diffs) by plugging in immediate dead-key dispatch in Normal and Visual modes (e.g. ABNT2 / US-International `'`, `` ` ``, `~`, `"`, `^` so `ct'`, `ci'`, `dt'`, `~`, `^` trigger immediately while neutralizing the OS dead-key buffer on the following keystroke), the missing `g_` (`moveToLastNonWhiteSpaceCharacter`, e.g. `cg_`, `dg_`, `yg_`) motion, LazyVim-style Normal-mode keymaps, and a **Line numbers** (`Absolute` / `Relative`) toggle under **Settings -> Editor** (default `relative`).
 - **Integrated Normal-mode mappings:** `gd` (Go to Definition—`tsserver` for TS/JS, upstream navigation for other languages), `gr` (Find All References—sidebar for TS/JS, Monaco Peek for other languages), `gR` (Close References sidebar), `K` (Hover), `H` / `L` (`Shift+H` / `Shift+L`, previous/next open editor tab—LazyVim style), `<Space>bo` (close other editor tabs), `<Space>br` (close editor tabs to the right), `<Space>bl` (close editor tabs to the left), `<Space>bd` (close current editor tab). _(`:w` Save is handled natively by upstream `attach-vim.ts`.)_
 - **Files in `src/custom/`:**
   - `renderer/use-monaco-vim.ts` — `attachCustomVimExtras` hook called by upstream `attach-vim.ts` for LazyVim mappings and dead keys.
@@ -115,6 +115,17 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
 - **How it works:** Adds Windows profile detection for the **Helium** browser in Orca's browser cookie import flow.
 - **Key file:** `src/main/browser/cookies/sources/browser-cookie-source-profiles.ts`.
 
+### 15. Keyboard-First Quick Open Ranking, Source Control Arrows & Chat Model Picker (`Shift+Alt+M`)
+
+- **How it works:**
+  - **Quick Open (`Ctrl+P`):** Scores separator-free queries (e.g. `useitem` → `use-item.ts`) as filename matches and merges history with a modest recency boost on non-empty queries so weak path matches from history never bury exact filename hits.
+  - **Source Control (`Ctrl+Shift+G`):** Makes uncommitted, branch-change, and tree-directory rows keyboard-navigable with `ArrowUp`/`ArrowDown` (`j`/`k`), `Home`/`End`, `ArrowLeft`/`ArrowRight` (collapse/expand folders), and `Enter`/`Space` (open diff), auto-focusing the file list when opened with `Ctrl+Shift+G`.
+  - **Chat Model Picker (`Shift+Alt+M`):** Opens/toggles the active native chat's model & effort switcher from anywhere in the chat, cycles `Tab`/`Shift+Tab` across **Models/Search → AI Brands Rail → Effort Slider**, live-previews each brand's models when arrowing on the rail (`Enter`/`ArrowRight` jumps into that brand's models), closes on `Enter` from the effort slider, and preserves the active effort level when switching models (whenever the target model supports it).
+- **Shortcuts:** `Shift+Alt+M` (open/toggle chat model & effort picker), `Ctrl+Shift+G` (open & focus Source Control file list).
+- **Files in `src/custom/`:**
+  - `renderer/source-control-keyboard-nav.ts` — Source Control arrow/Enter navigation and `Ctrl+Shift+G` focus handoff.
+  - `renderer/chat-model-picker-shortcut.ts` — global `Shift+Alt+M` model picker toggle.
+
 _(Note: Custom JSON Schema support was removed after upstream Orca added native `$schema` + SchemaStore validation.)_
 
 ---
@@ -140,9 +151,12 @@ When syncing with upstream Orca, these are the upstream files touched by this fo
 - **Renderer / Shared:**
   - `src/renderer/src/lib/editor/monaco/monaco-setup.ts`, `src/renderer/src/lib/editor/navigation/monaco-code-navigation.ts`, `monaco-navigation-providers.ts`, `monaco-navigation-hover.ts`, `src/renderer/src/components/editor/monaco/MonacoEditor.tsx`, `attach-vim.ts`, `monaco-editor-input-bindings.ts` — wires hybrid `tsNav` (preventing duplicate TS/JS providers alongside upstream ripgrep + tree-sitter navigation), `attachCustomVimExtras` (LazyVim mappings + dead keys on upstream Vim mode), relative `lineNumbers`, and **Find All References (Sidebar)**.
   - `src/renderer/src/store/slices/editor/tabs/editor-open-target-group.ts` — tab focus fix when opening editor files.
-  - `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx`, `FileExplorerToolbar.tsx`, `FileExplorerRow.tsx` — mounts `<TsReferencesPanel />`, `<TsProblemsPanel />`, `<UnsavedFilesSection />`, TS check button, and error/warning highlights.
+  - `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx`, `FileExplorerToolbar.tsx`, `FileExplorerRow.tsx`, `tree/use-file-explorer-tree-pane-state.ts` — mounts `<TsReferencesPanel />`, `<TsProblemsPanel />`, `<UnsavedFilesSection />`, TS check button, error/warning highlights, and merges branch-compare git decorations (`A`/`M`/`R`/`C`) with uncommitted status so File Explorer stays consistent with Source Control.
   - `src/renderer/index.html`, `src/renderer/src/App.tsx`, `src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx`, `src/renderer/src/attention/unread/UnreadDockBadgeSync.tsx` — **Orca Custom** title/badge and Windows taskbar unread sync.
-  - `src/renderer/src/components/tab-group/TabGroupSplitNodeTree.tsx`, `retained-pane/RetainedPaneHost.tsx`, `browser-pane/assemble-chrome/BrowserPaneOverlayLayer.tsx`, `emulator-pane/EmulatorPaneOverlayLayer.tsx` — collapsible left split pane (`Ctrl+Alt+X`).
+  - `src/renderer/src/components/tab-group/TabGroupSplitNodeTree.tsx`, `retained-pane/RetainedPaneHost.tsx`, `browser-pane/assemble-chrome/BrowserPaneOverlayLayer.tsx`, `emulator-pane/EmulatorPaneOverlayLayer.tsx` — collapsible left split pane (`Ctrl+Alt+X`) and global custom shortcut registration (`Shift+Alt+M`, `Ctrl+Shift+G` focus).
+  - `src/shared/quick-open/quick-open-path-search.ts`, `src/renderer/src/components/file-actions/quick-open/quick-open-history-ranking.ts` — separator-free filename match scoring and score-aware history ranking in Quick Open (`Ctrl+P`).
+  - `src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx`, `listing/uncommitted-entry-row.tsx`, `listing/branch-entry-row.tsx`, `listing/tree-directory-rows.tsx` — keyboard arrow/Enter navigation in Source Control.
+  - `src/renderer/src/components/agent/AgentLaunchPickerDropdown.tsx`, `AgentPickerAgentRail.tsx`, `AgentLaunchPickerPane.tsx`, `src/renderer/src/components/native-chat/session/options/controls/NativeChatSessionOptionPickerTrigger.tsx`, `NativeChatHarnessSwitcherPopover.tsx`, `NativeChatSessionOptionPickers.tsx` — `Shift+Alt+M` trigger marker, `Tab`/`Shift+Tab` zone cycling (Models ↔ Brands ↔ Effort), brand-rail arrow preview, and effort preservation across model switches.
   - `src/renderer/src/assets/main.css` — imports `custom-markdown-overrides.css` and defines custom boxed project-card, curved chat connector, and tightened radius styles.
   - `src/renderer/src/components/editor/panel/header/EditorPanelHeader.tsx`, `rich-markdown/code-blocks/RichMarkdownCodeBlock.tsx`, `markdown-preview/render-tree/CodeBlockCopyButton.tsx` — Markdown reading width toggle and per-block word wrap control.
   - `src/renderer/src/components/sidebar/index.tsx`, `chrome/sidebar-header-actions.tsx`, `sidebar-section-fold.tsx`, `workspace-card/*`, `worktree-list/*`, `src/renderer/src/store/appearance/worktree-card-style.ts` — Custom boxed project-card sidebar style, clean child lineage tree, full-width children toggle, and `<SidebarOrcaDock />`.

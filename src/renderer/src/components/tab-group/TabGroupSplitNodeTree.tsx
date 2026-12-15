@@ -11,6 +11,8 @@ import { setGroupRatioThroughLayoutOwner } from '../../runtime/workspace-layout/
 import '../browser-pane/host-guest/drag/webview-drag-passthrough'
 import { CollapsedLeftPaneStrip } from '../../../../custom/renderer/CollapsedLeftPaneStrip'
 import { ensureLeftPaneCollapseShortcutInstalled } from '../../../../custom/renderer/left-pane-collapse-shortcut'
+import { ensureChatModelPickerShortcutInstalled } from '../../../../custom/renderer/chat-model-picker-shortcut'
+import { ensureSourceControlFocusShortcutInstalled } from '../../../../custom/renderer/source-control-keyboard-nav'
 import {
   resolveLeftPaneCollapseTarget,
   useLeftPaneCollapseStore
@@ -187,6 +189,8 @@ export function TabGroupSplitNodeTree({
 }): React.JSX.Element {
   useEffect(() => {
     ensureLeftPaneCollapseShortcutInstalled()
+    ensureChatModelPickerShortcutInstalled()
+    ensureSourceControlFocusShortcutInstalled()
   }, [])
   const isLeftPaneCollapsed = useLeftPaneCollapseStore((state) =>
     Boolean(state.collapsedByWorktree[worktreeId])

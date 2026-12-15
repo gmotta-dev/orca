@@ -20,6 +20,10 @@ import { SourceControlOperationRow } from './panel-operation-row'
 import { TaskFolderUnifiedSourceControl } from './TaskFolderUnifiedSourceControl'
 import { useTaskFolderSourceControlRoute } from './use-task-folder-source-control-route'
 import { ProjectSecretsMissingBanner } from './ProjectSecretsMissingBanner'
+import {
+  handleSourceControlListKeyDown,
+  SOURCE_CONTROL_PANEL_ATTR
+} from '../../../../../../custom/renderer/source-control-keyboard-nav'
 
 export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
   const { currentWorktreeId, model, worktreePath } = props
@@ -129,12 +133,16 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
     <>
       <div
         ref={setSourceControlRoot}
+        {...{ [SOURCE_CONTROL_PANEL_ATTR]: 'true' }}
         className={
           model.scope
             ? 'relative flex flex-col overflow-hidden'
             : 'relative flex h-full flex-col overflow-hidden'
         }
-        onKeyDown={handleSourceControlKeyDown}
+        onKeyDown={(event) => {
+          handleSourceControlListKeyDown(event)
+          handleSourceControlKeyDown(event)
+        }}
       >
         <SourceControlHeaderToolbar
           headControl={

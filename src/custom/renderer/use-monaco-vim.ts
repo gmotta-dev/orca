@@ -11,8 +11,15 @@ import { VimDeadKeyState } from './vim-dead-keys'
 
 const TS_LANGUAGE_IDS = new Set(['typescript', 'javascript', 'typescriptreact', 'javascriptreact'])
 
+type VimPos = {
+  line: number
+  ch: number
+}
+
 type VimCodeMirrorAdapter = {
   editor?: editor.IStandaloneCodeEditor
+  lastLine?: () => number
+  getLine?: (line: number) => string | undefined
 }
 
 type VimKeyMapCall = (key: string, cm: VimCodeMirrorAdapter) => (() => void) | false | undefined
@@ -30,6 +37,14 @@ type VimAdapterRuntime = VimCodeMirrorAdapter & {
 
 type VimGlobalApi = {
   defineAction: (name: string, fn: (cm: VimCodeMirrorAdapter) => void) => void
+  defineMotion: (
+    name: string,
+    fn: (
+      cm: VimCodeMirrorAdapter,
+      head: VimPos,
+      motionArgs?: { repeat?: number }
+    ) => VimPos | null | undefined
+  ) => void
   mapCommand: (
     keys: string,
     type: string,
@@ -56,6 +71,23 @@ function ensureCustomVimBindings(): void {
     return
   }
   customVimBindingsInstalled = true
+
+  vim.defineMotion('moveToLastNonWhiteSpaceCharacter', (cm, head, motionArgs) => {
+    const repeat = Math.max(1, Number(motionArgs?.repeat) || 1)
+    const maxLine = typeof cm.lastLine === 'function' ? cm.lastLine() : head.line
+    const targetLine = Math.min(maxLine, head.line + repeat - 1)
+    const text = (typeof cm.getLine === 'function' ? cm.getLine(targetLine) : '') ?? ''
+    let ch = text.length - 1
+    while (ch > 0 && /\s/.test(text[ch])) {
+      ch -= 1
+    }
+    if (ch < 0) {
+      ch = 0
+    }
+    const PosCtor = head.constructor as new (line: number, ch: number) => VimPos
+    return new PosCtor(targetLine, ch)
+  })
+  vim.mapCommand('g_', 'motion', 'moveToLastNonWhiteSpaceCharacter', { inclusive: true })
 
   vim.defineAction('orcaGoToDefinition', (cm) => {
     if (!cm.editor) {
@@ -193,12 +225,6 @@ export function attachCustomVimExtras(
 
   const blurDisposable = editorInstance.onDidBlurEditorText(() => {
     deadKeyState.reset()
-  })
-
-  vimAdapter.on?.('vim-mode-change', () => {
-    if (vimAdapter.state?.keyMap !== 'vim') {
-      deadKeyState.reset()
-    }
   })
 
   return () => {

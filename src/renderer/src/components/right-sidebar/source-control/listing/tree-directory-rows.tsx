@@ -36,7 +36,8 @@ function SourceControlTreeDirectoryHeader({
     >
       <button
         type="button"
-        className="flex min-w-0 flex-1 items-center gap-1 text-left"
+        data-source-control-nav-row="true"
+        className="flex min-w-0 flex-1 items-center gap-1 rounded-xs text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
         onClick={onToggle}
         aria-expanded={!isCollapsed}
       >

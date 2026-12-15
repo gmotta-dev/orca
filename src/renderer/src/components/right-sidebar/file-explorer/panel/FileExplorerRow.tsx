@@ -286,7 +286,10 @@ export function FileExplorerRow({
           ) : null}
           {nodeStatus ? (
             <span
-              className="ml-auto shrink-0 text-[10px] font-semibold tracking-wide mr-2"
+              className={cn(
+                'shrink-0 text-[10px] font-semibold tracking-wide mr-2',
+                hasDiagErrors || hasDiagWarnings ? 'ml-1' : 'ml-auto'
+              )}
               style={{ color: statusColor ?? undefined }}
             >
               {STATUS_LABELS[nodeStatus]}

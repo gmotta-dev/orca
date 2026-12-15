@@ -14,7 +14,7 @@ function keyEvent(
 }
 
 describe('VimDeadKeyState', () => {
-  it('resolves US-International dead keys followed by Space', () => {
+  it('dispatches US-International dead keys immediately in Normal/Visual mode and swallows trailing Space', () => {
     const cases: { dead: VimDeadKeyEvent; expected: string }[] = [
       { dead: keyEvent({ key: 'Dead', code: 'Quote', shiftKey: true }), expected: '"' },
       { dead: keyEvent({ key: 'Dead', code: 'Quote', shiftKey: false }), expected: "'" },
@@ -25,44 +25,56 @@ describe('VimDeadKeyState', () => {
 
     for (const { dead, expected } of cases) {
       const state = new VimDeadKeyState()
-      expect(state.handleKeyDown(dead, true)).toEqual({ type: 'consume' })
-      expect(state.handleKeyDown(keyEvent({ key: ' ', code: 'Space' }), true)).toEqual({
+      expect(state.handleKeyDown(dead, true)).toEqual({
         type: 'dispatch',
         chars: [expected]
+      })
+      expect(state.handleKeyDown(keyEvent({ key: ' ', code: 'Space' }), true)).toEqual({
+        type: 'consume'
+      })
+      expect(state.handleKeyDown(keyEvent({ key: 'j', code: 'KeyJ' }), true)).toEqual({
+        type: 'passthrough'
       })
     }
   })
 
-  it('uses browser-composed key when Space already reports the dead-key character', () => {
+  it('uncomposes accented tail when typing immediately after ct-quote enters Insert mode', () => {
+    const state = new VimDeadKeyState()
+    expect(state.handleKeyDown(keyEvent({ key: 'Dead', code: 'Quote' }), true)).toEqual({
+      type: 'dispatch',
+      chars: ["'"]
+    })
+    // Now in Insert mode (isNormalOrVisualMode = false): Windows emits 'á' for KeyA due to OS dead-key buffer.
+    expect(state.handleKeyDown(keyEvent({ key: 'á', code: 'KeyA' }), false)).toEqual({
+      type: 'dispatch',
+      chars: ['a']
+    })
+    // Subsequent keystrokes pass through normally in Insert mode.
+    expect(state.handleKeyDown(keyEvent({ key: 'b', code: 'KeyB' }), false)).toEqual({
+      type: 'passthrough'
+    })
+  })
+
+  it('consumes OS-emitted duplicate quote on Space after entering Insert mode', () => {
     const state = new VimDeadKeyState()
     expect(
       state.handleKeyDown(keyEvent({ key: 'Dead', code: 'Quote', shiftKey: true }), true)
     ).toEqual({
-      type: 'consume'
-    })
-    expect(state.handleKeyDown(keyEvent({ key: '"', code: 'Space' }), true)).toEqual({
       type: 'dispatch',
       chars: ['"']
     })
-  })
-
-  it('dispatches composed accented characters (e.g. f + dead acute + a -> á)', () => {
-    const state = new VimDeadKeyState()
-    expect(state.handleKeyDown(keyEvent({ key: 'Dead', code: 'Quote' }), true)).toEqual({
+    expect(state.handleKeyDown(keyEvent({ key: '"', code: 'Space' }), false)).toEqual({
       type: 'consume'
     })
-    expect(state.handleKeyDown(keyEvent({ key: 'á', code: 'KeyA' }), true)).toEqual({
-      type: 'dispatch',
-      chars: ['á']
-    })
   })
 
-  it('dispatches dead char followed by non-combining ASCII key (e.g. "+y or ct"f)', () => {
+  it('dispatches plain ASCII tail cleanly without OS dead-key bleed (e.g. "+y or ct\'h)', () => {
     const state = new VimDeadKeyState()
     expect(
       state.handleKeyDown(keyEvent({ key: 'Dead', code: 'Quote', shiftKey: true }), true)
     ).toEqual({
-      type: 'consume'
+      type: 'dispatch',
+      chars: ['"']
     })
     expect(
       state.handleKeyDown(keyEvent({ key: 'Shift', code: 'ShiftLeft', shiftKey: true }), true)
@@ -73,27 +85,15 @@ describe('VimDeadKeyState', () => {
       state.handleKeyDown(keyEvent({ key: '+', code: 'Equal', shiftKey: true }), true)
     ).toEqual({
       type: 'dispatch',
-      chars: ['"', '+']
+      chars: ['+']
     })
   })
 
-  it('passes through in insert mode and resets pending state on Escape or mode change', () => {
+  it('passes through dead keys in Insert mode when no Normal-mode tail is pending', () => {
     const state = new VimDeadKeyState()
     expect(
       state.handleKeyDown(keyEvent({ key: 'Dead', code: 'Quote', shiftKey: true }), false)
     ).toEqual({
-      type: 'passthrough'
-    })
-
-    expect(
-      state.handleKeyDown(keyEvent({ key: 'Dead', code: 'Quote', shiftKey: true }), true)
-    ).toEqual({
-      type: 'consume'
-    })
-    expect(state.handleKeyDown(keyEvent({ key: 'Escape', code: 'Escape' }), true)).toEqual({
-      type: 'passthrough'
-    })
-    expect(state.handleKeyDown(keyEvent({ key: ' ', code: 'Space' }), true)).toEqual({
       type: 'passthrough'
     })
   })

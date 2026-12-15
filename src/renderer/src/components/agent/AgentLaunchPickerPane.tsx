@@ -16,6 +16,8 @@ import {
   type AgentPickerSurface
 } from '../../../../shared/agent-launch/picker/agent-launch-picker'
 import type { AgentLaunchPickerDropdownProps } from './AgentLaunchPickerDropdown'
+import { agentPickerModels } from '../../../../shared/agent-launch/picker/agent-launch-picker-catalog'
+import { preserveSwitcherEffortDraft } from '../../../../custom/renderer/chat-model-picker-shortcut'
 
 type Agent = AgentPickerEntry['agent']
 
@@ -69,7 +71,15 @@ export function AgentLaunchPickerPane(
   const openSurface = offeredSurface(entry, selected?.surface ?? setup.draft.surface)
   /** A model pick applies at once; `close` (Enter) also opens it the default way, as the filled button does. */
   const pickModel = (draft: AgentPickerDraft, close: boolean) => {
-    setup.change(draft)
+    const next =
+      props.variant === 'switcher'
+        ? preserveSwitcherEffortDraft(
+            setup.getDraft(),
+            draft,
+            agentPickerModels(entry, draft.surface)
+          )
+        : draft
+    setup.change(next)
     commit(close, close ? openSurface : undefined)
   }
   const pickSearchResult = (result: AgentPickerSetup, close: boolean) => {

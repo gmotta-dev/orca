@@ -95,7 +95,11 @@ type NativeChatHarnessSwitcherPopoverProps = {
   pendingIds: ReadonlySet<string>
   cliUpdate?: SessionOptionsCliUpdate
   onActiveCliUpdated?: () => void
-  onSetOption: (descriptor: SessionOptionDescriptor, value: SessionOptionValue) => void
+  onSetOption: (
+    descriptor: SessionOptionDescriptor,
+    value: SessionOptionValue,
+    force?: boolean
+  ) => void
   onClose: () => void
   onNotePick: () => void
 }
@@ -248,21 +252,63 @@ function HarnessSwitcherBody({
       return
     }
     onNotePick()
+    const currentEffort = pickedTargetSelection?.options?.effort ?? effortLevel
+    const preserveEffort = (
+      picked: Record<string, string> | undefined,
+      targetEntry: AgentPickerEntry | undefined,
+      explicitEffort: string | undefined
+    ): Record<string, string> | undefined => {
+      if (!picked?.model || !currentEffort || explicitEffort !== undefined) {
+        return picked
+      }
+      const listed =
+        targetEntry && targetEntry.catalog.origin !== 'unknown'
+          ? targetEntry.catalog.models.find((item) => item.id === picked.model)
+          : undefined
+      if (
+        listed &&
+        listed.efforts.length > 0 &&
+        !listed.efforts.some((choice) => choice.value === currentEffort)
+      ) {
+        return picked
+      }
+      return { ...picked, effort: currentEffort }
+    }
     const chat = draft && { ...draft, surface: 'chat' as const }
     if (agent !== activeAgent) {
       const choices = chat && entry ? agentLaunchSetupShownChoices(entry, chat) : chat?.choices
-      const picked = choices ? switchOptionsFromChoices(choices) : undefined
+      const picked = preserveEffort(
+        choices ? switchOptionsFromChoices(choices) : undefined,
+        entry,
+        draft?.choices.options?.effort
+      )
       const label = entry && choices ? switchModelLabel(entry, choices) : undefined
       lastSwitch.current = harnessSwitch.switchTo(agent, picked, label)
       return
     }
     const choices = chat && entry ? agentPickerEffectiveChoices(entry, chat) : chat?.choices
-    const picked = choices ? switchOptionsFromChoices(choices) : undefined
+    const picked = preserveEffort(
+      choices ? switchOptionsFromChoices(choices) : undefined,
+      entry,
+      draft?.choices.options?.effort
+    )
     // Applied once the pick is saved, so a refused one changes nothing.
     const writes = liveHarnessPick(picked, live)
+    const modelChanged = writes.some(([row]) => row.id === 'model')
+    const reassertEffort =
+      modelChanged &&
+      picked?.effort &&
+      !writes.some(([row]) => row.id === 'effort') &&
+      effort?.settable &&
+      !effort.action
+        ? ([effort, picked.effort] as const)
+        : null
     lastSwitch.current = harnessSwitch.switchTo(agent).then((saved) => {
       if (saved) {
         writes.forEach(([row, next]) => onSetOption(row, next))
+        if (reassertEffort) {
+          onSetOption(reassertEffort[0], reassertEffort[1], true)
+        }
       }
       return saved
     })

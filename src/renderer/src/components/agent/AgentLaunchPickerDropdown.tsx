@@ -9,6 +9,7 @@ import {
   AgentPickerAgentRail,
   agentPickerBodyHeight,
   AgentPickerBlankTerminalPane,
+  cycleSwitcherZones,
   returnToAgentRail,
   SWITCHER_GEOMETRY,
   useAgentPickerRailPane,
@@ -232,7 +233,12 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
             }
       }
       data-agent-launch-picker="true"
-      onKeyDownCapture={returnToAgentRail}
+      onKeyDownCapture={(event) => {
+        if (isSwitcher && cycleSwitcherZones(event, props.onClose)) {
+          return
+        }
+        returnToAgentRail(event)
+      }}
     >
       {leadingChoices?.length ? (
         <AgentPickerChoiceRows

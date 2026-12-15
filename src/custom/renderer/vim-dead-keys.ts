@@ -33,70 +33,63 @@ export function resolveDeadKeyChar(deadKey: DeadKeyInfo): string | null {
   return (deadKey.shiftKey ? entry.shift : entry.normal) ?? null
 }
 
-function isPlainAsciiChar(key: string): boolean {
-  return key.length === 1 && key.charCodeAt(0) >= 0x21 && key.charCodeAt(0) <= 0x7e
+/** Strips the combining accent Windows/US-Intl attaches to the keystroke after a dead key. */
+function uncomposeDeadTail(key: string): string {
+  const decomposed = key.normalize('NFD')
+  const base = decomposed.charAt(0)
+  return base.length === 1 && base.charCodeAt(0) >= 0x20 && base.charCodeAt(0) <= 0x7e ? base : key
 }
 
 export class VimDeadKeyState {
-  private pending: DeadKeyInfo | null = null
+  /** Tracks the OS dead-key buffer armed by an immediately-dispatched Normal-mode dead key. */
+  private pendingTailChar: string | null = null
 
   reset(): void {
-    this.pending = null
+    this.pendingTailChar = null
   }
 
   handleKeyDown(event: VimDeadKeyEvent, isNormalOrVisualMode: boolean): DeadKeyAction {
-    if (!isNormalOrVisualMode) {
-      this.pending = null
-      return { type: 'passthrough' }
-    }
-
     if (MODIFIER_KEYS.has(event.key)) {
       return { type: 'passthrough' }
     }
 
     if (event.ctrlKey || event.altKey || event.metaKey) {
-      this.pending = null
+      this.pendingTailChar = null
       return { type: 'passthrough' }
     }
 
     if (event.key === 'Dead') {
-      if (this.pending === null) {
-        this.pending = { code: event.code, shiftKey: event.shiftKey }
+      if (!isNormalOrVisualMode) {
+        this.pendingTailChar = null
+        return { type: 'passthrough' }
+      }
+      const resolved = resolveDeadKeyChar({ code: event.code, shiftKey: event.shiftKey })
+      if (!resolved) {
+        this.pendingTailChar = null
         return { type: 'consume' }
       }
-      const resolved = resolveDeadKeyChar(this.pending)
-      this.pending = null
-      return resolved ? { type: 'dispatch', chars: [resolved] } : { type: 'consume' }
+      // If the OS dead-key buffer was already armed from a prior dead key, this second press disarms it.
+      this.pendingTailChar = this.pendingTailChar === null ? resolved : null
+      return { type: 'dispatch', chars: [resolved] }
     }
 
-    if (this.pending === null) {
+    if (this.pendingTailChar === null) {
       return { type: 'passthrough' }
     }
 
-    const pending = this.pending
-    this.pending = null
+    const tailChar = this.pendingTailChar
+    this.pendingTailChar = null
 
-    if (event.code === 'Space') {
-      if (event.key.length === 1 && event.key !== ' ') {
-        return { type: 'dispatch', chars: [event.key] }
-      }
-      const resolved = resolveDeadKeyChar(pending)
-      return resolved ? { type: 'dispatch', chars: [resolved] } : { type: 'passthrough' }
+    // US-Intl muscle memory: pressing Space right after a dead key (e.g. `ct'` + Space) must not double-fire or insert a stray quote.
+    if (event.code === 'Space' || event.key === tailChar) {
+      return { type: 'consume' }
     }
 
     if (event.key.length !== 1) {
       return { type: 'passthrough' }
     }
 
-    if (!isPlainAsciiChar(event.key)) {
-      return { type: 'dispatch', chars: [event.key] }
-    }
-
-    const resolved = resolveDeadKeyChar(pending)
-    if (resolved && event.key !== resolved) {
-      return { type: 'dispatch', chars: [resolved, event.key] }
-    }
-
-    return { type: 'dispatch', chars: [event.key] }
+    // Prevent the OS dead-key buffer from injecting the dead char or accent into the next key (e.g. `ct'` then `a` -> `a`, not `á`).
+    return { type: 'dispatch', chars: [uncomposeDeadTail(event.key)] }
   }
 }
