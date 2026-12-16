@@ -45,6 +45,11 @@ export function registerActiveMonacoEditor(
   }
 }
 
+export function getMountedMonacoEditor(fileId: string): editor.IStandaloneCodeEditor | null {
+  const ed = mountedEditorsByFileId.get(fileId)
+  return isConnectedEditor(ed) ? ed : null
+}
+
 export function focusActiveMonacoEditor(): boolean {
   const activeFileId = useAppStore.getState().activeFileId
   if (activeFileId) {

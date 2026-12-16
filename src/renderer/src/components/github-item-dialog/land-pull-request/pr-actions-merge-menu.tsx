@@ -33,7 +33,7 @@ export function PRActionsMergeMenu({
   canMergeWithRepoContext: boolean
   mergePresentation: ReturnType<typeof presentGitHubPRMergeState>
   mergeMethods: ReturnType<typeof resolveGitHubPRMergeMethods>
-  onMerge: (method: GitHubPRMergeMethod) => void
+  onMerge: (method: GitHubPRMergeMethod, options?: { updateBaseBranch?: boolean }) => void
   onAutoMerge: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -89,6 +89,15 @@ export function PRActionsMergeMenu({
             {getPullRequestMergeMethodLabel(method, t)}
           </DropdownMenuItem>
         ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          disabled={mergeDisabled}
+          onSelect={() => onMerge(mergeMethods.defaultMethod, { updateBaseBranch: true })}
+        >
+          <GitMerge className="size-4" />
+          Merge &amp; update branch
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => openAppHttpLink(itemUrl)}>
           <ExternalLink className="size-4" />
           {t('auto.components.GitHubItemDialog.53fe19aefc', 'Open GitHub merge box')}

@@ -37,8 +37,9 @@ export function getCustomProjectBoxRowPadding(
     return { top: frame.before, bottom: frame.closing + frame.after }
   }
   const isChild = frame.parent !== null
+  // Balance 1px transparent card border and 1px inset project-box border so top, bottom, and sides all show 5px visual gap.
   return {
-    top: pos.isFirst ? 5 : isChild ? 2 : 4,
+    top: pos.isFirst ? 4 : isChild ? 2 : 4,
     bottom: pos.isLast ? 5 : isChild || frame.end > rowIndex ? 2 : 4
   }
 }

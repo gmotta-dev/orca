@@ -171,10 +171,17 @@ export function openTsNavTargetInOrcaEditor(
   }
 
   const state = useAppStore.getState()
-  const relativePath = computeRelativePath(targetContext.worktreePath, targetContext.filePath)
-  state.openFile(
+  const targetComparable = normalizePathForCompare(targetContext.filePath)
+  const existingOpen = state.openFiles.find(
+    (f) =>
+      f.worktreeId === targetContext.worktreeId &&
+      normalizePathForCompare(f.filePath) === targetComparable
+  )
+  const canonicalFilePath = existingOpen ? existingOpen.filePath : targetContext.filePath
+  const relativePath = computeRelativePath(targetContext.worktreePath, canonicalFilePath)
+  const fileId = state.openFile(
     {
-      filePath: targetContext.filePath,
+      filePath: canonicalFilePath,
       relativePath,
       worktreeId: targetContext.worktreeId,
       runtimeEnvironmentId: targetContext.runtimeEnvironmentId,
@@ -182,21 +189,18 @@ export function openTsNavTargetInOrcaEditor(
       mode: 'edit'
     },
     {
+      focusEditor: true,
       suppressActiveRuntimeFallback: targetContext.runtimeEnvironmentId === null
     }
   )
 
-  state.setPendingEditorReveal(null)
-  window.requestAnimationFrame(() => {
-    window.requestAnimationFrame(() => {
-      // Keep selection collapsed so jumping via F12 / Ctrl+Click does not enter Vim Visual mode.
-      useAppStore.getState().setPendingEditorReveal({
-        filePath: targetContext.filePath,
-        line,
-        column,
-        matchLength: 0
-      })
-    })
+  // Keep selection collapsed so jumping via F12 / Ctrl+Click does not enter Vim Visual mode.
+  useAppStore.getState().setPendingEditorReveal({
+    fileId,
+    filePath: canonicalFilePath,
+    line,
+    column,
+    matchLength: 0
   })
   return true
 }

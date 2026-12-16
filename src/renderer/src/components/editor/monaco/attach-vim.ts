@@ -9,8 +9,11 @@ export function attachVim(
 ): () => void {
   // The bundled initializer refocuses the editor on disposal, even from another pane.
   const bar = new StatusBar(status, editor)
+  // Register custom dead-key interception before `new VimMode(editor)` registers its constructor onKeyDown listener.
+  let vimAdapter: VimMode | null = null
+  const disposeCustomExtras = attachCustomVimExtras(editor, () => vimAdapter)
   const vim = Object.assign(new VimMode(editor), { save })
-  const disposeCustomExtras = attachCustomVimExtras(editor, vim)
+  vimAdapter = vim
   const detach = (): void => {
     disposeCustomExtras()
     vim.dispose()

@@ -281,13 +281,13 @@ export function renderWorktreeVirtualRow(
             before={rowPadding.top}
             height={vItem.size}
             hidden={guidesInDraggedRange || familyHidden}
-            rowLeft={customBoxPos.inBox ? -10 : 0}
+            rowLeft={customBoxPos.inBox ? -11 : 0}
           />
         )}
         <div
           className={cn(
             'relative',
-            customBoxPos.inBox && 'px-[10px]',
+            customBoxPos.inBox && 'px-[11px]',
             sourceHidden && 'pointer-events-none opacity-0'
           )}
         >
@@ -378,8 +378,8 @@ export function renderActiveFamilyBackdrops(
             'transition-transform duration-150 ease-out will-change-transform'
         )}
         style={{
-          left: rootFrame.left + (ctx.customCardStyle ? 10 : 4),
-          right: rootFrame.right + (ctx.customCardStyle ? 10 : 0),
+          left: rootFrame.left + (ctx.customCardStyle ? 11 : 4),
+          right: rootFrame.right + (ctx.customCardStyle ? 11 : 0),
           height,
           transform: getWorktreeVirtualRowTransform(top, rootPreviewOffset)
         }}

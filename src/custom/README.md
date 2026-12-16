@@ -88,10 +88,10 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
 
 ### 11. Custom Boxed Project-Card Sidebar Style
 
-- **How it works:** Adds a **Custom** sidebar card style that groups each project into a tinted rounded box (`5px` radius) with always-visible header actions, crisp worktree cards (`5px` radius), a clean child-worktree lineage tree without a double-bordered family backdrop or cross-cutting sibling dividers, a full-width (`100%`) children count toggle button (`4px` radius), and overlap-free curved tree connectors (`╰─` / `├─`) pointing into each worktree's chat rows (`4px` radius).
+- **How it works:** Adds a **Custom** sidebar card style that groups each project into a tinted rounded box (`5px` radius) with always-visible header actions, crisp worktree cards (`5px` radius) with uniform `5px` horizontal/vertical inner padding and the branch/PR status icon on the right of the title (with thread collapse/expand moved into the worktree right-click context menu), a clean child-worktree lineage tree without a double-bordered family backdrop or cross-cutting sibling dividers, a full-width (`100%`) children count toggle button (`4px` radius), and overlap-free curved tree connectors (`╰─` / `├─`) pointing into each worktree's chat rows (`4px` radius).
 - **Key files:**
   - `src/renderer/src/components/sidebar/worktree-list/rows/custom-project-boxes.tsx`, `virtual-row-dispatch.tsx`, `lineage-guides.tsx`, `SectionHeader.tsx`.
-  - `src/renderer/src/components/sidebar/workspace-card/identity/WorktreeLineageToggle.tsx`, `surface/worktree-card-surface.tsx`, `activity/WorktreeCardAgents.tsx`.
+  - `src/renderer/src/components/sidebar/workspace-card/identity/WorktreeLineageToggle.tsx`, `surface/worktree-card-surface.tsx`, `surface/worktree-card-status-lane.tsx`, `surface/worktree-card-title-status-row.tsx`, `template/card-identity-parts.tsx`, `activity/WorktreeCardAgents.tsx`, `workspace-actions/context-menu/WorktreeContextMenuPopup.tsx`.
   - `src/renderer/src/store/appearance/worktree-card-style.ts`, `src/renderer/src/assets/main.css`.
 
 ### 12. Separate Workspace Name Field & Auto-Slugified Branch Names
@@ -126,6 +126,16 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
   - `renderer/source-control-keyboard-nav.ts` — Source Control arrow/Enter navigation and `Ctrl+Shift+G` focus handoff.
   - `renderer/chat-model-picker-shortcut.ts` — global `Shift+Alt+M` model picker toggle.
 
+### 16. PR "Merge & Update Branch" & Direct Source Control Pull Button
+
+- **How it works:**
+  - **Merge & Update Branch:** Adds a dedicated **Merge & update `<baseBranch>`** option in the PR merge dropdowns (right-sidebar Hosted Review panel and PR dialog). After `gh pr merge` succeeds, safely fast-forwards the local base branch without `git checkout`: if a worktree has that branch checked out and is clean, runs `git pull --ff-only`; otherwise runs `git fetch origin <branch>:<branch>`. Skips safely with a toast warning if the target worktree has uncommitted changes or cannot fast-forward.
+  - **Direct Pull Button:** Adds a compact one-click **Pull** icon button next to the branch picker in the right-sidebar Source Control header (`model.runRemoteAction('pull')`).
+- **Files in `src/custom/`:**
+  - `shared/pr-base-branch-update-types.ts` — shared outcome type for post-merge base-branch updates.
+  - `main/pr-post-merge-branch-update.ts` — safe `worktree-pull` / `fetch-ref` fast-forward helper.
+  - `renderer/pr-base-branch-update-toast.ts` — toast notifications for updated/skipped base branches.
+
 _(Note: Custom JSON Schema support was removed after upstream Orca added native `$schema` + SchemaStore validation.)_
 
 ---
@@ -143,11 +153,12 @@ When syncing with upstream Orca, these are the upstream files touched by this fo
   - `config/tsconfig.node.json`, `config/tsconfig.web.json`, `config/tsconfig.tc.web.json` (`src/custom/*` includes)
 - **Main / Preload:**
   - `src/main/ipc/register-core-handlers/register-core-handlers.ts` and `lazy-rare-ipc-handlers.ts` — registers `editor-ts-navigation` and Context X-Ray / pet IPC handlers.
+  - `src/main/github/client/merge/merge-pr.ts` and `src/main/ipc/source-control/github-pr-mutation-handlers.ts` — optional `updateBaseBranch` fast-forward after PR merge.
   - `src/main/updater/lifecycle/updater-setup.ts` — disables official auto-updater so upstream releases never overwrite this custom build.
   - `src/main/browser/cookies/sources/browser-cookie-source-profiles.ts` — Helium browser cookie detection on Windows.
   - `src/main/dock/unread-badge.ts` and `src/main/ipc/notifications/native-notification-delivery.ts`, `notifications.ts` — Windows taskbar badge and Mini Orca toast delivery.
   - `src/main/ipc/repos/repo-update-handler.ts`, `src/main/persistence/tracking-repos/repo-*.ts`, `src/main/runtime/session-tabs/chat/structured-session-create-support.ts`, `src/main/runtime/client/settings/runtime-client-settings*.ts`, `src/main/runtime/construction/runtime-store-contract.ts` — per-project default AI settings and custom card style persistence.
-  - `src/preload/api-types.ts`, `src/preload/index.ts`, `src/preload/api/pets/pet-*.ts`, `src/preload/api/projects/repository-api.ts` — exposes `window.api.tsNav`, pet/X-Ray, and repo default AI IPC bridges.
+  - `src/preload/api-types.ts`, `src/preload/index.ts`, `src/preload/api/pets/pet-*.ts`, `src/preload/api/projects/repository-api.ts`, `src/preload/api/github/gh-bridge-pull-requests-and-work-items.ts`, `github-pull-request-api.ts` — exposes `window.api.tsNav`, pet/X-Ray, repo default AI, and `mergePR` `updateBaseBranch` IPC bridges.
 - **Renderer / Shared:**
   - `src/renderer/src/lib/editor/monaco/monaco-setup.ts`, `src/renderer/src/lib/editor/navigation/monaco-code-navigation.ts`, `monaco-navigation-providers.ts`, `monaco-navigation-hover.ts`, `src/renderer/src/components/editor/monaco/MonacoEditor.tsx`, `attach-vim.ts`, `monaco-editor-input-bindings.ts` — wires hybrid `tsNav` (preventing duplicate TS/JS providers alongside upstream ripgrep + tree-sitter navigation), `attachCustomVimExtras` (LazyVim mappings + dead keys on upstream Vim mode), relative `lineNumbers`, and **Find All References (Sidebar)**.
   - `src/renderer/src/store/slices/editor/tabs/editor-open-target-group.ts` — tab focus fix when opening editor files.
@@ -155,7 +166,8 @@ When syncing with upstream Orca, these are the upstream files touched by this fo
   - `src/renderer/index.html`, `src/renderer/src/App.tsx`, `src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx`, `src/renderer/src/attention/unread/UnreadDockBadgeSync.tsx` — **Orca Custom** title/badge and Windows taskbar unread sync.
   - `src/renderer/src/components/tab-group/TabGroupSplitNodeTree.tsx`, `retained-pane/RetainedPaneHost.tsx`, `browser-pane/assemble-chrome/BrowserPaneOverlayLayer.tsx`, `emulator-pane/EmulatorPaneOverlayLayer.tsx` — collapsible left split pane (`Ctrl+Alt+X`) and global custom shortcut registration (`Shift+Alt+M`, `Ctrl+Shift+G` focus).
   - `src/shared/quick-open/quick-open-path-search.ts`, `src/renderer/src/components/file-actions/quick-open/quick-open-history-ranking.ts` — separator-free filename match scoring and score-aware history ranking in Quick Open (`Ctrl+P`).
-  - `src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx`, `listing/uncommitted-entry-row.tsx`, `listing/branch-entry-row.tsx`, `listing/tree-directory-rows.tsx` — keyboard arrow/Enter navigation in Source Control.
+  - `src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx`, `listing/uncommitted-entry-row.tsx`, `listing/branch-entry-row.tsx`, `listing/tree-directory-rows.tsx` — keyboard arrow/Enter navigation and direct header Pull button in Source Control.
+  - `src/renderer/src/components/right-sidebar/hosted-review/provider-actions/HostedReviewActions.tsx`, `use-hosted-review-actions.ts`, `hosted-review-github-actions.ts`, `src/renderer/src/components/github-item-dialog/land-pull-request/pr-actions-merge-menu.tsx`, `pr-actions-panel.tsx` — **Merge & update branch** dropdown option and toast feedback.
   - `src/renderer/src/components/agent/AgentLaunchPickerDropdown.tsx`, `AgentPickerAgentRail.tsx`, `AgentLaunchPickerPane.tsx`, `src/renderer/src/components/native-chat/session/options/controls/NativeChatSessionOptionPickerTrigger.tsx`, `NativeChatHarnessSwitcherPopover.tsx`, `NativeChatSessionOptionPickers.tsx` — `Shift+Alt+M` trigger marker, `Tab`/`Shift+Tab` zone cycling (Models ↔ Brands ↔ Effort), brand-rail arrow preview, and effort preservation across model switches.
   - `src/renderer/src/assets/main.css` — imports `custom-markdown-overrides.css` and defines custom boxed project-card, curved chat connector, and tightened radius styles.
   - `src/renderer/src/components/editor/panel/header/EditorPanelHeader.tsx`, `rich-markdown/code-blocks/RichMarkdownCodeBlock.tsx`, `markdown-preview/render-tree/CodeBlockCopyButton.tsx` — Markdown reading width toggle and per-block word wrap control.

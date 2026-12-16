@@ -21,6 +21,7 @@ import { buildGitHubPRStackMergeConfirmation } from './github-pr-stack-confirmat
 import { useReadyHostedReviewAction } from './use-ready-hosted-review-action'
 import { codeHostErrorText } from '@/lib/source-control/remote/code-host-error-copy'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
+import { notifyBaseBranchUpdateFromResult } from '../../../../../../custom/renderer/pr-base-branch-update-toast'
 
 export type HostedReviewActionInfo = Pick<
   HostedReviewInfo,
@@ -64,7 +65,10 @@ export function useHostedReviewActions({
   readying: boolean
   stateUpdating: 'open' | 'closed' | null
   actionError: string | null
-  handleMerge: (method?: GitHubPRMergeMethod) => Promise<void>
+  handleMerge: (
+    method?: GitHubPRMergeMethod,
+    options?: { updateBaseBranch?: boolean }
+  ) => Promise<void>
   handleAutoMerge: () => Promise<void>
   handleMarkReadyForReview: () => Promise<void>
   handleCloseReview: () => Promise<void>
@@ -87,7 +91,10 @@ export function useHostedReviewActions({
   })
 
   const handleMerge = useCallback(
-    async (method: GitHubPRMergeMethod = defaultMergeMethod) => {
+    async (
+      method: GitHubPRMergeMethod = defaultMergeMethod,
+      options?: { updateBaseBranch?: boolean }
+    ) => {
       if (!isGitLab && githubPR?.stack) {
         const usesMergeQueue =
           review.mergeQueueRequired === true || githubPR.mergeQueueRequired === true
@@ -122,10 +129,13 @@ export function useHostedReviewActions({
               prNumber: review.number,
               method,
               prRepo: githubPR?.prRepo ?? null,
-              expectedHeadSha: githubPR?.headSha ?? null
+              expectedHeadSha: githubPR?.headSha ?? null,
+              updateBaseBranch: options?.updateBaseBranch
             })
         if (!result.ok) {
           setActionError(codeHostErrorText(result))
+        } else {
+          notifyBaseBranchUpdateFromResult(result)
         }
       } catch (err) {
         setActionError(readIpcErrorDetail(err) ?? 'Merge failed')

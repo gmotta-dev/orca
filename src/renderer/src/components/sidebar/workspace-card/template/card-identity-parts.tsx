@@ -245,7 +245,7 @@ export const CARD_IDENTITY_PARTS = {
   Title: part(['dimWhenRead', 'tooltip'], (props, _children, card) => (
     <CardTitle props={props} card={card} />
   )),
-  TitleStatus: part([], () => <WorktreeCardTitleStatus />),
+  TitleStatus: part([], (_props, _children, card) => <WorktreeCardTitleStatus card={card} />),
   TitlePrSlot: part(['hasHoverDetails'], (props, _children, card) => (
     <CardTitlePrSlot card={card} hasHoverDetails={props.hasHoverDetails === true} />
   )),

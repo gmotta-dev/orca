@@ -14,11 +14,13 @@ import {
 /** The card's leading status lane: activity, review and the unread toggle or dot. */
 export function WorktreeCardStatusLane({
   card,
-  showUnreadAction
+  showUnreadAction,
+  inline = false
 }: {
   card: WorktreeCardController
   showUnreadAction: boolean
-}): React.JSX.Element {
+  inline?: boolean
+}): React.JSX.Element | null {
   const isWindowMarker = Boolean(card.windowMarkerOwnerKey || card.windowMarkerLabel)
   const sleepingMail = useHasSleepingMail(card.worktree.id)
   const hasHeldBrowserPrompt = useWorktreeHasHeldBrowserPrompt(card.worktree.id)
@@ -26,6 +28,11 @@ export function WorktreeCardStatusLane({
   // The dot also speaks for its agents and collapsed child workspaces.
   const rolledUpUnread = useWorktreeCardRolledUpUnread()
   const lineageStatus = useWorktreeCardLineageLaneStatus()
+
+  // Custom cards render the branch/PR status icon on the right of the title so the left edge stays flush.
+  if (card.customCardStyle && !inline) {
+    return null
+  }
 
   if (isWindowMarker) {
     return (
@@ -44,8 +51,12 @@ export function WorktreeCardStatusLane({
     <div
       className={cn(
         'flex shrink-0 justify-center',
-        card.newCardStyle ? 'mr-1 w-5 items-center' : 'items-start pt-[2px]',
-        card.affiliateListMode && 'px-1'
+        inline
+          ? 'items-center'
+          : card.newCardStyle
+            ? 'mr-1 w-5 items-center'
+            : 'items-start pt-[2px]',
+        card.affiliateListMode && !inline && 'px-1'
       )}
       data-worktree-card-status-slot=""
     >

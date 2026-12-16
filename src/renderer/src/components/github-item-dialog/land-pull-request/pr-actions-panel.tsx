@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useConfirmationDialog } from '@/components/dismiss/confirmation/confirmation-dialog-context'
 import { cn } from '@/lib/class-names'
 import { useAppStore } from '@/store/index'
+import { notifyBaseBranchUpdateOutcome } from '../../../../../custom/renderer/pr-base-branch-update-toast'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import {
@@ -165,7 +166,10 @@ export function PRActionsPanel({
     }
   }
 
-  const handleMerge = async (method: GitHubPRMergeMethod): Promise<void> => {
+  const handleMerge = async (
+    method: GitHubPRMergeMethod,
+    options?: { updateBaseBranch?: boolean }
+  ): Promise<void> => {
     if (mergeDisabled) {
       return
     }
@@ -205,7 +209,8 @@ export function PRActionsPanel({
               prNumber: item.number,
               method,
               prRepo,
-              expectedHeadSha
+              expectedHeadSha,
+              updateBaseBranch: options?.updateBaseBranch
             })
       if (!result.ok) {
         toast.error(
@@ -235,7 +240,11 @@ export function PRActionsPanel({
         )
       }
       useAppStore.getState().recordFeatureInteraction('github-tasks')
-      toast.success(t('auto.components.GitHubItemDialog.dbe5e2448e', 'Pull request merged'))
+      if ('baseBranchUpdate' in result && result.baseBranchUpdate) {
+        notifyBaseBranchUpdateOutcome(result.baseBranchUpdate)
+      } else {
+        toast.success(t('auto.components.GitHubItemDialog.dbe5e2448e', 'Pull request merged'))
+      }
     } catch (err) {
       toast.error(
         readIpcErrorDetail(err) ??
@@ -338,7 +347,7 @@ export function PRActionsPanel({
           canMergeWithRepoContext={canMergeWithRepoContext}
           mergePresentation={mergePresentation}
           mergeMethods={mergeMethods}
-          onMerge={(method) => void handleMerge(method)}
+          onMerge={(method, options) => void handleMerge(method, options)}
           onAutoMerge={() => void handleAutoMerge()}
         />
 

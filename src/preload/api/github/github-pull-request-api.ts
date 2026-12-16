@@ -1,3 +1,4 @@
+import type { BaseBranchUpdateOutcome } from '../../../custom/shared/pr-base-branch-update-types'
 import type { GhAccountBinding } from '../../../shared/github/accounts/account-binding'
 import type { AppStarSource } from '../../../shared/github/repositories/gh-star-source'
 import type { GhAuthDiagnostic } from '../../../shared/github/accounts/auth-types'
@@ -158,8 +159,16 @@ export type GithubPullRequestApi = {
       prRepo?: GitHubOwnerRepo | null
       /** The PR head the user reviewed; the merge is refused if GitHub's head moved past it. */
       expectedHeadSha?: string | null
+      /** When true, safely fast-forwards the local base branch (or its worktree) after merging. */
+      updateBaseBranch?: boolean
     }
-  ) => Promise<{ ok: true } | { ok: false; error: string }>
+  ) => Promise<
+    | {
+        ok: true
+        baseBranchUpdate?: BaseBranchUpdateOutcome
+      }
+    | { ok: false; error: string }
+  >
   setPRAutoMerge: (
     args: GitHubRepoSelectorArgs & {
       prNumber: number

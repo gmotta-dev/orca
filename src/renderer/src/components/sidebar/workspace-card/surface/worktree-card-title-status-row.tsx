@@ -1,6 +1,5 @@
 import React from 'react'
-import { Activity, ChevronDown, Moon } from 'lucide-react'
-import { cn } from '@/lib/class-names'
+import { Activity, Moon } from 'lucide-react'
 import { useNow } from '@/lib/window-activity/use-now'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
 import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
@@ -14,6 +13,8 @@ import {
 } from '../slots/WorktreeCardSlot'
 import { WorktreeCardVmStateBadge } from './WorktreeCardVmStateBadge'
 import { useWorktreeCardTitleStatus } from './worktree-card-title-status'
+import { WorktreeCardStatusLane } from './worktree-card-status-lane'
+import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 
 const OFFLINE_SLOT_SIGNAL = { kind: 'offline' } as const
 const OWN_NEEDS_PILL = { kind: 'needs', count: 1 } as const
@@ -32,53 +33,32 @@ function LiveTitleTime({
 }
 
 /** The title row's right edge: status (Needs you / Failed / VM state / working / offline) + time. */
-export function WorktreeCardTitleStatus(): React.JSX.Element | null {
+export function WorktreeCardTitleStatus({
+  card
+}: {
+  card?: WorktreeCardController
+} = {}): React.JSX.Element | null {
   const status = useWorktreeCardTitleStatus()
   const t = useTranslate()
   if (!status) {
     return null
   }
   if (!status.v2) {
-    const customCaret =
-      status.custom && status.customHasThreads && status.onToggleCustomThreads ? (
-        <button
-          type="button"
-          className="inline-flex size-4.5 shrink-0 items-center justify-center rounded text-muted-foreground/70 transition-colors hover:bg-worktree-sidebar-accent hover:text-foreground"
-          aria-label={
-            status.customThreadsCollapsed
-              ? t('sidebar.worktreeCard.expandThreads', 'Expand threads')
-              : t('sidebar.worktreeCard.collapseThreads', 'Collapse threads')
-          }
-          aria-expanded={!status.customThreadsCollapsed}
-          data-custom-worktree-caret=""
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.stopPropagation()
-            status.onToggleCustomThreads?.()
-          }}
-        >
-          <ChevronDown
-            className={cn(
-              'size-3 transition-transform duration-150',
-              status.customThreadsCollapsed && '-rotate-90'
-            )}
-            aria-hidden="true"
-          />
-        </button>
+    const isWindowMarker = Boolean(card?.windowMarkerOwnerKey || card?.windowMarkerLabel)
+    const customStatusIcon =
+      status.custom && card && card.showStatus && !isWindowMarker ? (
+        <WorktreeCardStatusLane card={card} showUnreadAction={false} inline />
       ) : null
     return status.offline ? (
-      <>
-        <WorktreeCardSlot signal={OFFLINE_SLOT_SIGNAL} now={0} />
-        {customCaret}
-      </>
+      <WorktreeCardSlot signal={OFFLINE_SLOT_SIGNAL} now={0} />
     ) : (
       <>
         <WorktreeCardTitlePills
           exceptions={status.exceptions}
           resolveTargets={status.resolveTargets}
         />
+        {customStatusIcon}
         <LiveTitleTime exceptions={status.exceptions} at={status.at} />
-        {customCaret}
       </>
     )
   }

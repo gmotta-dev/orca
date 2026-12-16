@@ -58,7 +58,7 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
     getWorktreeCardFrameGeometry({
       flushSurface,
       contentIndent,
-      statusLane,
+      statusLane: card.customCardStyle ? false : statusLane,
       newCardStyle: newCardStyleV2
     })
   const { content: templateContent, frame } = renderWorkspaceCardTemplate(

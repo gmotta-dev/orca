@@ -1,4 +1,6 @@
+import { ArrowDownToLine, Loader2 } from 'lucide-react'
 import { SourceControlBranchPicker } from '../branches/SourceControlBranchPicker'
+import { SourceControlHeaderIconButton } from './header-icon-button'
 import { BulkActionBar } from '../commit/bulk-action-bar'
 import { SourceControlHeaderToolbar } from './header-toolbar'
 import { SourceControlNotesShelf } from '../notes/notes-shelf'
@@ -28,8 +30,10 @@ import {
 export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
   const { currentWorktreeId, model, worktreePath } = props
   const {
+    activeRepoTarget,
     activeWorktreeId,
     branchLineTotal,
+    branchName,
     branchSummary,
     bulkStagePaths,
     bulkUnstagePaths,
@@ -52,11 +56,14 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
     handleSourceControlKeyDown,
     handleToggleSourceControlViewMode,
     hostedReview,
+    inFlightRemoteOpKind,
     isExecutingBulk,
+    isRemoteOperationActive,
     openHostedReviewInChecks,
     isGitHistoryVisible,
     refreshBranchCompare,
     resolveSplitTargetGroupId,
+    runRemoteAction,
     selectedKeys,
     setBaseRefDialogOpen,
     setDiffCommentsExpanded,
@@ -147,7 +154,19 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
         <SourceControlHeaderToolbar
           headControl={
             gitIdentityDisplay?.kind === 'branch' ? (
-              <SourceControlBranchPicker model={model} />
+              <span className="flex min-w-0 items-center gap-0.5">
+                <SourceControlBranchPicker model={model} />
+                <SourceControlHeaderIconButton
+                  icon={inFlightRemoteOpKind === 'pull' ? Loader2 : ArrowDownToLine}
+                  label={branchName ? `Pull ${branchName}` : 'Pull branch'}
+                  onClick={() => void runRemoteAction('pull')}
+                  disabled={!activeRepoTarget || isRemoteOperationActive}
+                  className={cn(
+                    'size-5 shrink-0',
+                    inFlightRemoteOpKind === 'pull' && '[&_svg]:animate-spin'
+                  )}
+                />
+              </span>
             ) : undefined
           }
           {...filter}

@@ -13,6 +13,8 @@ import type { PullRequestLookupData } from './../lookup/pull-request-lookup-data
 import { getRestPRByNumber, getPRByNumber } from './../lookup/pr-number-lookup'
 import { STACK_METADATA_UNAVAILABLE_ERROR } from './../lookup/pr-stack-summary-cache'
 import { codeHostFailure } from '../../../../shared/source-control/code-host-failure-copy'
+import { updateLocalBaseBranchAfterPRMerge } from '../../../../custom/main/pr-post-merge-branch-update'
+import type { BaseBranchUpdateOutcome } from '../../../../custom/shared/pr-base-branch-update-types'
 
 export const PR_HEAD_MOVED_MERGE_ERROR =
   'This pull request changed since you loaded it. Refresh and review the latest commits before merging.'
@@ -25,8 +27,11 @@ export async function mergePR(
   connectionId?: string | null,
   prRepo?: GitHubApiRepository | null,
   expectedHeadSha?: string | null,
-  localGitOptions: LocalGitExecOptions = {}
-): Promise<{ ok: true } | { ok: false; error: string }> {
+  localGitOptions: LocalGitExecOptions = {},
+  updateBaseBranch = false
+): Promise<
+  { ok: true; baseBranchUpdate?: BaseBranchUpdateOutcome } | { ok: false; error: string }
+> {
   const { ownerRepo, ghOptions } = await resolveGitHubRepoExecution(
     repoPath,
     prRepo,
@@ -103,6 +108,15 @@ export async function mergePR(
       ...ghOptions,
       env: { ...process.env, GH_PROMPT_DISABLED: '1' }
     })
+    if (updateBaseBranch) {
+      const baseBranchUpdate = await updateLocalBaseBranchAfterPRMerge({
+        repoPath,
+        baseRefName: restData.baseRefName,
+        connectionId,
+        localGitOptions
+      })
+      return { ok: true, baseBranchUpdate }
+    }
     return { ok: true }
   } catch (err) {
     const message =

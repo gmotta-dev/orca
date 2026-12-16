@@ -316,6 +316,22 @@ export default function HostedReviewActions({
                       {getPullRequestMergeMethodLabel(method, t)}
                     </DropdownMenuItem>
                   ))}
+                {!isGitLab && (!stackMergeScope || !stackUsesMergeQueue) && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      disabled={directMergeDisabled}
+                      onSelect={() =>
+                        void handleMerge(mergeMethods.defaultMethod, { updateBaseBranch: true })
+                      }
+                    >
+                      <GitMerge className="size-3.5" />
+                      {githubPR?.baseRefName
+                        ? `Merge & update ${githubPR.baseRefName}`
+                        : 'Merge & update branch'}
+                    </DropdownMenuItem>
+                  </>
+                )}
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   variant="destructive"

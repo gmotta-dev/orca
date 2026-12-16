@@ -3,6 +3,7 @@ import type { editor } from 'monaco-editor'
 import { useAppStore } from '@/store/index'
 import { detectLanguage } from '../../shared/editor-language/editor-language-detect'
 import type { TsNavLocation } from '../shared/ts-navigation-types'
+import { getMountedMonacoEditor } from './sidebar-focus-navigation'
 import { getTsNavModelContext, type ModelNavContext } from './ts-navigation-context'
 
 export type TsReferenceItem = {
@@ -79,6 +80,51 @@ export const useTsReferencesStore = create<TsReferencesState>((set) => ({
   close: () => set({ active: false, loading: false })
 }))
 
+function resolveCanonicalTargetFilePath(
+  worktreePath: string,
+  worktreeId: string,
+  filePath: string
+): string {
+  const targetComparable = normalizePathForCompare(filePath)
+  const existing = useAppStore
+    .getState()
+    .openFiles.find(
+      (f) => f.worktreeId === worktreeId && normalizePathForCompare(f.filePath) === targetComparable
+    )
+  if (existing) {
+    return existing.filePath
+  }
+  const sep = worktreePath.includes('\\') ? '\\' : '/'
+  const rootTrimmed = worktreePath.replace(/[\\/]+$/, '')
+  const rootComparable = normalizePathForCompare(rootTrimmed)
+  if (targetComparable.startsWith(`${rootComparable}/`)) {
+    const relative = filePath.replace(/\\/g, '/').slice(rootTrimmed.replace(/\\/g, '/').length + 1)
+    return `${rootTrimmed}${sep}${sep === '\\' ? relative.replace(/\//g, '\\') : relative}`
+  }
+  return filePath
+}
+
+function revealInConnectedEditor(
+  editorInstance: editor.ICodeEditor,
+  line: number,
+  column: number
+): void {
+  const model = editorInstance.getModel()
+  const maxLine = model?.getLineCount() ?? line
+  const safeLine = Math.min(Math.max(1, line), Math.max(1, maxLine))
+  const maxCol = model ? model.getLineMaxColumn(safeLine) : column
+  const safeCol = Math.min(Math.max(1, column), Math.max(1, maxCol))
+  editorInstance.setPosition({ lineNumber: safeLine, column: safeCol })
+  editorInstance.setSelection({
+    startLineNumber: safeLine,
+    startColumn: safeCol,
+    endLineNumber: safeLine,
+    endColumn: safeCol
+  })
+  editorInstance.revealPositionInCenter({ lineNumber: safeLine, column: safeCol })
+  editorInstance.focus()
+}
+
 export function openTsLocationInOrca(params: {
   sourceEditor?: editor.ICodeEditor
   filePath: string
@@ -99,17 +145,16 @@ export function openTsLocationInOrca(params: {
     sourceContext &&
     normalizePathForCompare(sourceContext.filePath) === normalizePathForCompare(filePath)
   ) {
-    sourceEditor.setPosition({ lineNumber: line, column })
-    sourceEditor.revealPositionInCenter({ lineNumber: line, column })
-    sourceEditor.focus()
+    revealInConnectedEditor(sourceEditor, line, column)
     return
   }
 
   const state = useAppStore.getState()
-  const relativePath = computeRelativePath(worktreePath, filePath)
-  state.openFile(
+  const canonicalFilePath = resolveCanonicalTargetFilePath(worktreePath, worktreeId, filePath)
+  const relativePath = computeRelativePath(worktreePath, canonicalFilePath)
+  const fileId = state.openFile(
     {
-      filePath,
+      filePath: canonicalFilePath,
       relativePath,
       worktreeId,
       runtimeEnvironmentId,
@@ -117,21 +162,26 @@ export function openTsLocationInOrca(params: {
       mode: 'edit'
     },
     {
+      focusEditor: true,
       suppressActiveRuntimeFallback: runtimeEnvironmentId === null
     }
   )
 
-  state.setPendingEditorReveal(null)
-  window.requestAnimationFrame(() => {
-    window.requestAnimationFrame(() => {
-      // Pass matchLength: 0 so Monaco places a collapsed cursor instead of a non-empty selection that triggers Vim Visual mode.
-      useAppStore.getState().setPendingEditorReveal({
-        filePath,
-        line,
-        column,
-        matchLength: 0
-      })
-    })
+  // If the target tab's Monaco instance is already mounted and active, jump immediately so repeated clicks in the same file always land on the exact line.
+  const mountedEditor = getMountedMonacoEditor(fileId)
+  if (mountedEditor && useAppStore.getState().activeFileId === fileId) {
+    useAppStore.getState().setPendingEditorReveal(null)
+    revealInConnectedEditor(mountedEditor, line, column)
+    return
+  }
+
+  // Set synchronously with fileId (matching upstream monaco-code-navigation) so onMount sees it before restoreMonacoViewState runs.
+  useAppStore.getState().setPendingEditorReveal({
+    fileId,
+    filePath: canonicalFilePath,
+    line,
+    column,
+    matchLength: 0
   })
 }
 

@@ -188,17 +188,27 @@ function dispatchCharToVimOrEditor(
   editorInstance.trigger('keyboard', 'type', { text: char })
 }
 
-/** Installs LazyVim bindings and dead-key handling before `vim.attach()` runs. */
+/** Installs LazyVim bindings and dead-key handling before `new VimMode(editor)` registers its keydown listener. */
 export function attachCustomVimExtras(
   editorInstance: editor.IStandaloneCodeEditor,
-  vimInstance: unknown
+  vimInstanceOrGetter: unknown | (() => unknown)
 ): () => void {
   ensureCustomVimBindings()
-  const vimAdapter = vimInstance as VimAdapterRuntime
+  const getVimAdapter = (): VimAdapterRuntime | null => {
+    const resolved =
+      typeof vimInstanceOrGetter === 'function'
+        ? (vimInstanceOrGetter as () => unknown)()
+        : vimInstanceOrGetter
+    return (resolved as VimAdapterRuntime | null) ?? null
+  }
   const deadKeyState = new VimDeadKeyState()
 
-  // Register before vim.attach() so monaco-vim sees defaultPrevented on dead keys.
+  // Must register before `new VimMode(editor)` so monaco-vim's constructor-bound onKeyDown sees defaultPrevented on dead keys.
   const deadKeyDisposable = editorInstance.onKeyDown((e) => {
+    const vimAdapter = getVimAdapter()
+    if (!vimAdapter) {
+      return
+    }
     const isNormalOrVisualMode = Boolean(vimAdapter.attached && vimAdapter.state?.keyMap === 'vim')
     const action = deadKeyState.handleKeyDown(
       {
@@ -215,6 +225,7 @@ export function attachCustomVimExtras(
       return
     }
     e.preventDefault()
+    e.browserEvent.preventDefault()
     e.stopPropagation()
     if (action.type === 'dispatch') {
       for (const char of action.chars) {

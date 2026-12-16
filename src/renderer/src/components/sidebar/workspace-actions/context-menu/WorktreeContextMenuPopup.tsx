@@ -5,8 +5,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
-import { Bell, BellOff, Pencil, Pin, PinOff, Unlink } from 'lucide-react'
+import {
+  Bell,
+  BellOff,
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Pencil,
+  Pin,
+  PinOff,
+  Unlink
+} from 'lucide-react'
 import { cn } from '@/lib/class-names'
+import { useAppStore } from '@/store/index'
+import { selectDrawsWorktreeCardCustom } from '@/store/appearance/worktree-card-style'
+import { useWorktreeAgentExpansionState } from '../../workspace-card/activity/worktree-card-agents-expansion-state'
 import { WorktreeRowOpenInSubMenu } from '../open/WorktreeRowOpenInSubMenu'
 import { WorktreeDeveloperMenu } from '../open/WorktreeDeveloperMenu'
 import { WorkspaceSleepMenuItems } from '../sleep/WorkspaceSleepMenuItems'
@@ -94,6 +106,12 @@ export function WorktreeContextMenuPopup({
     workspaceStatuses
   } = model
   const t = useTranslate()
+  const customCardStyle = useAppStore(selectDrawsWorktreeCardCustom)
+  const { customThreadsCollapsed, toggleCustomThreadsCollapsed } = useWorktreeAgentExpansionState(
+    worktree.id,
+    worktree.hostId,
+    customCardStyle && !isMultiContext
+  )
   useWorktreeContextMenuDeleteShortcut({
     enabled:
       menuOpen &&
@@ -203,6 +221,18 @@ export function WorktreeContextMenuPopup({
                   ? t('auto.components.sidebar.WorktreeContextMenu.697d0f6e1b', 'Unpin')
                   : t('auto.components.sidebar.WorktreeContextMenu.3baa7d6507', 'Pin')}
               </DropdownMenuItem>
+              {customCardStyle ? (
+                <DropdownMenuItem onSelect={toggleCustomThreadsCollapsed} disabled={isDeleting}>
+                  {customThreadsCollapsed ? (
+                    <ChevronsUpDown className="size-3.5" />
+                  ) : (
+                    <ChevronsDownUp className="size-3.5" />
+                  )}
+                  {customThreadsCollapsed
+                    ? t('sidebar.worktreeCard.expandThreads', 'Expand threads')
+                    : t('sidebar.worktreeCard.collapseThreads', 'Collapse threads')}
+                </DropdownMenuItem>
+              ) : null}
             </>
           )}
           <WorktreeStatusMenuItems

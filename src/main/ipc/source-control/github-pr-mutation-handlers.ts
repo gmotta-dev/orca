@@ -60,9 +60,11 @@ export function registerGitHubPRMutationHandlers(store: Store, ipc: IpcHandleReg
         method?: 'merge' | 'squash' | 'rebase'
         prRepo?: GitHubOwnerRepo | null
         expectedHeadSha?: string | null
+        updateBaseBranch?: boolean
       }
     ) => {
       const repo = assertRegisteredGitHubRepo(args, store)
+      const [localGitOptions] = getGitHubLocalGitOptionArgs(store, repo)
       const result = await mergePR(
         repo.path,
         args.prNumber,
@@ -70,7 +72,8 @@ export function registerGitHubPRMutationHandlers(store: Store, ipc: IpcHandleReg
         getGitHubRepoConnectionId(repo),
         args.prRepo ?? null,
         normalizePRCheckHeadSha(args.expectedHeadSha) ?? null,
-        ...getGitHubLocalGitOptionArgs(store, repo)
+        localGitOptions,
+        args.updateBaseBranch === true
       )
       broadcastSuccessfulPRMutation(result.ok, repo.path, repo.id, args.prNumber, event.sender.id)
       return result

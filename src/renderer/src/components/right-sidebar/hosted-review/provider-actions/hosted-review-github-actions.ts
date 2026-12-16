@@ -31,6 +31,7 @@ export async function mergeGitHubHostedReview(args: {
   method: GitHubPRMergeMethod
   prRepo?: GitHubPRRepo | null
   expectedHeadSha: string | null
+  updateBaseBranch?: boolean
 }): Promise<Awaited<ReturnType<typeof window.api.gh.mergePR>>> {
   const target = getGitHubActionTarget(args.repo)
   if (target.kind === 'environment') {
@@ -54,7 +55,8 @@ export async function mergeGitHubHostedReview(args: {
     prNumber: args.prNumber,
     method: args.method,
     prRepo: args.prRepo ?? null,
-    expectedHeadSha: args.expectedHeadSha
+    expectedHeadSha: args.expectedHeadSha,
+    updateBaseBranch: args.updateBaseBranch
   })
 }
 

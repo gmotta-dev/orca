@@ -1,4 +1,5 @@
 import type { GhAccountBinding } from '../../../shared/github/accounts/account-binding'
+import type { BaseBranchUpdateOutcome } from '../../../custom/shared/pr-base-branch-update-types'
 import { ipcRenderer } from 'electron'
 import type { GitHubReactionContent } from '../../../shared/github/comments/comment-types'
 import {
@@ -255,5 +256,12 @@ export const ghPullRequestsAndWorkItemsApi = {
     method?: 'merge' | 'squash' | 'rebase'
     prRepo?: GitHubOwnerRepo | null
     expectedHeadSha?: string | null
-  }): Promise<{ ok: true } | { ok: false; error: string }> => ipcRenderer.invoke('gh:mergePR', args)
+    updateBaseBranch?: boolean
+  }): Promise<
+    | {
+        ok: true
+        baseBranchUpdate?: BaseBranchUpdateOutcome
+      }
+    | { ok: false; error: string }
+  > => ipcRenderer.invoke('gh:mergePR', args)
 } satisfies Partial<PreloadApi['gh']>
