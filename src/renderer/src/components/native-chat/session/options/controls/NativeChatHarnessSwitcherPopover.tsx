@@ -320,7 +320,8 @@ function HarnessSwitcherBody({
       keptAgent={isTuiAgent(activeAgent) ? activeAgent : undefined}
       value={value}
       draftScope={draftScope}
-      disabled={harnessSwitch.switching || writing}
+      disabled={harnessSwitch.switching}
+      busy={writing}
       selectAgentOnTab
       browseOnTab
       variant="switcher"

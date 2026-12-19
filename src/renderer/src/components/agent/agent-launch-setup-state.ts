@@ -40,12 +40,12 @@ import {
 export function useAgentLaunchSetupState(
   ...args: Parameters<typeof agentLaunchSetupState>
 ): ReturnType<typeof agentLaunchSetupState> {
-  const [entry, draft, disabled, effortDefault] = args
+  const [entry, draft, disabled, effortDefault, busy] = args
   // Its labels are translated, so a language change refreshes it too.
   const language = useUiLanguageRevision()
   return useMemo(
-    () => ({ language, state: agentLaunchSetupState(entry, draft, disabled, effortDefault) }),
-    [language, entry, draft, disabled, effortDefault]
+    () => ({ language, state: agentLaunchSetupState(entry, draft, disabled, effortDefault, busy) }),
+    [language, entry, draft, disabled, effortDefault, busy]
   ).state
 }
 
@@ -72,7 +72,8 @@ export function agentLaunchSetupState(
   entry: AgentPickerEntry,
   draft: AgentPickerDraft,
   disabled?: boolean,
-  effortDefault?: boolean
+  effortDefault?: boolean,
+  busy?: boolean
 ) {
   const argumentsKnown = agentPickerArgumentsKnown(entry, draft)
   const effective = agentPickerEffectiveChoices(entry, draft)
@@ -100,7 +101,7 @@ export function agentLaunchSetupState(
     currentModel,
     ...catalog,
     modelInArguments: textActionArgumentsOwnModel(entry, draft),
-    modelDisabled: Boolean(disabled || defaultsPending || catalog.catalogPending),
+    modelDisabled: Boolean(disabled || busy || defaultsPending || catalog.catalogPending),
     optionRows: agentLaunchSetupOptionRows({
       options,
       models,
