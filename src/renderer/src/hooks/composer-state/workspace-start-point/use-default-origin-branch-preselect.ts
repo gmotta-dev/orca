@@ -4,9 +4,13 @@ import {
   getRuntimeRepoBaseRefDefault,
   searchRuntimeRepoBaseRefDetails
 } from '@/runtime/source-control/references/runtime-repo-client'
-import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import {
+  getRepoExecutionHostId,
+  type ExecutionHostId
+} from '../../../../../shared/execution-host/execution-host'
 import { extractLocalBranchNameFromRef } from '../../../../../shared/new-workspace/branch-name-slug'
 import type { Repo } from '../../../../../shared/repository/repo-types'
+import type { Worktree } from '../../../../../shared/worktree/types'
 import type { LinkedWorkItemSummary } from '@/lib/workspace/creation/new-workspace'
 
 type UseDefaultOriginBranchPreselectInput = {
@@ -17,11 +21,35 @@ type UseDefaultOriginBranchPreselectInput = {
   isProjectGroupTarget: boolean
   baseBranch: string | undefined
   linkedWorkItem: LinkedWorkItemSummary | null
+  repoWorktrees: readonly Worktree[] | undefined
   onSmartBranchSelect: (refName: string, localBranchName: string) => void
 }
 
 function isRemoteRef(refName: string): boolean {
   return refName.startsWith('refs/remotes/') || refName.startsWith('origin/')
+}
+
+function getPrimaryWorktreeBranchRef(
+  worktrees: readonly Worktree[] | undefined,
+  repoHostId: ExecutionHostId | null
+): string | null {
+  if (!worktrees?.length) {
+    return null
+  }
+  const primary =
+    (repoHostId
+      ? worktrees.find(
+          (worktree) =>
+            worktree.isMainWorktree &&
+            !worktree.isBare &&
+            (!worktree.hostId || worktree.hostId === repoHostId)
+        )
+      : undefined) ?? worktrees.find((worktree) => worktree.isMainWorktree && !worktree.isBare)
+  const branch = primary?.branch?.trim()
+  if (!branch || branch === 'HEAD') {
+    return null
+  }
+  return branch
 }
 
 /** Pre-selects the repository's default origin/<branch> in New Branch mode when opening or switching repos. */
@@ -34,6 +62,7 @@ export function useDefaultOriginBranchPreselect(input: UseDefaultOriginBranchPre
     isProjectGroupTarget,
     baseBranch,
     linkedWorkItem,
+    repoWorktrees,
     onSmartBranchSelect
   } = input
 
@@ -46,6 +75,7 @@ export function useDefaultOriginBranchPreselect(input: UseDefaultOriginBranchPre
 
   const repoHostId = selectedRepo ? getRepoExecutionHostId(selectedRepo) : null
   const worktreeBaseRef = selectedRepo?.worktreeBaseRef
+  const primaryWorktreeBranchRef = getPrimaryWorktreeBranchRef(repoWorktrees, repoHostId)
 
   useEffect(() => {
     if (
@@ -69,7 +99,8 @@ export function useDefaultOriginBranchPreselect(input: UseDefaultOriginBranchPre
     let cancelled = false
 
     const resolveDefaultOriginBranch = async (): Promise<void> => {
-      let candidateRef = worktreeBaseRef?.trim() || null
+      // Explicit project setting wins, then primary worktree's checked-out branch, then git's remote/HEAD probe.
+      let candidateRef = worktreeBaseRef?.trim() || primaryWorktreeBranchRef || null
       if (!candidateRef) {
         try {
           const result = await getRuntimeRepoBaseRefDefault(repoHostId, repoId)
@@ -91,7 +122,7 @@ export function useDefaultOriginBranchPreselect(input: UseDefaultOriginBranchPre
             repoHostId,
             repoId,
             localBranchName,
-            10
+            20
           )
           const originMatch = matches.find(
             (item) =>
@@ -120,6 +151,7 @@ export function useDefaultOriginBranchPreselect(input: UseDefaultOriginBranchPre
   }, [
     applyBranchSelect,
     isProjectGroupTarget,
+    primaryWorktreeBranchRef,
     repoHostId,
     repoId,
     selectedRepoIsGit,

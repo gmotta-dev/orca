@@ -90,6 +90,7 @@ export function useComposerState(options: UseComposerStateOptions): UseComposerS
     isProjectGroupTarget: target.runtimeTargetSelection.isProjectGroupTarget,
     baseBranch: target.workspaceIdentityState.baseBranch,
     linkedWorkItem: target.sourceContextState.linkedWorkItem,
+    repoWorktrees: target.composerTargetStore.worktreesByRepo[target.initialTargetState.repoId],
     onSmartBranchSelect: source.workItemSourceActions.handleSmartBranchSelect
   })
   const submit = useComposerSubmitOrchestration(target, external, source)

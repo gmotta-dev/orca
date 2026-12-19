@@ -96,7 +96,7 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
 
 ### 12. Separate Workspace Name Field & Auto-Slugified Branch Names
 
-- **How it works:** Separates the workspace display name from the git branch name in the New Workspace composer, automatically slugifying new branch names from the workspace title and preselecting the repo's default origin branch as the start point.
+- **How it works:** Separates the workspace display name from the git branch name in the New Workspace composer, automatically slugifying new branch names from the workspace title and preselecting the repo's default start-point branch (honoring explicit `worktreeBaseRef` first, then the primary worktree's checked-out branch resolved to `origin/<branch>` when available, falling back to git's default base ref probe).
 - **Key files:**
   - `src/shared/new-workspace/branch-name-slug.ts`, `src/shared/new-workspace/composer-branch-selection.ts`.
   - `src/renderer/src/hooks/composer-state/workspace-start-point/use-default-origin-branch-preselect.ts`, `composer-source-state.ts`, `NewWorkspaceComposerNameSection.tsx`, `ComposerBranchChoice.tsx`.
