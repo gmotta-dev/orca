@@ -1,7 +1,18 @@
 import React from 'react'
-import { Layers, RefreshCw } from 'lucide-react'
+import { Layers, RefreshCw, Palette, Shapes, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
-import { DropdownMenuContent, DropdownMenuItem } from '@/components/ui/dropdown-menu'
+import { useAppStore } from '@/store'
+import { getRepoLucideIconOptions } from '@/components/repo/repo-icon'
+import { REPO_COLORS } from '../../../../../../shared/repository/appearance/repo-badge-color'
+import {
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuContent,
+  DropdownMenuItem
+} from '@/components/ui/dropdown-menu'
 import { applyMultiRepoProjectUpgradeResult } from '@/lib/workspace/project-group-upgrade'
 import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import { useTranslate } from '@/i18n/use-translate'
@@ -14,6 +25,7 @@ import { getFolderProjectGroupRefreshHandler } from './project-group-folder-refr
 import { stopRepoHeaderMenuEvent } from './header-event-guards'
 
 export function ProjectGroupHeaderMenuContent({
+  customAppearance,
   groupId,
   hostId,
   label,
@@ -22,6 +34,7 @@ export function ProjectGroupHeaderMenuContent({
   onRename,
   onDelete
 }: {
+  customAppearance?: boolean
   groupId: string
   hostId?: ExecutionHostId
   label: string
@@ -31,6 +44,12 @@ export function ProjectGroupHeaderMenuContent({
   onDelete: (groupId: string, groupName: string, hostId?: ExecutionHostId) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const save = async (updates: Partial<Pick<ProjectGroup, 'icon' | 'color'>>): Promise<void> => {
+    if (!(await useAppStore.getState().updateProjectGroup(groupId, updates, { hostId }))) {
+      toast.error(t('customGroup.failed', 'Could not save group appearance'))
+    }
+  }
+  const auto = t('customGroup.auto', 'Automatic')
   const onRefresh = getFolderProjectGroupRefreshHandler(projectGroup, onRefreshProjectGroup)
   const canUpgradeToMultiRepo = Boolean(
     projectGroup &&
@@ -82,6 +101,56 @@ export function ProjectGroupHeaderMenuContent({
       onClick={stopRepoHeaderMenuEvent}
       onKeyDown={stopRepoHeaderMenuEvent}
     >
+      {customAppearance && projectGroup && (
+        <>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <Shapes className="size-3.5" />
+              {t('customGroup.icon', 'Group icon')}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent scrollable>
+              <DropdownMenuRadioGroup
+                value={projectGroup.icon ?? ''}
+                onValueChange={(icon) => void save({ icon: icon || null })}
+              >
+                <DropdownMenuRadioItem value="">{auto}</DropdownMenuRadioItem>
+                {getRepoLucideIconOptions().map(({ name, label: iconLabel, icon: Icon }) => (
+                  <DropdownMenuRadioItem key={name} value={name}>
+                    <Icon className="size-3.5" />
+                    {iconLabel}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <Palette className="size-3.5" />
+              {t('customGroup.color', 'Group color')}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent scrollable>
+              <DropdownMenuRadioGroup
+                value={projectGroup.color ?? ''}
+                onValueChange={(color) => void save({ color: color || null })}
+              >
+                <DropdownMenuRadioItem value="">{auto}</DropdownMenuRadioItem>
+                {REPO_COLORS.map((color) => (
+                  <DropdownMenuRadioItem key={color} value={color}>
+                    <span className="size-3.5 rounded-full" style={{ backgroundColor: color }} />
+                    {color}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          {(projectGroup.icon || projectGroup.color) && (
+            <DropdownMenuItem onSelect={() => void save({ color: null, icon: null })}>
+              <RotateCcw className="size-3.5" />
+              {t('customGroup.reset', 'Reset group appearance')}
+            </DropdownMenuItem>
+          )}
+        </>
+      )}
       {canUpgradeToMultiRepo ? (
         <DropdownMenuItem onSelect={handleUpgrade}>
           <Layers className="size-3.5" />

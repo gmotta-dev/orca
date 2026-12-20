@@ -50,16 +50,18 @@ type RepoHeaderMenuContextValue = {
   readonly resolvedWindowEntries: readonly ResolvedProjectWindowEntry[] | null
 }
 
-const RepoHeaderMenuContext = createContext<RepoHeaderMenuContextValue | null>(null)
+export const RepoHeaderMenuContext = createContext<RepoHeaderMenuContextValue | null>(null)
 
 export function RepoHeaderMenuScope({
   repo,
+  groupMenu,
   hostRepos,
   label,
   projectGroups,
   actions,
   children
 }: {
+  groupMenu?: boolean
   repo: Repo | null
   hostRepos?: ReadonlyMap<string, Repo>
   label: string
@@ -103,12 +105,27 @@ export function RepoHeaderMenuScope({
   const contextValue = useMemo<RepoHeaderMenuContextValue>(
     () => ({
       buttonMenuOpen,
-      onButtonOpenChange: handleOpenChange,
+      onButtonOpenChange: groupMenu ? setOpen : handleOpenChange,
       resolvedWindowEntries
     }),
-    [buttonMenuOpen, handleOpenChange, resolvedWindowEntries]
+    [buttonMenuOpen, groupMenu, handleOpenChange, resolvedWindowEntries]
   )
 
+  if (groupMenu) {
+    return (
+      <RepoHeaderMenuContext.Provider value={contextValue}>
+        <div
+          onContextMenu={(event) => {
+            event.preventDefault()
+            event.stopPropagation()
+            setOpen(true)
+          }}
+        >
+          {children}
+        </div>
+      </RepoHeaderMenuContext.Provider>
+    )
+  }
   if (!repo) {
     return <>{children}</>
   }

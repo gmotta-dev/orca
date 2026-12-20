@@ -1,4 +1,5 @@
 import type { RepoHookSettings } from '../../workspace-setup/orca-yaml-hook-types'
+export const PROJECT_GROUP_ICON_PATTERN = /^[A-Za-z][A-Za-z0-9]{0,63}$/
 export type ProjectGroupCreatedFrom = 'manual' | 'folder-scan' | 'migration'
 
 export type ProjectGroup = {
@@ -15,13 +16,14 @@ export type ProjectGroup = {
   tabOrder: number
   rootProjectOrder?: number
   isCollapsed: boolean
+  icon?: string | null
   color: string | null
   createdAt: number
   updatedAt: number
 }
 
 export type ProjectGroupUpdate = Partial<
-  Pick<ProjectGroup, 'name' | 'isCollapsed' | 'tabOrder' | 'color' | 'hookSettings'>
+  Pick<ProjectGroup, 'name' | 'isCollapsed' | 'tabOrder' | 'color' | 'icon' | 'hookSettings'>
 > & { rootProjectOrder?: number | null }
 
 export type ProjectGroupMutation = { groupId: string; updates: ProjectGroupUpdate }

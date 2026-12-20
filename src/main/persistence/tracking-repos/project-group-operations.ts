@@ -174,6 +174,9 @@ export class ProjectGroupPersistenceOperations {
     ) {
       group.rootProjectOrder = updates.rootProjectOrder
     }
+    if (updates.icon !== undefined) {
+      group.icon = updates.icon
+    }
     if (updates.color !== undefined) {
       group.color = typeof updates.color === 'string' ? updates.color : null
     }

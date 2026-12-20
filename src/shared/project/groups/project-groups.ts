@@ -1,6 +1,10 @@
 import { getDefaultRepoHookSettings } from '../../workspace-setup/repo-hook-settings-defaults'
 import { normalizeExecutionHostId } from '../../execution-host/execution-host'
-import type { ProjectGroup, ProjectGroupCreatedFrom } from './project-group-types'
+import {
+  PROJECT_GROUP_ICON_PATTERN,
+  type ProjectGroup,
+  type ProjectGroupCreatedFrom
+} from './project-group-types'
 import type { Repo } from '../../repository/repo-types'
 import { createNonSecureContextUuid } from '../../identifiers/non-secure-context-uuid'
 
@@ -85,6 +89,9 @@ export function normalizeProjectGroups(value: unknown): ProjectGroup[] {
         ? { rootProjectOrder: raw.rootProjectOrder }
         : {}),
       isCollapsed: raw.isCollapsed === true,
+      ...(typeof raw.icon === 'string' && PROJECT_GROUP_ICON_PATTERN.test(raw.icon)
+        ? { icon: raw.icon }
+        : {}),
       color: typeof raw.color === 'string' ? raw.color : null,
       createdAt:
         typeof raw.createdAt === 'number' && Number.isFinite(raw.createdAt) ? raw.createdAt : now,

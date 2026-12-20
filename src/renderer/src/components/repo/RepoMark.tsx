@@ -21,7 +21,7 @@ export type RepoMarkRepo = Pick<
 // Every card asks for its mark; resolve the whole catalog once per repos snapshot.
 const appearancesByRepos = new WeakMap<readonly Repo[], Map<string, RepoMarkAppearance>>()
 
-function appearancesFor(repos: readonly Repo[]): Map<string, RepoMarkAppearance> {
+export function appearancesFor(repos: readonly Repo[]): Map<string, RepoMarkAppearance> {
   let appearances = appearancesByRepos.get(repos)
   if (!appearances) {
     appearances = resolveRepoMarkAppearances(repos)

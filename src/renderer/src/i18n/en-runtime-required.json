@@ -3225,6 +3225,10 @@
       }
     }
   },
+  "customGroup": {
+    "projects_one": "{{count}} project",
+    "projects_other": "{{count}} projects"
+  },
   "dashboard": {
     "sidebar": {
       "closeActivity": "Turn off activity view",

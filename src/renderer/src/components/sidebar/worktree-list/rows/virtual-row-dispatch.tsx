@@ -226,13 +226,7 @@ export function renderWorktreeVirtualRow(
     ({ start, end }) => frame.root >= start && frame.root <= end
   )
 
-  const customBoxPos = getCustomProjectBoxRowPosition(
-    ctx.renderRows,
-    vItem.index,
-    ctx.customCardStyle,
-    ctx.groupBy
-  )
-
+  const customBoxPos = getCustomProjectBoxRowPosition(ctx, vItem.index)
   const rowPadding = getCustomProjectBoxRowPadding(customBoxPos, frame, vItem.index)
   const useFamilySurface = !ctx.customCardStyle && activeFamily && frame.root === vItem.index
 
@@ -256,7 +250,8 @@ export function renderWorktreeVirtualRow(
           'transition-transform duration-150 ease-out will-change-transform'
       )}
       style={{
-        transform: getWorktreeVirtualRowTransform(vItem.start, itemPreviewOffset)
+        transform: getWorktreeVirtualRowTransform(vItem.start, itemPreviewOffset),
+        ...customBoxPos.style
       }}
       onDragOver={
         itemWorkspaceStatus
