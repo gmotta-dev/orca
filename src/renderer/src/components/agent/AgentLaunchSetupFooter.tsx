@@ -194,6 +194,8 @@ export function optionEdit(
     : { kind: 'choice', patch: { options: { [option.id]: String(value) } } }
 }
 
+const EMPTY_PENDING_IDS: ReadonlySet<string> = new Set()
+
 /** Unified select-mode footer tray (effort, permission, open-as) with no horizontal borders. */
 export function AgentLaunchSetupSelectFooter({
   entry,
@@ -203,6 +205,7 @@ export function AgentLaunchSetupSelectFooter({
   installed,
   searching,
   disabled,
+  busy,
   density = 'model',
   effortSlot,
   onEdit,
@@ -215,6 +218,7 @@ export function AgentLaunchSetupSelectFooter({
   installed: boolean
   searching: boolean
   disabled?: boolean
+  busy?: boolean
   density?: 'model' | 'switcher'
   /** The column beside the models; effort and speed go there, so the tray holds only the rest. */
   effortSlot?: HTMLElement | null
@@ -225,7 +229,7 @@ export function AgentLaunchSetupSelectFooter({
     return (
       <div className="flex h-[38px] shrink-0 flex-col justify-center border-t border-border px-2.5">
         <AgentLaunchSetupOptionBar
-          {...{ entry, currentModel, onEdit }}
+          {...{ entry, currentModel, busy, onEdit }}
           optionRows={installed ? optionRows : []}
           alwaysShow
         />
@@ -290,24 +294,27 @@ export function AgentLaunchSetupOptionBar({
   optionRows,
   currentModel,
   alwaysShow,
+  busy,
   onEdit
 }: {
   entry: AgentPickerEntry
   optionRows: readonly SessionOptionDescriptor[]
   currentModel: string | undefined
   alwaysShow?: boolean
+  busy?: boolean
   onEdit: (edit: AgentPickerEdit) => void
 }): React.JSX.Element | null {
   if (!optionRows.length && !alwaysShow) {
     return null
   }
+  const pendingIds = busy ? new Set(optionRows.map((row) => row.id)) : EMPTY_PENDING_IDS
   return (
     <div className="flex min-w-0 items-center">
       <div className="min-w-0 flex-1">
         <NativeChatSessionOptionRows
           options={optionRows}
           shownReason={null}
-          pendingIds={new Set()}
+          pendingIds={pendingIds}
           divided={false}
           layout="inline"
           onSet={(option, value) => {

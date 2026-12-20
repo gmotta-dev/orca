@@ -51,6 +51,7 @@ export type AgentLaunchSetupPanelProps = {
   getDraft: () => AgentPickerDraft | undefined
   mode?: 'launch' | 'select'
   disabled?: boolean
+  busy?: boolean
   autoFocus?: boolean
   terminalBlocked?: boolean
   onDraftChange: (draft: AgentPickerDraft, edit: AgentPickerEdit['kind']) => void
@@ -88,8 +89,7 @@ const unframed = (pane: ReactNode) => pane
 
 export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
   const { entry, draft, getDraft, disabled, search, browsing = false, mode = 'launch' } = props
-  const frame = props.frame ?? unframed
-  const density = props.density ?? 'model'
+  const { frame = unframed, density = 'model' } = props
   const isSwitcher = density === 'switcher'
   const t = useTranslate()
   const footer = useRef<AgentLaunchSetupFooterHandle>(null)
@@ -118,7 +118,7 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
     setModelQuery(query)
     props.onSearchQueryChange?.(query)
   }
-  const state = useAgentLaunchSetupState(entry, draft, disabled, props.effortDefault ?? true)
+  const state = useAgentLaunchSetupState(entry, draft, disabled, props.effortDefault, props.busy)
   const { models, currentModel, hasModels, catalogPending, catalogMessage, modelInArguments } =
     state
   useDemandSetupModelEfforts(entry, currentModel)
@@ -303,7 +303,7 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
                     results={results}
                     choices={choiceResults}
                     current={search?.current}
-                    disabled={disabled}
+                    disabled={disabled || props.busy}
                     query={modelQuery}
                     showLegacyTag
                     onPick={(setup) => {
@@ -370,7 +370,7 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
         <>
           <AgentLaunchSetupSelectFooter
             {...{ entry, draft, optionRows, currentModel, installed, searching, disabled }}
-            {...{ density, onEdit: editDraft }}
+            {...{ density, busy: props.busy, onEdit: editDraft }}
             effortSlot={isSwitcher ? null : props.effortSlot}
           >
             {props.children}
