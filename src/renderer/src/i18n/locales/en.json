@@ -1,4 +1,13 @@
 {
+  "customGroup": {
+    "auto": "Automatic",
+    "icon": "Group icon",
+    "color": "Group color",
+    "reset": "Reset group appearance",
+    "failed": "Could not save group appearance",
+    "projects_one": "{{count}} project",
+    "projects_other": "{{count}} projects"
+  },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
     "stopping": "Wait for the agent to stop before sending the queue.",

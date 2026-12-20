@@ -6,8 +6,8 @@ import React from 'react'
 import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
-import { RepoIconGlyph } from '@/components/repo/repo-icon'
-import { RepoMark } from '@/components/repo/RepoMark'
+import { GroupMark, GroupRule } from './custom-group-appearance'
+import { SectionMark } from './SectionMark'
 import { RepoForkIndicator } from '@/components/repo/repo-fork-indicator'
 
 import '@/store/project-groups/project-group-owner-routing'
@@ -166,6 +166,7 @@ export function renderWorktreeSectionHeaderRow(
     isHeaderCollapsed,
     repoHeaderColor
   )
+  const { group } = customBox
   return (
     <div
       key={vItem.key}
@@ -180,7 +181,9 @@ export function renderWorktreeSectionHeaderRow(
       className={cn(
         'left-0 right-0',
         // Why: drop the inter-group spacer once the header pins so it sits flush at top (see getActiveStickyHeaderIndexForScroll).
-        args.hasHeaderTopSpacing && !isActiveStickyHeader && (customBox.enabled ? 'pt-2' : 'pt-1'),
+        args.hasHeaderTopSpacing &&
+          !isActiveStickyHeader &&
+          (customBox.enabled || group ? 'pt-2' : 'pt-1'),
         isActiveStickyHeader
           ? cn(
               'sticky z-20 bg-worktree-sidebar',
@@ -193,6 +196,7 @@ export function renderWorktreeSectionHeaderRow(
     >
       <ProjectHeaderHostTooltip label={label} context={hostContext}>
         <RepoHeaderMenuScope
+          groupMenu={!!group}
           repo={row.repo && ctx.groupBy === 'repo' ? row.repo : null}
           hostRepos={row.hostRepos}
           label={label}
@@ -241,7 +245,11 @@ export function renderWorktreeSectionHeaderRow(
             data-workspace-pin-drop-target={isPinnedHeader ? '' : undefined}
             className={cn(
               'group relative flex items-center gap-1.5 pr-2 text-left transition-all',
-              customBox.enabled ? 'mx-1.5 h-8 w-[calc(100%-0.75rem)]' : 'h-7 w-full',
+              customBox.enabled
+                ? 'mx-1.5 h-8 w-[calc(100%-0.75rem)]'
+                : group
+                  ? 'h-8'
+                  : 'h-7 w-full',
               (isDraggableRepoHeader || isDraggableProjectGroupHeader) && 'select-none',
               canToggle &&
                 !(isDraggableRepoHeader || isDraggableProjectGroupHeader) &&
@@ -316,33 +324,21 @@ export function renderWorktreeSectionHeaderRow(
                   'cursor-grab active:cursor-grabbing'
               )}
             >
-              {isPinnedHeader ? null : (
-                <div
-                  className={cn(
-                    'flex size-4 shrink-0 items-center justify-center rounded-[4px]',
-                    repoHeaderColor ? 'text-muted-foreground' : headerVisual.tone
-                  )}
-                >
-                  {row.repo && repoHeaderColor ? (
-                    // Same resolved mark as the workspace cards, so auto colors and clash boxes match.
-                    <RepoMark repo={row.repo} size="md" />
-                  ) : row.repo ? (
-                    <RepoIconGlyph
-                      repoIcon={row.repo.repoIcon}
-                      className="size-4"
-                      iconClassName="size-3.5"
-                    />
-                  ) : (
-                    <headerVisual.icon className="size-3" />
-                  )}
-                </div>
+              {group ? (
+                <>
+                  {collapseAffordance ?? <span className="size-5 shrink-0" />}
+                  <GroupMark group={group} projects={row.projectGroupRepos} />
+                </>
+              ) : isPinnedHeader ? null : (
+                <SectionMark row={row} color={repoHeaderColor} visual={headerVisual} />
               )}
 
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <div
                     className={cn(
-                      'min-w-0 truncate text-[13px] leading-4',
+                      'min-w-0 truncate leading-4',
+                      group ? 'text-sm' : 'text-[13px]',
                       isPinnedHeader ? 'font-medium text-muted-foreground' : 'font-semibold'
                     )}
                   >
@@ -350,6 +346,9 @@ export function renderWorktreeSectionHeaderRow(
                   </div>
                   {isPinnedHeader ? collapseAffordance : null}
                   {hostContext ? <ProjectHeaderHostLabel context={hostContext} /> : null}
+                  {group && (
+                    <GroupRule group={group} projects={row.projectGroupRepos} count={row.count} />
+                  )}
                   <RepoForkIndicator upstream={row.repo?.upstream} />
                   <FolderPathStatusIndicator status={projectGroupPathStatus} />
                   <FolderGroupWslBridgeOfflineIndicator
@@ -365,14 +364,14 @@ export function renderWorktreeSectionHeaderRow(
 
             {isPinnedHeader ? null : (
               <ProjectHeaderActions>
-                {collapseAffordance}
+                {!group && collapseAffordance}
 
                 {isProjectGroupHeader && !row.repo && projectGroupIdForHeader ? (
                   <ProjectGroupHeaderMenu
                     groupId={projectGroupIdForHeader}
                     hostId={projectGroupHostIdForHeader}
                     label={label}
-                    projectGroup={folderBackedProjectGroup}
+                    projectGroup={group ?? folderBackedProjectGroup}
                     onRefreshProjectGroup={ctx.onRefreshProjectGroup}
                     onRename={ctx.onRenameProjectGroup}
                     onDelete={ctx.onDeleteProjectGroup}

@@ -43,6 +43,7 @@ export type GroupHeaderRow = {
   icon: SidebarHeaderIcon
   repo?: Repo
   projectGroup?: ProjectGroup | { id: null; name: 'Ungrouped'; tabOrder: number }
+  projectGroupRepos?: readonly Repo[]
   projectGroupDepth?: number
   hostId?: ExecutionHostId
   /** A project checked out on several hosts: each host's own registration, one header per host section. */

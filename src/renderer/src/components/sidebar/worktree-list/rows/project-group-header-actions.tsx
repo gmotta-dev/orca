@@ -1,3 +1,4 @@
+import { RepoHeaderMenuContext } from './repo-header-project-actions'
 import React, { useState } from 'react'
 import { Ellipsis, Plus } from 'lucide-react'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
@@ -44,7 +45,10 @@ export function ProjectGroupHeaderMenu({
   onDelete: (groupId: string, groupName: string, hostId?: ExecutionHostId) => void
 }): React.JSX.Element {
   const t = useTranslate()
-  const [open, setOpen] = useState(false)
+  const menu = React.useContext(RepoHeaderMenuContext)
+  const [localOpen, setLocalOpen] = useState(false)
+  const open = menu?.buttonMenuOpen ?? localOpen
+  const setOpen = menu?.onButtonOpenChange ?? setLocalOpen
   const hasOpened = useLatchedOpen(open)
   return (
     <DropdownMenu modal={false} open={open} onOpenChange={setOpen}>
@@ -70,6 +74,7 @@ export function ProjectGroupHeaderMenu({
       {hasOpened ? (
         <React.Suspense fallback={null}>
           <LazyProjectGroupHeaderMenuContent
+            customAppearance={!!menu}
             groupId={groupId}
             hostId={hostId}
             label={label}

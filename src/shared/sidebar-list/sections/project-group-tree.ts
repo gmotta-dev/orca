@@ -24,7 +24,12 @@ type GroupedProjectEntry = ProjectSectionEntry<
 
 export type ProjectGroupTreeVisitor<V extends GroupedProjectEntry> = {
   /** Lists a group header; returns whether its contents follow (false when collapsed). */
-  group: (group: ProjectGroup, depth: number, count: number) => boolean
+  group: (
+    group: ProjectGroup,
+    depth: number,
+    count: number,
+    projects: readonly [string, V][]
+  ) => boolean
   projects: (entries: [string, V][], depth: number) => void
 }
 
@@ -120,7 +125,7 @@ export function walkProjectGroupTree<V extends GroupedProjectEntry>(
       return
     }
     const repoEntries = sortRepoEntriesWithinGroup(groupByProjectGroupId.get(projectGroup.id) ?? [])
-    if (visit.group(projectGroup, depth, count)) {
+    if (visit.group(projectGroup, depth, count, repoEntries)) {
       visit.projects(withRepoSectionDisplayLabels(repoEntries), depth + 1)
       for (const childGroup of childGroupsByParentId.get(projectGroup.id) ?? []) {
         walkProjectGroup(childGroup, depth + 1)

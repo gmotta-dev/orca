@@ -39,7 +39,7 @@ export function appendProjectGroupSections(
       repoOrder: args.repoOrder
     },
     {
-      group: (projectGroup, depth, count) => {
+      group: (projectGroup, depth, count, projects) => {
         const key = getProjectGroupHeaderKey(projectGroup.id)
         result.push({
           type: 'header',
@@ -48,6 +48,9 @@ export function appendProjectGroupSections(
           count,
           icon: { kind: 'project' },
           projectGroup,
+          projectGroupRepos: projects
+            .slice(0, 2)
+            .flatMap(([, entry]) => (entry.repo ? [entry.repo] : [])),
           projectGroupDepth: depth
         })
         if (collapsedGroups.has(key)) {

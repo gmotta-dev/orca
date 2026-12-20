@@ -12,11 +12,13 @@ import {
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 
-function groupOrderMatchesUpdate(
+function groupMatchesUpdate(
   group: ProjectGroup,
   updates: ProjectGroupMutation['updates']
 ): boolean {
   return (
+    (updates.icon === undefined || (group.icon ?? null) === updates.icon) &&
+    (updates.color === undefined || group.color === updates.color) &&
     (updates.rootProjectOrder === undefined ||
       (group.rootProjectOrder ?? null) === updates.rootProjectOrder) &&
     (updates.tabOrder === undefined || group.tabOrder === updates.tabOrder)
@@ -49,7 +51,7 @@ export async function persistProjectGroupUpdate(
             { timeoutMs: 15_000 }
           )
         ).group
-  if (!updated || !groupOrderMatchesUpdate(updated, updates)) {
+  if (!updated || !groupMatchesUpdate(updated, updates)) {
     return null
   }
   return updated
@@ -103,7 +105,7 @@ export async function persistProjectGroupUpdates(
   const byId = new Map(updated?.map((group) => [group.id, group]))
   return mutations.map(({ groupId, updates }) => {
     const group = byId.get(groupId)
-    return group && groupOrderMatchesUpdate(group, updates) ? group : null
+    return group && groupMatchesUpdate(group, updates) ? group : null
   })
 }
 
