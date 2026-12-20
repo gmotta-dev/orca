@@ -24,6 +24,7 @@ import { openAnnotationLocation } from '@/components/editor/check-details/action
 import { useTranslate } from '@/i18n/use-translate'
 import type { ChecksPanelActiveContentModel } from './active-content-props'
 import { ChecksPanelReviewHeader } from './review-header'
+import { ChecksPanelReviewBranchFlow } from '../../../../../../custom/renderer/ChecksPanelReviewBranchFlow'
 
 export function ChecksPanelActiveContent({
   model,
@@ -140,6 +141,11 @@ export function ChecksPanelActiveContent({
           onOpenReview={handleOpenPR}
           onUnlinkReview={handleUnlinkReview}
           onLinkAnotherReview={handleLinkAnotherReview}
+        />
+
+        <ChecksPanelReviewBranchFlow
+          headBranch={activeWorktree?.branch}
+          baseBranch={activeReview.baseRefName ?? pr?.baseRefName ?? null}
         />
 
         {detachedHeadDisplay && <DetachedHeadBadge display={detachedHeadDisplay} side="bottom" />}

@@ -4,6 +4,7 @@ import { getRuntimeGitStatus } from '@/runtime/source-control/git/runtime-git-st
 import { getRuntimeGitUpstreamStatus } from '@/runtime/source-control/git/runtime-git-sync-client'
 import { resolveWorktreeGitCopyNow } from '@/lib/workspace/ownership/worktree-git-copy'
 import { useAppStore } from '@/store/index'
+import { useProjectDefaultPrBaseRef } from '../../../../../../custom/renderer/pr-default-base-ref'
 import {
   buildChecksPanelEligibilityGitFingerprint,
   shouldClearChecksPanelGitStatusSnapshot,
@@ -20,6 +21,7 @@ import type { ChecksPanelContextState } from '../review-state/use-checks-panel-c
 type ChecksPanelGitStatusEffectsInput = Pick<
   ChecksPanelControllerState,
   | 'activeConnectionId'
+  | 'activeWorktree'
   | 'activeWorktreeId'
   | 'activeWorktreePath'
   | 'activeWorktreePushTarget'
@@ -78,6 +80,7 @@ const CHECKS_PANEL_GIT_STATUS_SLOW_BACKOFF = {
 export function useChecksPanelGitStatusEffects(model: ChecksPanelGitStatusEffectsInput) {
   const {
     activeConnectionId,
+    activeWorktree,
     activeWorktreeId,
     activeWorktreePath,
     activeWorktreePushTarget,
@@ -118,6 +121,7 @@ export function useChecksPanelGitStatusEffects(model: ChecksPanelGitStatusEffect
   } = model
   const gitStatusRequestRef = useRef<(() => Promise<void>) | null>(null)
   const gitStatusPollRunnerRef = useRef<CoalescedPollRunner | null>(null)
+  const preferredBaseRef = useProjectDefaultPrBaseRef(repo, activeWorktree)
   const gitStatusPollingReady = Boolean(
     repo &&
     !isFolder &&
@@ -337,7 +341,7 @@ export function useChecksPanelGitStatusEffects(model: ChecksPanelGitStatusEffect
       hasUpstream: remoteStatus?.hasUpstream,
       ahead: remoteStatus?.ahead,
       behind: remoteStatus?.behind,
-      base: repo.worktreeBaseRef ?? null,
+      base: preferredBaseRef,
       runtimeEnvironmentId,
       repoConnectionId,
       localExecutionScope
@@ -348,7 +352,7 @@ export function useChecksPanelGitStatusEffects(model: ChecksPanelGitStatusEffect
       repoOwnerExecutionHostId: getRepoExecutionHostId(repo),
       ...(activeWorktreePath ? { worktreePath: activeWorktreePath } : {}),
       branch,
-      base: repo.worktreeBaseRef ?? null,
+      base: preferredBaseRef,
       hasUncommittedChanges,
       hasUpstream: remoteStatus?.hasUpstream,
       ahead: remoteStatus?.ahead,
@@ -406,6 +410,7 @@ export function useChecksPanelGitStatusEffects(model: ChecksPanelGitStatusEffect
     remoteStatus?.ahead,
     remoteStatus?.behind,
     remoteStatus?.hasUpstream,
+    preferredBaseRef,
     repo,
     eligibilityHeadOidRef,
     setHostedReviewCreationSnapshot

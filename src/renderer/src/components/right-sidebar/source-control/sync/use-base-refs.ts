@@ -5,6 +5,8 @@ import {
   resolveSourceControlCompareBaseRef,
   resolveSourceControlPickerBaseRef
 } from '../../../../../../shared/source-control/decisions/source-control-base-ref-resolution'
+import { useWorktreesForRepo } from '@/store/slices/worktrees/listing/use-worktree-catalog'
+import { findMainWorktreeBranchForRepo } from '../../../../../../custom/renderer/pr-default-base-ref'
 import { useSourceControlBaseRefDefault } from './use-base-ref-default'
 
 export function useSourceControlBaseRefs({
@@ -40,13 +42,15 @@ export function useSourceControlBaseRefs({
 
   const normalizedWorktreeBaseRef = activeWorktreeBaseRef?.trim() || null
   const normalizedRepoBaseRef = activeRepoWorktreeBaseRef?.trim() || null
+  const repoWorktrees = useWorktreesForRepo(activeRepoId ?? '')
+  const mainWorktreeBranch = findMainWorktreeBranchForRepo(repoWorktrees, activeRepoId)
   const baseRefOwnedByWorktree = normalizedWorktreeBaseRef !== null
   const pinnedBaseRef = normalizedWorktreeBaseRef ?? normalizedRepoBaseRef
 
   const effectiveBaseRef = resolveSourceControlBaseRef({
     worktreeBaseRef: normalizedWorktreeBaseRef,
     reviewBaseRefName: hostedReview?.baseRefName,
-    repoBaseRef: normalizedRepoBaseRef,
+    repoBaseRef: normalizedRepoBaseRef ?? mainWorktreeBranch,
     defaultBaseRef
   })
   // Keep comparison separate from the effectiveBaseRef used for PR/rebase targets.

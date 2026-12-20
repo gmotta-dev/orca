@@ -26,6 +26,8 @@ import { runWithFinally } from '@/lib/run-with-finally'
 export type CreatePrIntentRunOptions = {
   // False when the click only offered a plain push; a rewritten branch then stops at the Force Push notice.
   allowForcePush?: boolean
+  // Explicit target base ref chosen in the Create PR base popover.
+  baseRef?: string
 }
 
 export function useSourceControlCreatePrIntentRun({
@@ -105,7 +107,8 @@ export function useSourceControlCreatePrIntentRun({
         // Preserve the UI provider so failed eligibility probes can synthesize the right host’s local prep steps.
         provider: provisionalHostedReviewProvider,
         // Pin the selected base across asynchronous commit/push steps.
-        baseRef: effectiveBaseRef ?? null,
+        baseRef: options?.baseRef?.trim() || effectiveBaseRef || null,
+        ...(options?.baseRef?.trim() ? { explicitBaseRef: true } : {}),
         // The run outlives navigation; its git answers stay on the copy it started from.
         pinnedCopy: resolveWorktreeGitCopyNow(activeWorktreeId, scope?.executionHostId)
       })

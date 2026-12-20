@@ -1,4 +1,5 @@
 import { useCallback, useEffect } from 'react'
+import { useProjectDefaultPrBaseRef } from '../../../../../../custom/renderer/pr-default-base-ref'
 import { useCreatePullRequestDialogFields } from '../../hosted-review/creation/useCreatePullRequestDialogFields'
 import { useHostedReviewStackParent } from '../../hosted-review/provider-actions/useHostedReviewStackParent'
 import { shouldHydratePullRequestGenerationResult } from '@/store/slices/hosted-review/generation/pull-request-generation'
@@ -94,6 +95,7 @@ export function useChecksPanelComposerState(model: ChecksPanelComposerStateInput
     commentResolutionLaunchAcceptedRef,
     updatePullRequestGenerationRecord
   } = model
+  const preferredBaseRef = useProjectDefaultPrBaseRef(repo, activeWorktree)
   const {
     aiGenerationEnabled: prAiGenerationEnabled,
     base: prBase,
@@ -133,6 +135,7 @@ export function useChecksPanelComposerState(model: ChecksPanelComposerStateInput
     branch,
     workspace: activeWorktree,
     eligibility: hostedReviewCreation,
+    currentBaseRef: preferredBaseRef,
     repo,
     settings: ownerSettings,
     target: ownerTarget,

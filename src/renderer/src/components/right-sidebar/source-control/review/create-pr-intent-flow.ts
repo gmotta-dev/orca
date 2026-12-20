@@ -22,6 +22,8 @@ export type CreatePrIntentRunToken = {
   branch: string
   provider: HostedReviewProvider
   baseRef?: string | null
+  /** True when the user explicitly picked a target base ref in the Create PR popover. */
+  explicitBaseRef?: boolean
   /**
    * The worktree copy the run started on, pinned with its transport: a same-path twin on another
    * host shares the id, and re-resolving later could land on it. Null refuses every call.
@@ -84,8 +86,9 @@ export function createPrIntentRunTokenMatches(
     token.worktreeId === current.worktreeId &&
     token.worktreePath === current.worktreePath &&
     token.branch === current.branch &&
-    normalizeCreatePrIntentBaseIdentityRef(token.baseRef) ===
-      normalizeCreatePrIntentBaseIdentityRef(current.baseRef)
+    (token.explicitBaseRef === true ||
+      normalizeCreatePrIntentBaseIdentityRef(token.baseRef) ===
+        normalizeCreatePrIntentBaseIdentityRef(current.baseRef))
   )
 }
 

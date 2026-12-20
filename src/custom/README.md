@@ -138,6 +138,17 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
   - `main/pr-post-merge-branch-update.ts` — safe `worktree-pull` / `fetch-ref` fast-forward helper.
   - `renderer/pr-base-branch-update-toast.ts` — toast notifications for updated/skipped base branches.
 
+### 17. Project-Default PR Base Branch, Header Base Picker Popover & Checks Tab Branch Flow
+
+- **How it works:**
+  - **Project-Default Base Resolution:** Aligns PR base branch defaults in both Source Control and Checks tabs with the New Workspace composer strategy: prefers explicit `worktree.baseRef`, then `repo.worktreeBaseRef` (project default branch), then the primary ("home") worktree's checked-out branch (validated on remote by the backend), before falling back to Git's `origin/HEAD` / `main` / `master`.
+  - **Explicit Base Picker Before Unattended PR Creation:** Hides the duplicate header `Create PR` button when the full PR composer is already visible below, and wraps the Source Control header `Create PR` button (`create_pr_intent`) in a confirmation popover (`CreatePrBasePopover`) using `CreateFromPicker` so you always see `head → base`, can pick any target branch (or set a new project default), and confirm before creating.
+  - **Open PR Branch Flow in Checks Tab:** Forwards `pr.baseRefName` onto `HostedReviewInfo` and renders a compact `head → base` indicator (`ChecksPanelReviewBranchFlow`) in the Checks tab header whenever a PR/MR is open.
+- **Files in `src/custom/`:**
+  - `renderer/pr-default-base-ref.ts` — `resolveProjectDefaultPrBaseRef` and `findMainWorktreeBranchForRepo` helpers.
+  - `renderer/CreatePrBasePopover.tsx` — confirmation popover with `CreateFromPicker` for the Source Control header `Create PR` button.
+  - `renderer/ChecksPanelReviewBranchFlow.tsx` — `head → base` row for the Checks tab open PR header.
+
 _(Note: Custom JSON Schema support was removed after upstream Orca added native `$schema` + SchemaStore validation.)_
 
 ---
@@ -168,7 +179,8 @@ When syncing with upstream Orca, these are the upstream files touched by this fo
   - `src/renderer/index.html`, `src/renderer/src/App.tsx`, `src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx`, `src/renderer/src/attention/unread/UnreadDockBadgeSync.tsx` — **Orca Custom** title/badge and Windows taskbar unread sync.
   - `src/renderer/src/components/tab-group/TabGroupSplitNodeTree.tsx`, `retained-pane/RetainedPaneHost.tsx`, `browser-pane/assemble-chrome/BrowserPaneOverlayLayer.tsx`, `emulator-pane/EmulatorPaneOverlayLayer.tsx` — collapsible left split pane (`Ctrl+Alt+X`) and global custom shortcut registration (`Shift+Alt+M`, `Ctrl+Shift+G` focus).
   - `src/shared/quick-open/quick-open-path-search.ts`, `src/renderer/src/components/file-actions/quick-open/quick-open-history-ranking.ts` — separator-free filename match scoring and score-aware history ranking in Quick Open (`Ctrl+P`).
-  - `src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx`, `listing/uncommitted-entry-row.tsx`, `listing/branch-entry-row.tsx`, `listing/tree-directory-rows.tsx` — keyboard arrow/Enter navigation and direct header Pull button in Source Control.
+  - `src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx`, `header-toolbar.tsx`, `header-review-actions.tsx`, `listing/uncommitted-entry-row.tsx`, `listing/branch-entry-row.tsx`, `listing/tree-directory-rows.tsx`, `sync/use-base-refs.ts`, `review/use-action-model.ts`, `review/use-action-dispatch.ts`, `review/use-create-pr-intent-run.ts`, `review/create-pr-intent-flow.ts` — keyboard arrow/Enter navigation, direct header Pull button, project-default PR base resolution, deduplicated header Create PR button, and `CreatePrBasePopover` target-branch confirmation.
+  - `src/shared/source-control/hosted-review/hosted-review-github.ts`, `src/renderer/src/components/right-sidebar/hosted-review/creation/use-create-pull-request-base-ref-discovery.ts`, `src/renderer/src/components/right-sidebar/checks-panel/presentation/active-content.tsx`, `checks-panel/refresh/use-checks-panel-git-status-effects.tsx`, `checks-panel/review-actions/use-checks-panel-composer-state.tsx` — forwards `pr.baseRefName`, aligns Checks tab PR composer with project-default base resolution, and renders `<ChecksPanelReviewBranchFlow />` (`head → base`) in the open PR header.
   - `src/renderer/src/components/right-sidebar/hosted-review/provider-actions/HostedReviewActions.tsx`, `use-hosted-review-actions.ts`, `hosted-review-github-actions.ts`, `src/renderer/src/components/github-item-dialog/land-pull-request/pr-actions-merge-menu.tsx`, `pr-actions-panel.tsx` — **Merge & update branch** dropdown option and toast feedback.
   - `src/renderer/src/components/agent/AgentLaunchPickerDropdown.tsx`, `AgentPickerAgentRail.tsx`, `AgentLaunchPickerPane.tsx`, `AgentLaunchSetupPanel.tsx`, `AgentLaunchSetupFooter.tsx`, `agent-launch-setup-state.ts`, `src/renderer/src/components/native-chat/session/options/controls/NativeChatSessionOptionPickerTrigger.tsx`, `NativeChatHarnessSwitcherPopover.tsx`, `NativeChatSessionOptionPickers.tsx` — `Shift+Alt+M` trigger marker, `Tab`/`Shift+Tab` zone cycling (Models ↔ Brands ↔ Effort), brand-rail arrow preview, non-blurring busy option writes on the effort slider, and effort preservation across model switches.
   - `src/renderer/src/assets/main.css` — imports `custom-markdown-overrides.css` and defines depth-aware project dividers, custom boxed project-card, curved chat connector, and tightened radius styles.

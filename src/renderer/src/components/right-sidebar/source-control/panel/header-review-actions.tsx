@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { PrimaryActionTooltip } from '../review/source-control-primary-action-tooltip'
 import { HostedReviewHeaderLink } from '../review/hosted-review-header-chrome'
+import { CreatePrBasePopover } from '../../../../../../custom/renderer/CreatePrBasePopover'
 
 export function HostedReviewToolbarLink({
   review,
@@ -28,11 +29,28 @@ export function HostedReviewToolbarLink({
 // The action model disables this while generating or creating; the composer footer owns progress.
 export function CreatePrHeaderButton({
   action,
-  onClick
+  onClick,
+  repoId,
+  headBranch,
+  defaultBaseRef
 }: {
   action: PrimaryAction
-  onClick: () => void
+  onClick: (baseRef?: string) => void
+  repoId?: string | null
+  headBranch?: string
+  defaultBaseRef?: string | null
 }): React.JSX.Element {
+  if (action.kind === 'create_pr_intent' && repoId) {
+    return (
+      <CreatePrBasePopover
+        action={action}
+        repoId={repoId}
+        headBranch={headBranch ?? ''}
+        defaultBaseRef={defaultBaseRef ?? null}
+        onConfirm={(baseRef) => onClick(baseRef)}
+      />
+    )
+  }
   return (
     <PrimaryActionTooltip action={action} side="bottom">
       <span className="inline-flex shrink-0">
@@ -40,7 +58,7 @@ export function CreatePrHeaderButton({
           type="button"
           size="xs"
           disabled={action.disabled}
-          onClick={onClick}
+          onClick={() => onClick()}
           className="h-6 shrink-0 px-2 text-[11px]"
         >
           {action.label}

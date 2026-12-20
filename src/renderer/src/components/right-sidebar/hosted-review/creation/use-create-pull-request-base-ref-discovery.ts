@@ -37,13 +37,20 @@ export function useCreatePullRequestBaseRefDiscovery({
   const [repoDefault, setRepoDefault] = useState<{ repoId: string; baseRef: string } | null>(null)
   const repoDefaultBaseRef = repoDefault?.repoId === repoId ? repoDefault.baseRef : null
   // Refs belong to the repo owner, which may differ from the focused host.
-  const repoHostId = useAppStateValue((s) => {
+  const repoInfo = useAppStateValue((s) => {
     const repo = findRepoForHost(s.repos, repoId, {
       settings: s.settings,
       hostId: scope?.executionHostId
     })
-    return repo ? getRepoExecutionHostId(repo) : null
+    return repo
+      ? {
+          hostId: getRepoExecutionHostId(repo),
+          worktreeBaseRef: repo.worktreeBaseRef?.trim() || null
+        }
+      : null
   })
+  const repoHostId = repoInfo?.hostId ?? null
+  const effectiveRepoDefaultBaseRef = repoInfo?.worktreeBaseRef ?? repoDefaultBaseRef
 
   // Resolve the repo default separately; eligibility’s defaultBaseRef can be the worktree’s own base.
   useEffect(() => {
@@ -65,11 +72,11 @@ export function useCreatePullRequestBaseRefDiscovery({
   }, [open, repoDefaultBaseRef, repoHostId, repoId, viewActive])
 
   useEffect(() => {
-    if (!viewActive || !open || base || !repoDefaultBaseRef) {
+    if (!viewActive || !open || base || !effectiveRepoDefaultBaseRef) {
       return
     }
-    setBase(repoDefaultBaseRef)
-  }, [base, open, repoDefaultBaseRef, setBase, viewActive])
+    setBase(effectiveRepoDefaultBaseRef)
+  }, [base, effectiveRepoDefaultBaseRef, open, setBase, viewActive])
 
   useEffect(() => {
     if (!viewActive || !open || !repoHostId || baseQuery.trim().length < 2) {
@@ -120,5 +127,5 @@ export function useCreatePullRequestBaseRefDiscovery({
     setBaseSearchPending
   ])
 
-  return repoDefaultBaseRef
+  return effectiveRepoDefaultBaseRef
 }

@@ -173,6 +173,9 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
           visibleCreatePrHeaderAction={visibleCreatePrHeaderAction}
           hostedReview={hostedReview}
           onCreatePrHeaderClick={handleCreatePrHeaderClick}
+          createPrRepoId={props.activeRepo.id}
+          createPrHeadBranch={branchName}
+          createPrDefaultBaseRef={model.effectiveBaseRef}
           onOpenHostedReviewInChecks={openHostedReviewInChecks}
           suppressedGitHubPRNumber={
             suppressedGitHubPRState?.status === 'matched' ? suppressedGitHubPRState.number : null

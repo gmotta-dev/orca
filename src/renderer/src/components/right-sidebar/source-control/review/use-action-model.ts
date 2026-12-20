@@ -223,7 +223,10 @@ export function useSourceControlActionModel({
     (!createPrHeaderAction.disabled || isCreatingPr || prGenerating)
       ? createPrHeaderAction
       : null
-  const visibleCreatePrHeaderAction = resolveVisibleCreatePrHeaderAction({ createPrHeaderAction })
+  // Hide the duplicate header Create PR button when the full PR composer is already rendered below.
+  const visibleCreatePrHeaderAction = directCreatePrAction
+    ? null
+    : resolveVisibleCreatePrHeaderAction({ createPrHeaderAction })
   const { rebaseBehindCount, rebaseBlockedByDirtyTree, rebaseContinueState } = rebaseMenu
   const dropdownItems = useMemo(
     () =>

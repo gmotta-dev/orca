@@ -155,18 +155,21 @@ export function useSourceControlActionDispatch({
     [handlePrimaryClick, primaryAction]
   )
 
-  const handleCreatePrHeaderClick = useCallback((): void => {
-    if (!createPrHeaderAction || createPrHeaderAction.disabled) {
-      return
-    }
-    if (createPrHeaderAction.kind === 'create_pr') {
-      void handleCreatePullRequest()
-      return
-    }
-    if (createPrHeaderAction.kind === 'create_pr_intent') {
-      void runCreatePrIntent()
-    }
-  }, [createPrHeaderAction, handleCreatePullRequest, runCreatePrIntent])
+  const handleCreatePrHeaderClick = useCallback(
+    (baseRef?: string): void => {
+      if (!createPrHeaderAction || createPrHeaderAction.disabled) {
+        return
+      }
+      if (createPrHeaderAction.kind === 'create_pr') {
+        void handleCreatePullRequest()
+        return
+      }
+      if (createPrHeaderAction.kind === 'create_pr_intent') {
+        void runCreatePrIntent(baseRef ? { baseRef } : undefined)
+      }
+    },
+    [createPrHeaderAction, handleCreatePullRequest, runCreatePrIntent]
+  )
 
   return {
     handleActionInvoke,
