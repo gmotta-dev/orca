@@ -11,19 +11,15 @@ import {
 } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { useProjectHostSetupProjection } from '@/store/projects/use-project-host-setup-projection'
 import { useRepoMap } from '@/store/repos/use-repository-catalog'
-import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
-import type { Repo } from '../../../../../../shared/repository/repo-types'
 import { openHeaderCreateComposer } from '../rows/header-create-workspace-target'
-import {
-  getRepoExecutionHostId,
-  getSettingsFocusedExecutionHostId
-} from '../../../../../../shared/execution-host/execution-host'
+import { getSettingsFocusedExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { getActiveSidebarWorkspaceId } from '../../../../../../shared/workspace/identity/workspace-scope'
 import { getPinnedWorktreeDisplayPolicy } from '../../../../../../shared/sidebar-list/row-types'
 import {
   getProjectGroupHeaderKey,
   isProjectSectionGroupKey
 } from '../../../../../../shared/sidebar-list/sections/group-keys'
+import { useProjectRail } from './ProjectRail'
 import { useMarkedSidebarRows } from './use-marked-sidebar-rows'
 import { selectWorktreeListReviewCacheInputs } from './review-cache-inputs'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
@@ -31,7 +27,13 @@ import { SidebarWorktreeListDialogs } from '../rows/ProjectGroupDialogs'
 import { SidebarWorktreeListEmptyState } from './EmptyState'
 import { VirtualizedWorktreeViewport } from '../viewport/VirtualizedWorktreeViewport'
 import { selectSidebarCycleOrigin } from '../navigation/sidebar-keyboard-cycle-state'
-import { markSidebarWorktreeActiveImmediately } from '../rows/option-dom'
+import {
+  handleCreateFolderWorkspace,
+  handleImmediateWorktreeActivate,
+  handleOpenRepoSettings,
+  handleOpenWorktreeVisibility,
+  handleRemoveProject
+} from './worktree-list-actions'
 import { EMPTY_PROJECT_GROUPS } from '../viewport/viewport-props'
 import { NOOP_WORKSPACE_BOARD_DRAG_PREVIEW_CALLBACK } from '../drag/drop-commit-context'
 import { useAgentSendTargetWorktreeId } from './use-agent-send-target'
@@ -68,37 +70,6 @@ type WorktreeListProps = {
 }
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
-
-const handleImmediateWorktreeActivate = (worktreeId: string, rowKey?: string): void => {
-  // Update the active row directly on pointer input to avoid virtualized rerender latency; store state reconciles afterward.
-  markSidebarWorktreeActiveImmediately(worktreeId, rowKey)
-}
-const handleOpenRepoSettings = (projectId: string, sectionId?: string): void => {
-  const state = getAppStoreState()
-  state.openSettingsTarget({ pane: 'repo', repoId: projectId, ...(sectionId ? { sectionId } : {}) })
-  state.openSettingsPage()
-}
-const handleOpenWorktreeVisibility = (repo: Repo): void => {
-  getAppStoreState().openModal('worktree-visibility', {
-    repoId: repo.id,
-    hostId: getRepoExecutionHostId(repo)
-  })
-}
-const handleRemoveProject = (repo: Repo): void => {
-  getAppStoreState().openModal('confirm-remove-folder', {
-    repoId: repo.id,
-    displayName: repo.displayName,
-    hostId: getRepoExecutionHostId(repo)
-  })
-}
-const handleCreateFolderWorkspace = (projectGroup: ProjectGroup): void => {
-  if (projectGroup.parentPath) {
-    getAppStoreState().openModal('new-workspace-composer', {
-      initialProjectGroupId: projectGroup.id,
-      telemetrySource: 'sidebar'
-    })
-  }
-}
 
 // Desktop windows consume main’s sidebar inputs; paired web clients derive their own view.
 const useSidebarListModel =
@@ -195,7 +166,7 @@ const WorktreeList = React.memo(function WorktreeList({
     [rowModel.occurrencePlan]
   )
   const effectiveCollapsedGroups = rowModel.effectiveCollapsedGroups
-  const { markedSectionRows, projectCollapseKeys } = useMarkedSidebarRows(rowModel, {
+  const { markedSectionRows: allRows, projectCollapseKeys } = useMarkedSidebarRows(rowModel, {
     visibleWorktrees,
     groupBy,
     repoMap,
@@ -204,6 +175,12 @@ const WorktreeList = React.memo(function WorktreeList({
     hidePoppedOut: filterState.hidePoppedOutWorkspaces,
     projectWindowScope
   })
+  const rail = useProjectRail(
+    allRows,
+    groupBy === 'repo' && !projectWindowScope,
+    Boolean(pendingRevealWorktree || pendingRevealSidebarRow || agentSendTargetWorktreeId)
+  )
+  const markedSectionRows = rail?.rows ?? allRows
   const projectSectionCount = useMemo(
     () =>
       new Set([
@@ -325,6 +302,7 @@ const WorktreeList = React.memo(function WorktreeList({
       <VirtualizedWorktreeViewport
         // Wake moves status headers; preserve viewport identity across those changes.
         key={`group:${groupBy}:host:${filterState.visibleWorkspaceHostIds?.join(',') ?? 'all'}:lineage`}
+        rail={rail}
         rows={markedSectionRows}
         hostOptions={rowModel.hostOptions}
         occurrencePlan={rowModel.occurrencePlan}

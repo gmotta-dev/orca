@@ -43,6 +43,7 @@ export function BotGroupRow({
   members,
   isActive,
   onOpen,
+  onShowGroup,
   onManageMembers,
   onDelete,
   dragHandle = false,
@@ -56,6 +57,7 @@ export function BotGroupRow({
   members: readonly Bot[]
   isActive: boolean
   onOpen: () => void
+  onShowGroup?: () => void
   onManageMembers: () => void
   onDelete: () => void
   dragHandle?: boolean
@@ -106,6 +108,10 @@ export function BotGroupRow({
       onOpen={() => {
         if (windowMarkerKey) {
           void focusWindowByKey(windowMarkerKey).catch(() => {})
+          return
+        }
+        if (onShowGroup) {
+          onShowGroup()
           return
         }
         void openBotGroup(group)

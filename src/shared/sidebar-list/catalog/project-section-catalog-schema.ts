@@ -1,4 +1,4 @@
-import { PROJECT_GROUP_ICON_PATTERN } from '../../project/groups/project-group-types'
+import { isProjectGroupIcon } from '../../project/groups/project-group-types'
 import * as z from 'zod'
 import { normalizedExecutionHostIdSchema as hostIdSchema } from '../../execution-host/execution-host-id-schema'
 import type { ProjectHostSetupMethod } from '../../project/project-types'
@@ -76,7 +76,7 @@ export const ProjectGroupSchema = z.object({
   tabOrder: z.number(),
   rootProjectOrder: salvagedOptional('rootProjectOrder', z.number().finite()),
   isCollapsed: z.boolean(),
-  icon: salvagedOptional('icon', z.string().regex(PROJECT_GROUP_ICON_PATTERN).nullable()),
+  icon: salvagedOptional('icon', z.string().refine(isProjectGroupIcon).nullable()),
   color: z.string().nullable(),
   createdAt: z.number(),
   updatedAt: z.number()

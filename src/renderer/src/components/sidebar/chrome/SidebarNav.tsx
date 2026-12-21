@@ -9,6 +9,7 @@ import { useMobileSidebarOnboardingBadge } from './mobile-sidebar-onboarding-bad
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { SidebarHorizontalNav } from './SidebarHorizontalNav'
 import { SetupGuideSidebarEntry } from '../../setup-guide/SetupGuideSidebarEntry'
 import { HideSidebarMenu, SIDEBAR_NAV_DIMMED_ICON_CLASS_NAME } from './sidebar-nav-controls'
 import { useTranslate } from '@/i18n/use-translate'
@@ -63,8 +64,12 @@ const LazySidebarTaskNavButton = lazyWithRetry(
 )
 
 const SidebarNav = React.memo(function SidebarNav({
+  searchOnly = false,
+  horizontal = false,
   projectScoped = false
 }: {
+  searchOnly?: boolean
+  horizontal?: boolean
   projectScoped?: boolean
 }) {
   const t = useTranslate()
@@ -100,7 +105,7 @@ const SidebarNav = React.memo(function SidebarNav({
   const skillsActive = activeView === 'skills'
   // The badge's paired-device lookup runs only while the list shows the Mobile row.
   const mobileOnboardingBadge = useMobileSidebarOnboardingBadge(
-    !projectScoped && showMobileButton && !appRailVisible
+    !searchOnly && !projectScoped && showMobileButton && !appRailVisible
   )
   const hideAutomationsButton = React.useCallback(() => {
     void updateSettings({ showAutomationsButton: false })
@@ -115,10 +120,37 @@ const SidebarNav = React.memo(function SidebarNav({
     void updateSettings({ showSkillsButton: false })
   }, [updateSettings])
 
+  if (horizontal) {
+    return (
+      <SidebarHorizontalNav
+        appRailVisible={appRailVisible}
+        showArtifactsButton={showArtifactsButton}
+        showSkillsButton={showSkillsButton}
+        showAutomationsButton={showAutomationsButton}
+        showMobileButton={showMobileButton}
+        showAgentDashboardButton={showAgentDashboardButton}
+        artifactsActive={artifactsActive}
+        skillsActive={skillsActive}
+        automationsActive={automationsActive}
+        mobileActive={mobileActive}
+        mobileBadgeVisible={mobileOnboardingBadge.visible}
+        onDismissMobileBadge={mobileOnboardingBadge.dismiss}
+        onOpenArtifacts={openArtifactsPage}
+        onOpenSkills={openSkillsPage}
+        onOpenAutomations={openAutomationsPage}
+        onOpenMobile={openMobilePage}
+        onHideArtifacts={hideArtifactsButton}
+        onHideSkills={hideSkillsButton}
+        onHideAutomations={hideAutomationsButton}
+        onHideMobile={hideMobileButton}
+        renderHideMenu={(onHide) => <HideSidebarMenu onHide={onHide} />}
+      />
+    )
+  }
   return (
     <div
       className="flex flex-col gap-0.5 px-2 pt-2 pb-1"
-      data-contextual-tour-target="sidebar-navigation"
+      data-contextual-tour-target={searchOnly ? undefined : 'sidebar-navigation'}
     >
       <button
         type="button"
@@ -161,7 +193,7 @@ const SidebarNav = React.memo(function SidebarNav({
           ))}
         </span>
       </button>
-      {projectScoped ? null : (
+      {projectScoped || searchOnly ? null : (
         <>
           <SetupGuideSidebarEntry />
           {appRailVisible ? null : (

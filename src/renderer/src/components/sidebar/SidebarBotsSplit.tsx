@@ -9,7 +9,13 @@ import {
   SIDEBAR_PROJECTS_MIN_LIST_HEIGHT,
   computeSidebarBotsMaxHeight
 } from '../../../../shared/sidebar-bots-height'
+import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { appStoreActions } from '@/store/actions'
+
+const LazySidebarBotsSection = lazyWithRetry(
+  () => import('../bots/SidebarBotsSection').then((m) => ({ default: m.SidebarBotsSection })),
+  { reloadKey: 'sidebar-bots-section' }
+)
 
 // The hook's numeric size; 0 renders the class's default 40% cap.
 const DEFAULT_CAP = 0
@@ -74,6 +80,36 @@ export function SidebarProjectsListSlot({
     >
       {children}
     </div>
+  )
+}
+
+export function SidebarBotsSplitHost({
+  shown,
+  rail = false,
+  onOpenBot,
+  projectsCollapsed = false,
+  projectsFirst = false
+}: {
+  shown: boolean
+  rail?: boolean
+  onOpenBot: () => void
+  projectsCollapsed?: boolean
+  projectsFirst?: boolean
+}): React.JSX.Element | null {
+  if (!shown) {
+    return null
+  }
+  const content = (
+    <React.Suspense fallback={null}>
+      <LazySidebarBotsSection rail={rail} onOpenBot={onOpenBot} reorderable={!rail} />
+    </React.Suspense>
+  )
+  return rail ? (
+    content
+  ) : (
+    <SidebarBotsSplit projectsCollapsed={projectsCollapsed} projectsFirst={projectsFirst}>
+      {content}
+    </SidebarBotsSplit>
   )
 }
 

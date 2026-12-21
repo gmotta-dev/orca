@@ -9,13 +9,13 @@ import {
   AgentPickerAgentRail,
   agentPickerBodyHeight,
   AgentPickerBlankTerminalPane,
-  cycleSwitcherZones,
   returnToAgentRail,
   SWITCHER_GEOMETRY,
   useAgentPickerRailPane,
   type AgentPickerAgentRailProps,
   type AgentPickerRailVariant
 } from './AgentPickerAgentRail'
+import { cycleSwitcherZones } from '../../../../custom/renderer/chat-model-picker-shortcut'
 import { AgentPickerChoiceRows, type AgentPickerChoice } from './agent-picker-search-rows'
 import { useRetiredAgentPickerDrafts } from './AgentLaunchPickerMenu'
 import {
@@ -111,17 +111,32 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
   const [searching, setSearching] = useState(() => Boolean(props.initialQuery?.trim()))
   const [matchingAgents, setMatchingAgents] = useState<readonly string[]>([])
   const scrollReveal = useScrollRevealScrollbar()
-  const refocusSearch = useRef(false)
+  const pickerRoot = useRef<HTMLDivElement>(null)
+  const pendingFocusTarget = useRef<'search' | 'effort' | null>(null)
   const pane: AgentPickerEntry | undefined =
     entries.find((entry) => entry.agent === paneAgent) ??
     entries.find((entry) => entry.rows.some(agentMenuRowReady)) ??
     entries.find((entry) => entry.surfaces.length > 0) ??
     entries[0]
   useEffect(() => {
-    if (!refocusSearch.current) {
+    const target = pendingFocusTarget.current
+    if (!target) {
       return
     }
-    refocusSearch.current = false
+    pendingFocusTarget.current = null
+    if (target === 'effort') {
+      const effort = pickerRoot.current?.querySelector<HTMLElement>(
+        '[role="slider"]:not([aria-disabled="true"])'
+      )
+      if (effort) {
+        effort.focus({ preventScroll: true })
+        return
+      }
+      pickerRoot.current
+        ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+        ?.focus({ preventScroll: true })
+      return
+    }
     railPane.searchSlot
       ?.querySelector<HTMLInputElement>('[cmdk-input]')
       ?.focus({ preventScroll: true })
@@ -170,8 +185,8 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
     )
   }
   const showPane = (next: Agent, focusSearch = false, picked?: AgentPickerDraft) => {
-    if (focusSearch && next !== pane.agent) {
-      refocusSearch.current = true
+    if (focusSearch && next !== pane.agent && pendingFocusTarget.current !== 'effort') {
+      pendingFocusTarget.current = 'search'
     }
     setSearchPick(picked)
     setPaneAgent(next)
@@ -218,6 +233,7 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
   const hasOpenAs = !props.selectAgentOnTab && entries.some((entry) => !entry.textGeneration)
   return (
     <div
+      ref={pickerRoot}
       {...scrollReveal}
       // Why: search and two model rows stay whole in a short window; the menu scrolls instead.
       className="scrollbar-sleek flex min-h-0 flex-col overflow-x-hidden overflow-y-auto [&_[cmdk-list]]:min-h-18 [&_[cmdk-root]]:min-h-28"
@@ -236,7 +252,17 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
       }
       data-agent-launch-picker="true"
       onKeyDownCapture={(event) => {
-        if (isSwitcher && cycleSwitcherZones(event, props.onClose)) {
+        if (
+          isSwitcher &&
+          cycleSwitcherZones(event, props.onClose, () => {
+            pendingFocusTarget.current = 'effort'
+            requestAnimationFrame(() => {
+              if (pendingFocusTarget.current === 'effort') {
+                pendingFocusTarget.current = null
+              }
+            })
+          })
+        ) {
           return
         }
         returnToAgentRail(event)

@@ -66,7 +66,11 @@ function TaskProviderShortcut({
   )
 }
 
-export function SidebarTaskNavButton(): React.JSX.Element | null {
+export function SidebarTaskNavButton({
+  horizontal = false
+}: {
+  horizontal?: boolean
+}): React.JSX.Element | null {
   const t = useTranslate()
   const openTaskPage = appStoreActions.openTaskPage
   const updateSettings = appStoreActions.updateSettings
@@ -155,6 +159,45 @@ export function SidebarTaskNavButton(): React.JSX.Element | null {
   }
 
   const tasksActive = activeView === 'tasks'
+  if (horizontal) {
+    const label = t('auto.components.sidebar.SidebarNav.fee535205b', 'Tasks')
+    return (
+      <ContextMenu>
+        <Tooltip>
+          <ContextMenuTrigger asChild>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                className="sidebar-rail-action"
+                aria-label={label}
+                data-contextual-tour-target="sidebar-tasks"
+                aria-current={tasksActive ? 'page' : undefined}
+                onPointerEnter={handlePrefetch}
+                onFocus={handlePrefetch}
+                onClick={() => openTaskPage()}
+              >
+                <List className="size-[18px]" />
+              </button>
+            </TooltipTrigger>
+          </ContextMenuTrigger>
+          <TooltipContent side="bottom" sideOffset={4}>
+            {label}
+          </TooltipContent>
+        </Tooltip>
+        <ContextMenuContent>
+          {visibleTaskProviders.map((taskSource) => (
+            <ContextMenuItem key={taskSource} onSelect={() => openTaskPage({ taskSource })}>
+              {taskSource}
+            </ContextMenuItem>
+          ))}
+          <ContextMenuItem onSelect={hideTasksButton}>
+            <EyeOff className="size-3.5" />
+            {t('auto.components.sidebar.SidebarNav.d599269755', 'Hide from sidebar')}
+          </ContextMenuItem>
+        </ContextMenuContent>
+      </ContextMenu>
+    )
+  }
 
   return (
     <ContextMenu>

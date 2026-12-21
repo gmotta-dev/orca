@@ -1,4 +1,11 @@
 {
+  "railIcons": {
+    "search": "Buscar ícones Lucide",
+    "empty": "Nenhum ícone encontrado",
+    "invalid": "Escolha um PNG, SVG, WebP ou JPG válido de até 256 KB.",
+    "upload": "Enviar ou soltar um ícone",
+    "size": "Recomendado 128 × 128 px, exibido em 18 × 18 px"
+  },
   "customGroup": {
     "auto": "Automático",
     "icon": "Ícone do grupo",
@@ -610,6 +617,7 @@
     }
   },
   "sidebar": {
+    "rail": { "all": "Todos os projetos", "room": "Conversa do grupo", "edit": "Editar grupo" },
     "projectsSection": {
       "collapse": "Recolher {{title}}",
       "expand": "Expandir {{title}}"

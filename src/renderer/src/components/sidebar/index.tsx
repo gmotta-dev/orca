@@ -1,3 +1,4 @@
+import { selectDrawsWorktreeCardCustom } from '@/store/appearance/worktree-card-style'
 import React, { useEffect, useMemo } from 'react'
 import {
   DndContext,
@@ -45,7 +46,7 @@ import { LocalGitToolchainScanBanner } from '../repo/toolchain/LocalGitToolchain
 import { SeveredTerminalDaemonBanner } from '../maintenance/terminal-daemon/SeveredTerminalDaemonBanner'
 import { StalledTerminalDaemonBanner } from '../maintenance/terminal-daemon/StalledTerminalDaemonBanner'
 import { WslSidebarAskSlot } from '../wsl-move/WslSidebarAskSlot'
-import { SidebarBotsSplit, SidebarProjectsListSlot } from './SidebarBotsSplit'
+import { SidebarBotsSplitHost, SidebarProjectsListSlot } from './SidebarBotsSplit'
 import { SidebarContentViewport } from './SidebarContentViewport'
 import { SidebarSectionDragOverlay, sidebarSectionDragModifiers } from './SidebarSectionDragOverlay'
 import { PROJECTS_SECTION_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
@@ -220,19 +221,20 @@ function Sidebar({
     [containerRef, dropOwnerRef, setScoped, sidebarOpen]
   )
 
-  const botsSection = botsShown ? (
-    <SidebarBotsSplit
+  const custom = useAppStore(selectDrawsWorktreeCardCustom)
+  const botsSection = (
+    <SidebarBotsSplitHost
       key="bots"
+      shown={botsShown}
+      rail={custom}
+      onOpenBot={closeWorkspaceBoard}
       projectsCollapsed={projectsCollapsed}
       projectsFirst={projectsFirst}
-    >
-      <React.Suspense fallback={null}>
-        <SidebarBotsSection onOpenBot={closeWorkspaceBoard} reorderable />
-      </React.Suspense>
-    </SidebarBotsSplit>
-  ) : null
+    />
+  )
   const projectsSection = (
     <React.Fragment key="projects">
+      {custom && !setScoped && sidebarBody !== 'agents' && <SidebarNav searchOnly />}
       <SidebarHeader
         activityInbox={activityInbox}
         activityBadgeTarget={setAgentBadgeTarget}
@@ -244,12 +246,8 @@ function Sidebar({
         projectsCollapseTarget={setProjectsCollapseTarget}
         projectScoped={projectScoped}
       />
-      {!isPairedWebClientWindow() && (
-        <>
-          <SeveredTerminalDaemonBanner />
-          <StalledTerminalDaemonBanner />
-        </>
-      )}
+      {!isPairedWebClientWindow() && <SeveredTerminalDaemonBanner />}
+      {!isPairedWebClientWindow() && <StalledTerminalDaemonBanner />}
       {projectScoped ? null : (
         <React.Suspense
           fallback={sidebarBody === 'agents' ? <div className="min-h-0 flex-1" /> : null}
@@ -362,7 +360,7 @@ function Sidebar({
                     <>
                       {/* The inbox lists only what needs you; workspace search stays with Workspaces. */}
                       {activityInbox && sidebarBody === 'agents' ? null : (
-                        <SidebarNav projectScoped={false} />
+                        <SidebarNav projectScoped={false} horizontal={custom} />
                       )}
                       {sections}
                     </>

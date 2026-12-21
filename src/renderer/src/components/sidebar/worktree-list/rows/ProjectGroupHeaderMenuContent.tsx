@@ -2,7 +2,7 @@ import React from 'react'
 import { Layers, RefreshCw, Palette, Shapes, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
-import { getRepoLucideIconOptions } from '@/components/repo/repo-icon'
+import { IconLibraryPicker } from '@/components/repo/IconLibraryPicker'
 import { REPO_COLORS } from '../../../../../../shared/repository/appearance/repo-badge-color'
 import {
   DropdownMenuSub,
@@ -108,19 +108,12 @@ export function ProjectGroupHeaderMenuContent({
               <Shapes className="size-3.5" />
               {t('customGroup.icon', 'Group icon')}
             </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent scrollable>
-              <DropdownMenuRadioGroup
-                value={projectGroup.icon ?? ''}
-                onValueChange={(icon) => void save({ icon: icon || null })}
-              >
-                <DropdownMenuRadioItem value="">{auto}</DropdownMenuRadioItem>
-                {getRepoLucideIconOptions().map(({ name, label: iconLabel, icon: Icon }) => (
-                  <DropdownMenuRadioItem key={name} value={name}>
-                    <Icon className="size-3.5" />
-                    {iconLabel}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
+            <DropdownMenuSubContent className="w-80 p-2" scrollable>
+              <DropdownMenuItem onSelect={() => void save({ icon: null })}>{auto}</DropdownMenuItem>
+              <IconLibraryPicker
+                selected={projectGroup.icon}
+                onPick={(icon) => void save({ icon: icon.type === 'image' ? icon.src : icon.name })}
+              />
             </DropdownMenuSubContent>
           </DropdownMenuSub>
           <DropdownMenuSub>

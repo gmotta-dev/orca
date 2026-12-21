@@ -55,3 +55,46 @@ export function LazyAddConnectorDialog(
     </Suspense>
   )
 }
+
+export function SidebarBotsDialogs({
+  newBotOpen,
+  setNewBotOpen,
+  importOpen,
+  setImportOpen,
+  editingGroup,
+  setEditingGroup,
+  availableBots,
+  onCreated
+}: {
+  newBotOpen: boolean
+  setNewBotOpen: (open: boolean) => void
+  importOpen: boolean
+  setImportOpen: (open: boolean) => void
+  editingGroup: ComponentProps<typeof BotGroupMembersDialog>['group'] | 'new' | null
+  setEditingGroup: (group: null) => void
+  availableBots: ComponentProps<typeof BotGroupMembersDialog>['availableBots']
+  onCreated: () => void
+}): React.JSX.Element {
+  return (
+    <>
+      {newBotOpen ? (
+        <LazyNewBotDialog
+          open={newBotOpen}
+          onOpenChange={setNewBotOpen}
+          onCreated={onCreated}
+          onImport={() => setImportOpen(true)}
+        />
+      ) : null}
+      {importOpen ? (
+        <LazyImportBotDialog open={importOpen} onOpenChange={setImportOpen} onCreated={onCreated} />
+      ) : null}
+      {editingGroup ? (
+        <LazyBotGroupMembersDialog
+          group={editingGroup === 'new' ? undefined : editingGroup}
+          availableBots={availableBots}
+          onClose={() => setEditingGroup(null)}
+        />
+      ) : null}
+    </>
+  )
+}

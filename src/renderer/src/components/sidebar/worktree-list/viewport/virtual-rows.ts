@@ -49,7 +49,7 @@ export function estimateRenderRowSize(
   if (row?.type === 'header') {
     const topSpace = shouldUseHeaderTopSpacing({ rows, index, firstHeaderIndex })
     return customCardStyle
-      ? 32 + (topSpace ? 8 : 0)
+      ? 36 + (topSpace ? 8 : 0)
       : GROUP_HEADER_ROW_HEIGHT + 6 + (topSpace ? SECONDARY_GROUP_HEADER_TOP_MARGIN : 0)
   }
   if (row?.type === 'imported-worktrees-card' || row?.type === 'new-external-worktrees-inbox') {

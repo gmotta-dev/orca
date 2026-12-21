@@ -14,6 +14,7 @@ import type { RepoHeaderProjectActions } from './repo-header-project-actions'
 export type SectionHeaderRowContext = {
   groupBy: WorktreeGroupBy
   customCardStyle?: boolean
+  focusProject?: (key: string) => void
   projectHeaderHostContexts?: ReadonlyMap<string, ProjectHeaderHostContext>
   collapsedGroups: Set<string>
   workspaceStatuses: readonly WorkspaceStatusDefinition[]

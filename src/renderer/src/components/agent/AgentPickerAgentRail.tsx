@@ -117,69 +117,6 @@ export function useAgentPickerRailPane() {
   }
 }
 
-/** Cycles Tab/Shift+Tab between the switcher's Model search, AI brand rail, and Effort slider. */
-export function cycleSwitcherZones(
-  event: KeyboardEvent<HTMLElement>,
-  onClose: () => void
-): boolean {
-  const target = event.target instanceof HTMLElement ? event.target : null
-  if (!target) {
-    return false
-  }
-  if (
-    event.key === 'Enter' &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.altKey &&
-    !event.shiftKey &&
-    target.matches('[role="slider"]')
-  ) {
-    event.preventDefault()
-    event.stopPropagation()
-    onClose()
-    return true
-  }
-  if (event.key !== 'Tab' || event.ctrlKey || event.metaKey || event.altKey) {
-    return false
-  }
-  const picker = event.currentTarget
-  const isVisible = (el: HTMLElement | null): el is HTMLElement =>
-    Boolean(el && el.getClientRects().length > 0 && !el.closest('[inert]'))
-  const search = picker.querySelector<HTMLElement>(
-    '[cmdk-input]:not(:disabled), [data-agent-picker-blank-terminal]'
-  )
-  const tablist = picker.querySelector<HTMLElement>('[role="tablist"]')
-  const railTab =
-    tablist?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]') ??
-    tablist?.querySelector<HTMLElement>('[role="tab"]') ??
-    null
-  const effort = picker.querySelector<HTMLElement>('[role="slider"]:not([aria-disabled="true"])')
-  const zones: { kind: 'search' | 'rail' | 'effort'; el: HTMLElement }[] = []
-  if (isVisible(search)) {
-    zones.push({ kind: 'search', el: search })
-  }
-  if (isVisible(railTab)) {
-    zones.push({ kind: 'rail', el: railTab })
-  }
-  if (isVisible(effort)) {
-    zones.push({ kind: 'effort', el: effort })
-  }
-  if (zones.length < 2) {
-    return false
-  }
-  let currentIdx = zones.findIndex((zone) =>
-    zone.kind === 'rail' ? Boolean(tablist?.contains(target)) : zone.el.contains(target)
-  )
-  if (currentIdx === -1) {
-    currentIdx = 0
-  }
-  const nextIdx = (currentIdx + (event.shiftKey ? -1 : 1) + zones.length) % zones.length
-  event.preventDefault()
-  event.stopPropagation()
-  zones[nextIdx].el.focus({ preventScroll: true })
-  return true
-}
-
 /** The picker's capture handler: Shift+Tab from the pane's search goes back to the browsed agent. */
 export function returnToAgentRail(event: KeyboardEvent<HTMLElement>) {
   if (

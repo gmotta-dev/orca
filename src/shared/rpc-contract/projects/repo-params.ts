@@ -1,4 +1,4 @@
-import { PROJECT_GROUP_ICON_PATTERN } from '../../project/groups/project-group-types'
+import { isProjectGroupIcon } from '../../project/groups/project-group-types'
 import { WorkspaceHookSettingsSchema } from '../../workspace-setup/hooks/workspace-hook-settings-schema'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
@@ -133,7 +133,7 @@ export const ProjectGroupUpdate = lazyZodSchema(() =>
       isCollapsed: z.boolean().optional(),
       tabOrder: OptionalFiniteNumber,
       rootProjectOrder: z.number().finite().nullable().optional(),
-      icon: z.string().regex(PROJECT_GROUP_ICON_PATTERN).nullable().optional(),
+      icon: z.string().refine(isProjectGroupIcon).nullable().optional(),
       color: OptionalString.nullable().optional()
     })
   })

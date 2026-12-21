@@ -1,4 +1,11 @@
 {
+  "railIcons": {
+    "search": "Search Lucide icons",
+    "empty": "No icons found",
+    "invalid": "Choose a valid PNG, SVG, WebP or JPG up to 256 KB.",
+    "upload": "Upload or drop an icon",
+    "size": "Recommended 128 × 128 px, displayed at 18 × 18 px"
+  },
   "customGroup": {
     "auto": "Automatic",
     "icon": "Group icon",
@@ -102,6 +109,7 @@
     "failed": "Failed to open the file."
   },
   "sidebar": {
+    "rail": { "all": "All projects", "room": "Group conversation", "edit": "Edit group" },
     "botsSplit": {
       "resize": "Resize bots and projects"
     },

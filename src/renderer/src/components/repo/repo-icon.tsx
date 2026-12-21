@@ -20,10 +20,10 @@ import {
   Shapes,
   Sparkles,
   SquareTerminal,
-  Wrench,
-  type LucideIcon
+  Wrench
 } from 'lucide-react'
 import type { RepoIcon } from '../../../../shared/repository/appearance/repo-icon'
+import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { cn } from '@/lib/class-names'
 import { softMarkColors } from '../../../../shared/repository/appearance/repo-badge-color'
 import { monogramFontScale } from '../../../../shared/repository/appearance/repo-monogram'
@@ -129,8 +129,29 @@ export const getRepoLucideIconOptions = createLocalizedCatalog(() => [
   { name: 'Box', label: translate('auto.components.repo.repo.icon.0ad395d475', 'Box'), icon: Box }
 ])
 
-export function getRepoLucideIcon(name: string | null | undefined): LucideIcon {
-  return getRepoLucideIconOptions().find((option) => option.name === name)?.icon ?? Folder
+const LibraryGlyph = lazyWithRetry(
+  () => import('./LucideLibrary').then((m) => ({ default: m.LibraryGlyph })),
+  { reloadKey: 'repo-library-glyph' }
+)
+
+export function RepoLucideGlyph({
+  name,
+  className,
+  color
+}: {
+  name: string
+  className?: string
+  color?: string
+}): React.JSX.Element {
+  const Icon = getRepoLucideIconOptions().find((option) => option.name === name)?.icon
+  const props = { className, style: color ? { color } : undefined }
+  return Icon ? (
+    <Icon {...props} />
+  ) : (
+    <React.Suspense fallback={<Folder {...props} />}>
+      <LibraryGlyph name={name} {...props} />
+    </React.Suspense>
+  )
 }
 
 export function RepoIconGlyph({
@@ -203,13 +224,13 @@ export function RepoIconGlyph({
     )
   }
 
-  const Icon = getRepoLucideIcon(repoIcon?.type === 'lucide' ? repoIcon.name : 'Folder')
   return (
     <span className={cn('inline-flex items-center justify-center', className)}>
-      {React.createElement(Icon, {
-        className: iconClassName,
-        style: color ? { color } : undefined
-      })}
+      <RepoLucideGlyph
+        name={repoIcon?.type === 'lucide' ? repoIcon.name : 'Folder'}
+        className={iconClassName}
+        color={color}
+      />
     </span>
   )
 }

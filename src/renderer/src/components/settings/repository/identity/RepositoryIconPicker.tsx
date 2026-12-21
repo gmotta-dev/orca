@@ -38,7 +38,7 @@ function getRepositoryIconLabel(repoIcon: RepoIcon | null | undefined, t: Transl
   if (repoIcon?.type === 'lucide') {
     const label =
       getRepoLucideIconOptions().find((option) => option.name === repoIcon.name)?.label ??
-      t('auto.components.repo.repo.icon.bed2674f9d', 'Folder')
+      repoIcon.name
     return t(
       'auto.components.settings.RepositoryIconPicker.lucideDescription',
       '{{label}} icon with repo color',

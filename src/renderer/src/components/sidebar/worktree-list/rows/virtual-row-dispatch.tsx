@@ -31,11 +31,6 @@ import {
 } from './notice-rows'
 import { renderWorktreeItemRow, type WorktreeItemRowContext } from './item-row'
 import { LineageGuides } from './lineage-guides'
-import {
-  getCustomProjectBoxRowPadding,
-  getCustomProjectBoxRowPosition,
-  renderProjectBoxBackdrops
-} from './custom-project-boxes'
 import { renderProjectWindowMarkerVirtualRow } from './ProjectWindowMarkerRow'
 import { renderWorktreeSectionHeaderRow } from './SectionHeader'
 import { getCollapsibleSectionHeaderKeys } from './header-event-guards'
@@ -148,9 +143,7 @@ export function renderWorktreeVirtualRow(
         ctx: ctx.header,
         row,
         vItem,
-        isActiveStickyHeader: ctx.customCardStyle
-          ? false
-          : ctx.activeStickyRef.current.groupIndex === vItem.index,
+        isActiveStickyHeader: ctx.activeStickyRef.current.groupIndex === vItem.index,
         hasStickyHost: ctx.activeStickyRef.current.hostIndex !== null,
         stickyPush: ctx.activeStickyRef.current.groupPush,
         hasHeaderTopSpacing: shouldUseHeaderTopSpacing({
@@ -226,8 +219,10 @@ export function renderWorktreeVirtualRow(
     ({ start, end }) => frame.root >= start && frame.root <= end
   )
 
-  const customBoxPos = getCustomProjectBoxRowPosition(ctx, vItem.index)
-  const rowPadding = getCustomProjectBoxRowPadding(customBoxPos, frame, vItem.index)
+  const flat = ctx.customCardStyle && ctx.groupBy === 'repo'
+  const rowPadding = flat
+    ? { top: 4, bottom: 2 }
+    : { top: frame.before, bottom: frame.closing + frame.after }
   const useFamilySurface = !ctx.customCardStyle && activeFamily && frame.root === vItem.index
 
   return (
@@ -238,8 +233,6 @@ export function renderWorktreeVirtualRow(
       data-worktree-virtual-row-key={String(vItem.key)}
       data-worktree-virtual-row-start={vItem.start}
       data-index={vItem.index}
-      data-custom-project-item={customBoxPos.inBox ? '' : undefined}
-      data-custom-sibling-worktree={customBoxPos.isSibling ? '' : undefined}
       ref={ctx.measureVirtualRowElement}
       data-workspace-status-drop-target={itemWorkspaceStatus ? '' : undefined}
       data-workspace-status={itemWorkspaceStatus ?? undefined}
@@ -251,7 +244,7 @@ export function renderWorktreeVirtualRow(
       )}
       style={{
         transform: getWorktreeVirtualRowTransform(vItem.start, itemPreviewOffset),
-        ...customBoxPos.style
+        marginLeft: flat ? -ctx.projection.frames[frame.root].left : undefined
       }}
       onDragOver={
         itemWorkspaceStatus
@@ -276,13 +269,13 @@ export function renderWorktreeVirtualRow(
             before={rowPadding.top}
             height={vItem.size}
             hidden={guidesInDraggedRange || familyHidden}
-            rowLeft={customBoxPos.inBox ? -11 : 0}
+            rowLeft={flat ? -6 : 0}
           />
         )}
         <div
           className={cn(
             'relative',
-            customBoxPos.inBox && 'px-[11px]',
+            flat && 'px-1.5',
             sourceHidden && 'pointer-events-none opacity-0'
           )}
         >
@@ -391,17 +384,6 @@ export function renderWorktreeVirtualRows(
 ): React.JSX.Element {
   return (
     <>
-      {renderProjectBoxBackdrops(
-        {
-          customCardStyle: ctx.customCardStyle,
-          groupBy: ctx.groupBy,
-          renderRows: ctx.renderRows,
-          firstHeaderIndex: ctx.firstHeaderIndex,
-          activeWorktreeId: ctx.item.activeWorktreeId,
-          activeWorkspaceExecutionHostId: ctx.item.activeWorkspaceExecutionHostId
-        },
-        virtualItems
-      )}
       {renderActiveFamilyBackdrops(ctx, virtualItems)}
       {virtualItems.map((vItem) => {
         const row = ctx.renderRows[vItem.index]

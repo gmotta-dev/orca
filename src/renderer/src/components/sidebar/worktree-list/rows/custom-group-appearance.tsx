@@ -1,10 +1,12 @@
 import React from 'react'
-import { getRepoLucideIcon } from '@/components/repo/repo-icon'
+import { Layers } from 'lucide-react'
+import { RepoIconGlyph } from '@/components/repo/repo-icon'
 import { appearancesFor } from '@/components/repo/RepoMark'
 import { useAppStore } from '@/store'
 import { repoMarkKey } from '../../../../../../shared/repository/appearance/repo-mark-appearance'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
-import { useTranslate } from '@/i18n/use-translate'
+import type { RenderRow } from '../listing/render-row'
+import type { SectionHeaderRowContext } from './section-header-row-context'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import { normalizeRepoBadgeColor } from '../../../../../../shared/repository/appearance/repo-badge-color'
 
@@ -28,43 +30,69 @@ function useGroupColors({ group, projects }: GroupProps): Colors {
 export function GroupMark(props: GroupProps): React.JSX.Element {
   const { group } = props
   const colors = useGroupColors(props)
-  if (group.icon) {
-    const Icon = getRepoLucideIcon(group.icon)
-    return React.createElement(Icon, { className: 'size-4 shrink-0', style: { color: colors[0] } })
+  if (!group.icon) {
+    return <Layers className="size-[18px] shrink-0" style={{ color: colors[0] }} />
   }
   return (
-    <span aria-hidden className="relative mr-0.5 size-4 shrink-0">
-      <span
-        className="absolute right-0 top-0 size-3.5 rounded-[3px]"
-        style={{ backgroundColor: colors[1] }}
-      />
-      <span
-        className="absolute bottom-0 left-0 size-3.5 rounded-[3px]"
-        style={{ backgroundColor: colors[0] }}
-      />
-    </span>
+    <RepoIconGlyph
+      repoIcon={
+        group.icon.startsWith('data:image/png;base64,')
+          ? { type: 'image', src: group.icon, source: 'upload' }
+          : { type: 'lucide', name: group.icon }
+      }
+      color={colors[0]}
+      className="size-[18px] shrink-0"
+      iconClassName="size-[18px]"
+    />
   )
 }
 
-export function GroupRule(props: GroupProps & { count: number }): React.JSX.Element {
-  const { count } = props
-  const colors = useGroupColors(props)
-  const t = useTranslate()
+export function FocusableProjectMark({
+  row,
+  group,
+  isPinnedHeader,
+  customBoxEnabled,
+  label,
+  collapseKey,
+  isHeaderCollapsed,
+  ctx,
+  children
+}: {
+  row: Extract<RenderRow, { type: 'header' }>
+  group: ProjectGroup | null
+  isPinnedHeader: boolean
+  customBoxEnabled: boolean
+  label: string
+  collapseKey: string
+  isHeaderCollapsed: boolean
+  ctx: SectionHeaderRowContext
+  children: React.ReactNode
+}): React.JSX.Element | null {
+  if (group) {
+    return <GroupMark group={group} projects={row.projectGroupRepos} />
+  }
+  if (isPinnedHeader) {
+    return null
+  }
+  if (!customBoxEnabled || !ctx.focusProject || (row.projectGroupDepth ?? 0) <= 0) {
+    return <>{children}</>
+  }
   return (
-    <>
-      <span
-        aria-hidden
-        className="mx-1 h-px flex-1 opacity-70"
-        style={{
-          backgroundImage: `linear-gradient(90deg, ${colors.join(', ')}, var(--border))`
-        }}
-      />
-      <span className="shrink-0 text-xs text-muted-foreground can-hover:group-hover:invisible can-hover:group-has-[button[aria-expanded=true]]:invisible can-hover:group-has-[:focus-visible]:invisible">
-        {t('customGroup.projects', '{{count}} projects', {
-          count,
-          defaultValue_one: '{{count}} project'
-        })}
-      </span>
-    </>
+    <button
+      type="button"
+      data-repo-header-actions=""
+      className="shrink-0 rounded focus-visible:ring-2 focus-visible:ring-ring"
+      aria-label={label}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation()
+        ctx.focusProject?.(collapseKey)
+        if (isHeaderCollapsed) {
+          ctx.toggleGroupWithScrollAnchor(collapseKey)
+        }
+      }}
+    >
+      {children}
+    </button>
   )
 }

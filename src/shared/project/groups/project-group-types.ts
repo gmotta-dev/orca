@@ -1,5 +1,13 @@
+import { sanitizeRepoIcon } from '../../repository/appearance/repo-icon'
 import type { RepoHookSettings } from '../../workspace-setup/orca-yaml-hook-types'
-export const PROJECT_GROUP_ICON_PATTERN = /^[A-Za-z][A-Za-z0-9]{0,63}$/
+const PROJECT_GROUP_ICON_PATTERN = /^[A-Za-z][A-Za-z0-9]{0,63}$/
+export function isProjectGroupIcon(value: string): boolean {
+  return (
+    PROJECT_GROUP_ICON_PATTERN.test(value) ||
+    (value.startsWith('data:image/png;base64,iVBORw0KGgo') &&
+      sanitizeRepoIcon({ type: 'image', source: 'upload', src: value })?.type === 'image')
+  )
+}
 export type ProjectGroupCreatedFrom = 'manual' | 'folder-scan' | 'migration'
 
 export type ProjectGroup = {

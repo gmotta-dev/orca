@@ -239,18 +239,18 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
             enterPick.current = false
           }}
           onKeyDownCapture={(event) => {
-            const enter = event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)
-            enterPick.current = mode === 'select' && enter && !isImeOwnedKeyboardEvent(event)
-            if (
-              !disabled &&
-              installed &&
-              !searching &&
-              !isImeOwnedKeyboardEvent(event) &&
+            const enter =
+              event.key === 'Enter' &&
+              !(event.target instanceof HTMLButtonElement) &&
+              !isImeOwnedKeyboardEvent(event)
+            const current = Boolean(
               enter &&
               event.currentTarget.querySelector(
                 '[cmdk-item][data-selected="true"][data-current="true"]'
               )
-            ) {
+            )
+            enterPick.current = mode === 'select' && enter && (!isSwitcher || current)
+            if (!disabled && installed && !searching && current) {
               event.preventDefault()
               event.stopPropagation()
               use(enterSurface)

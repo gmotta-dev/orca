@@ -1,11 +1,10 @@
 import { Suspense, useState } from 'react'
-import { Github, Image, Link2 } from 'lucide-react'
+import { Github, Link2 } from 'lucide-react'
 import type { RepoIcon } from '../../../../../../shared/repository/appearance/repo-icon'
 import { Button } from '../../../ui/button'
 import { Input } from '../../../ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../ui/tabs'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../../../ui/tooltip'
-import { getRepoLucideIconOptions } from '../../../repo/repo-icon'
+import { IconLibraryPicker, IconUpload } from '../../../repo/IconLibraryPicker'
 import { useTranslate } from '@/i18n/use-translate'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useRepositoryIconImagePicks } from './use-repository-icon-image-picks'
@@ -41,8 +40,7 @@ export function RepositoryIconTabs({
   const t = useTranslate()
   const [website, setWebsite] = useState('')
 
-  const { uploadImage: handleUploadImage, applyWebsiteFavicon } =
-    useRepositoryIconImagePicks(onSetIcon)
+  const { applyWebsiteFavicon } = useRepositoryIconImagePicks(onSetIcon)
   const handleUseWebsiteFavicon = (): void => {
     applyWebsiteFavicon(website)
   }
@@ -83,16 +81,7 @@ export function RepositoryIconTabs({
             "Used by default — GitHub always provides one, even when the owner hasn't set a custom image."
           )}
         </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="gap-2"
-          onClick={() => void handleUploadImage()}
-        >
-          <Image className="size-3.5" />
-          {t('auto.components.settings.RepositoryIconPicker.381b4844fd', 'Upload PNG')}
-        </Button>
+        <IconUpload onPick={onSetIcon} />
         <div className="flex gap-2">
           <Input
             value={website}
@@ -114,40 +103,10 @@ export function RepositoryIconTabs({
             {t('auto.components.settings.RepositoryIconPicker.cc1286e263', 'Favicon')}
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {t(
-            'auto.components.settings.RepositoryIconPicker.fde066a63b',
-            'PNG uploads must be 256KB or smaller.'
-          )}
-        </p>
       </TabsContent>
 
       <TabsContent value="icon" className="space-y-3">
-        <div className="grid grid-cols-10 gap-1.5">
-          {getRepoLucideIconOptions().map((option) => (
-            <Tooltip key={option.name}>
-              <TooltipTrigger asChild>
-                <Button
-                  type="button"
-                  variant={selectedLucideName === option.name ? 'secondary' : 'ghost'}
-                  size="icon-xs"
-                  className="size-8"
-                  onClick={() => onSetIcon({ type: 'lucide', name: option.name })}
-                  aria-label={t(
-                    'auto.components.settings.RepositoryIconPicker.useRepoIcon',
-                    'Use {{value0}} repo icon',
-                    { value0: option.label }
-                  )}
-                >
-                  <option.icon className="size-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent side="top" sideOffset={4}>
-                {option.label}
-              </TooltipContent>
-            </Tooltip>
-          ))}
-        </div>
+        <IconLibraryPicker selected={selectedLucideName} onPick={onSetIcon} />
       </TabsContent>
 
       <TabsContent value="emoji">

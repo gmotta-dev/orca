@@ -321,6 +321,7 @@ it('browses on a rail click and switches on the next message for a searched mode
   await act(async () => fireEvent.keyDown(search(), { key: 'Enter' }))
   expect(onSwitch).toHaveBeenLastCalledWith('codex', { model: 'GPT-6.1 Terra' })
   expect(onSet).not.toHaveBeenCalled()
+  await act(async () => fireEvent.keyDown(search(), { key: 'Enter' }))
   expect(document.querySelector('[data-agent-launch-picker]')).toBeNull()
 })
 
