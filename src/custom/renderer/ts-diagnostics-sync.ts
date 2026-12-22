@@ -7,13 +7,14 @@ import {
   ensureSidebarFocusShortcutInstalled,
   registerActiveMonacoEditor
 } from './sidebar-focus-navigation'
+import { useAppStore } from '@/store/index'
 import { useTsDiagnosticsStore } from './ts-diagnostics-store'
 import { registerNavigationModelContext } from '@/lib/editor/navigation/monaco-code-navigation'
 
 const TS_MARKER_OWNER = 'orca-ts-diagnostics'
 const ESLINT_MARKER_OWNER = 'orca-eslint-diagnostics'
 const TS_DEBOUNCE_MS = 450
-const ESLINT_DEBOUNCE_MS = 1000
+const ESLINT_DEBOUNCE_MS = 500
 const SUPPORTED_EXT = /\.(?:[cm]?[jt]sx?)$/i
 
 function countBySeverity(diagnostics: TsNavDiagnostic[]): { errors: number; warnings: number } {
@@ -38,15 +39,15 @@ function toMarkerData(
     startColumn: diag.startColumn,
     endLineNumber: diag.endLine,
     endColumn: diag.endColumn,
-    message:
-      diag.code !== undefined ? `${diag.message} (${diag.source}:${diag.code})` : diag.message,
+    message: diag.message,
     severity:
       diag.severity === 'error'
         ? monaco.MarkerSeverity.Error
         : diag.severity === 'warning'
           ? monaco.MarkerSeverity.Warning
           : monaco.MarkerSeverity.Info,
-    source: diag.source
+    source: diag.source,
+    ...(diag.code !== undefined ? { code: String(diag.code) } : {})
   }))
 }
 
@@ -111,18 +112,24 @@ export function installCustomTsEditorHooks(
   ensureSidebarFocusShortcutInstalled()
   const unregister = registerTsNavModelContext(params)
   const unregisterEditor = registerActiveMonacoEditor(params.fileId, editorInstance)
-  const disposeDiagnostics = installMonacoDiagnosticsSync(editorInstance, monaco, params.filePath)
+  const disposeDiagnostics = installMonacoDiagnosticsSync(
+    editorInstance,
+    monaco,
+    params.filePath,
+    params.fileId
+  )
   return () => {
+    disposeDiagnostics()
     unregister()
     unregisterEditor()
-    disposeDiagnostics()
   }
 }
 
 export function installMonacoDiagnosticsSync(
   editorInstance: Monaco.editor.IStandaloneCodeEditor,
   monaco: typeof Monaco,
-  filePath: string
+  filePath: string,
+  fileId?: string
 ): () => void {
   if (!SUPPORTED_EXT.test(filePath) || !window.api?.tsNav) {
     return () => {}
@@ -133,6 +140,7 @@ export function installMonacoDiagnosticsSync(
   let eslintRequestSeq = 0
   let tsTimer: ReturnType<typeof setTimeout> | null = null
   let eslintTimer: ReturnType<typeof setTimeout> | null = null
+  let lastContext: { worktreePath: string; filePath: string } | null = null
 
   const runTsDiagnostics = (): void => {
     const model = editorInstance.getModel()
@@ -143,6 +151,7 @@ export function installMonacoDiagnosticsSync(
     if (!context) {
       return
     }
+    lastContext = { worktreePath: context.worktreePath, filePath: context.filePath }
     const seq = ++tsRequestSeq
     void window.api.tsNav
       .diagnostics({
@@ -176,6 +185,7 @@ export function installMonacoDiagnosticsSync(
     if (!context) {
       return
     }
+    lastContext = { worktreePath: context.worktreePath, filePath: context.filePath }
     const seq = ++eslintRequestSeq
     void window.api.tsNav
       .eslintDiagnostics({
@@ -211,17 +221,49 @@ export function installMonacoDiagnosticsSync(
     eslintTimer = setTimeout(runEslintDiagnostics, ESLINT_DEBOUNCE_MS)
   }
 
+  const triggerImmediateRefresh = (): void => {
+    if (tsTimer !== null) {
+      clearTimeout(tsTimer)
+      tsTimer = null
+    }
+    if (eslintTimer !== null) {
+      clearTimeout(eslintTimer)
+      eslintTimer = null
+    }
+    runTsDiagnostics()
+    runEslintDiagnostics()
+  }
+
   const changeSub = editorInstance.onDidChangeModelContent(() => {
     scheduleAll()
   })
 
+  const modelSub = editorInstance.onDidChangeModel(() => {
+    scheduleAll()
+  })
+
+  let wasDirty = Boolean(
+    fileId && useAppStore.getState().openFiles.find((entry) => entry.id === fileId)?.isDirty
+  )
+  const unsubscribeSave = fileId
+    ? useAppStore.subscribe((state) => {
+        const isDirty = Boolean(state.openFiles.find((entry) => entry.id === fileId)?.isDirty)
+        if (wasDirty && !isDirty) {
+          triggerImmediateRefresh()
+        }
+        wasDirty = isDirty
+      })
+    : () => {}
+
   // Run initial diagnostics shortly after mount once model text is synced.
   tsTimer = setTimeout(runTsDiagnostics, 200)
-  eslintTimer = setTimeout(runEslintDiagnostics, 600)
+  eslintTimer = setTimeout(runEslintDiagnostics, 350)
 
   return () => {
     disposed = true
     changeSub.dispose()
+    modelSub.dispose()
+    unsubscribeSave()
     if (tsTimer !== null) {
       clearTimeout(tsTimer)
     }
@@ -229,9 +271,26 @@ export function installMonacoDiagnosticsSync(
       clearTimeout(eslintTimer)
     }
     const model = editorInstance.getModel()
+    const currentContext = model ? getTsNavModelContext(model.uri.toString()) : null
+    const cleanupContext = currentContext
+      ? { worktreePath: currentContext.worktreePath, filePath: currentContext.filePath }
+      : lastContext
     if (model && !model.isDisposed()) {
       monaco.editor.setModelMarkers(model, TS_MARKER_OWNER, [])
       monaco.editor.setModelMarkers(model, ESLINT_MARKER_OWNER, [])
+    }
+    if (cleanupContext && window.api?.tsNav) {
+      const stillOpenElsewhere = useAppStore
+        .getState()
+        .openFiles.some(
+          (entry) =>
+            entry.id !== fileId &&
+            entry.filePath.replace(/\\/g, '/').toLowerCase() ===
+              cleanupContext.filePath.replace(/\\/g, '/').toLowerCase()
+        )
+      if (!stillOpenElsewhere) {
+        void window.api.tsNav.closeFile(cleanupContext).catch(() => {})
+      }
     }
   }
 }

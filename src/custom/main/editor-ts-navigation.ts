@@ -8,7 +8,11 @@ import type {
   TsProjectCheckParams
 } from '../shared/ts-navigation-types'
 import { TsNavigationManager } from './ts-navigation-manager'
-import { runLocalEslintDiagnostics } from './eslint-local-diagnostics'
+import {
+  cancelLocalEslintForFile,
+  disposeLocalEslintDiagnostics,
+  runLocalEslintDiagnostics
+} from './eslint-local-diagnostics'
 import { runTsProjectCheck } from './ts-project-check'
 
 let manager: TsNavigationManager | null = null
@@ -27,6 +31,7 @@ export function registerEditorTsNavigationHandlers(): void {
 
   ipcMain.handle('tsNav:closeFile', (_event, params: TsNavCloseFileParams) => {
     getManager().closeFile(params)
+    cancelLocalEslintForFile(params.filePath)
   })
 
   ipcMain.handle('tsNav:definition', (_event, params: TsNavPositionParams) =>
@@ -64,5 +69,6 @@ export function registerEditorTsNavigationHandlers(): void {
   app.once('will-quit', () => {
     manager?.disposeAll()
     manager = null
+    disposeLocalEslintDiagnostics()
   })
 }

@@ -35,10 +35,11 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
 
 ### 4. Live Diagnostics (TypeScript + Project-Local ESLint) & File Explorer Error Highlighting
 
-- **How it works:** Displays live red/yellow squiggles in Monaco from `tsserver` (`syntacticDiagnosticsSync` + `semanticDiagnosticsSync`) and, for projects that have `eslint` installed locally in `node_modules`, runs the project's local ESLint in the background (`--stdin --format json`) and surfaces lint errors/warnings inline. Projects without local ESLint are skipped with zero overhead. Files with errors/warnings and their ancestor folders are highlighted in red/amber with count badges in the File Explorer (VS Code-style).
+- **How it works:** Displays live red/yellow squiggles in Monaco from `tsserver` (`syntacticDiagnosticsSync` + `semanticDiagnosticsSync`) and, for projects with local `eslint` and an ESLint config (flat `eslint.config.{js,mjs,cjs,ts,mts,cts}` or legacy `.eslintrc.*` / `package.json#eslintConfig`, including pnpm monorepos with per-app configs like `apps/web` or `apps/mobile`), runs a persistent per-config-directory ESLint worker in the Electron main process (LRU cap of 3 workers, 5-minute idle shutdown, automatic config mtime reload, ignored-file skipping, and stale-run cancellation). Diagnostics trigger on file open, debounced edits, and file save, rendering native Monaco markers with rule IDs on hover (`eslint(rule-id)`) and clean teardown on tab/app close. Projects without local ESLint or config are skipped with zero overhead. Files with errors/warnings and their ancestor folders are highlighted in red/amber with count badges in the File Explorer (VS Code-style).
 - **Files in `src/custom/`:**
-  - `main/eslint-local-diagnostics.ts` — project-local ESLint runner.
-  - `renderer/ts-diagnostics-sync.ts` — debounced Monaco marker sync for TS and ESLint + `useCustomTsEditor` hook.
+  - `main/eslint-project-resolver.ts` — workspace/monorepo ESLint config and local `node_modules/eslint` resolver + range/message normalizer.
+  - `main/eslint-worker-script.ts`, `main/eslint-local-diagnostics.ts`, `main/eslint-local-diagnostics.test.ts` — persistent per-config-directory ESLint worker pool with request coalescing, cancellation, and idle/exit teardown.
+  - `renderer/ts-diagnostics-sync.ts` — debounced + save-triggered Monaco marker sync for TS and ESLint + `useCustomTsEditor` hook.
   - `renderer/ts-diagnostics-store.ts` — Zustand store tracking per-file error/warning counts for File Explorer highlighting.
 
 ### 5. Unsaved Changes Panel in the File Explorer
