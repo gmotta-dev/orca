@@ -224,8 +224,15 @@ export function renderWorktreeVirtualRow(
   const customTreeInfo =
     flat && !frame.guides ? getCustomProjectTreeRowInfo(ctx.renderRows, vItem.index) : null
   const customTreeIndent = customTreeInfo ? Math.min(customTreeInfo.depth, 3) * 14 : 0
+  const treeStyle: (React.CSSProperties & { '--custom-tree-line-left': string }) | undefined =
+    customTreeIndent > 0
+      ? {
+          paddingLeft: 38 + customTreeIndent,
+          '--custom-tree-line-left': `${24 + customTreeIndent}px`
+        }
+      : undefined
   const rowPadding = flat
-    ? { top: customTreeInfo?.isFirst ? 3 : 1, bottom: customTreeInfo?.isLast ? 2 : 1 }
+    ? { top: customTreeInfo?.isFirst ? 1 : 2, bottom: 2 }
     : { top: frame.before, bottom: frame.closing + frame.after }
   const effectiveFrame = customTreeInfo ? { ...frame, left: 0 } : frame
   const useFamilySurface = !ctx.customCardStyle && activeFamily && frame.root === vItem.index
@@ -281,20 +288,13 @@ export function renderWorktreeVirtualRow(
         <div
           className={cn(
             'relative',
-            flat && (customTreeInfo ? 'pr-1.5 pl-[24px]' : 'px-1.5'),
+            flat && (customTreeInfo ? 'pr-1.5 pl-[38px]' : 'px-1.5'),
             sourceHidden && 'pointer-events-none opacity-0'
           )}
           data-custom-project-tree-row={customTreeInfo ? '' : undefined}
           data-custom-project-tree-first={customTreeInfo?.isFirst ? '' : undefined}
           data-custom-project-tree-last={customTreeInfo?.isLast ? '' : undefined}
-          style={
-            customTreeInfo && customTreeIndent > 0
-              ? ({
-                  paddingLeft: 24 + customTreeIndent,
-                  '--custom-tree-line-left': `${14 + customTreeIndent}px`
-                } as React.CSSProperties)
-              : undefined
-          }
+          style={treeStyle}
         >
           {folder
             ? renderFolderWorkspaceOption({

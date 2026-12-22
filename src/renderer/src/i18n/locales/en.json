@@ -109,7 +109,7 @@
     "failed": "Failed to open the file."
   },
   "sidebar": {
-    "rail": { "all": "All projects", "room": "Group conversation", "edit": "Edit group" },
+    "rail": { "room": "Group conversation", "edit": "Edit group" },
     "botsSplit": {
       "resize": "Resize bots and projects"
     },

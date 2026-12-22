@@ -1,4 +1,3 @@
-import { ProjectRail } from '../listing/ProjectRail'
 import { useRuntimeProjectViewport } from '@/hooks/ipc-events/workspace-catalog/runtime-project-viewport'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
@@ -206,6 +205,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   })
 
   const { virtualItems, measureVirtualRowElement } = useVirtualRowMeasurementSync({
+    customCardStyle,
     renderRows,
     virtualization,
     scrollRef,
@@ -359,57 +359,53 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   })
 
   return (
-    <div className="flex min-h-0 flex-1">
-      {props.rail && <ProjectRail rail={props.rail} header={rowContext.header} />}
+    <div
+      data-worktree-sidebar-container
+      data-contextual-tour-target="workspace-list"
+      className="relative min-h-0 min-w-0 flex-1"
+    >
       <div
-        data-single-project={props.rail?.single || undefined}
-        data-worktree-sidebar-container
-        data-contextual-tour-target="workspace-list"
-        className="relative min-h-0 min-w-0 flex-1"
+        ref={setScrollRootRef}
+        data-worktree-sidebar
+        data-worktree-custom-style={customCardStyle ? '' : undefined}
+        tabIndex={0}
+        role="listbox"
+        aria-label={t('auto.components.sidebar.WorktreeList.bfbedc547b', 'Worktrees')}
+        aria-orientation="vertical"
+        aria-multiselectable="true"
+        aria-activedescendant={getActiveDescendantOptionId({
+          activeWorktreeId: props.focusedWorktree?.id ?? rowProps.activeWorktreeId,
+          activeWorkspaceExecutionHostId: props.focusedWorktree
+            ? (props.focusedWorkspaceExecutionHostId ?? null)
+            : rowProps.activeWorkspaceExecutionHostId,
+          primaryActiveRowKey: primaryActive.primaryActiveWorktreeRow?.rowKey,
+          pinnedDisplayPolicy,
+          renderRows,
+          virtualItems
+        })}
+        {...keyboardNav.containerProps}
+        onPointerDown={handleScrollPointerDown}
+        onTouchMove={markDirectScrollInput}
+        onWheel={markDirectScrollInput}
+        onDragOver={nativeDrag.handleWorktreeDragOver}
+        onDrop={nativeDrag.handleWorktreeDrop}
+        className="worktree-sidebar-scrollbar h-full overflow-y-auto overflow-x-hidden pl-1 outline-none not-data-[pointer-focus]:focus-visible:ring-1 not-data-[pointer-focus]:focus-visible:ring-ring not-data-[pointer-focus]:focus-visible:ring-inset pt-px"
+        style={WORKTREE_SIDEBAR_SCROLL_STYLE}
       >
         <div
-          ref={setScrollRootRef}
-          data-worktree-sidebar
-          data-worktree-custom-style={customCardStyle ? '' : undefined}
-          tabIndex={0}
-          role="listbox"
-          aria-label={t('auto.components.sidebar.WorktreeList.bfbedc547b', 'Worktrees')}
-          aria-orientation="vertical"
-          aria-multiselectable="true"
-          aria-activedescendant={getActiveDescendantOptionId({
-            activeWorktreeId: props.focusedWorktree?.id ?? rowProps.activeWorktreeId,
-            activeWorkspaceExecutionHostId: props.focusedWorktree
-              ? (props.focusedWorkspaceExecutionHostId ?? null)
-              : rowProps.activeWorkspaceExecutionHostId,
-            primaryActiveRowKey: primaryActive.primaryActiveWorktreeRow?.rowKey,
-            pinnedDisplayPolicy,
-            renderRows,
-            virtualItems
-          })}
-          {...keyboardNav.containerProps}
-          onPointerDown={handleScrollPointerDown}
-          onTouchMove={markDirectScrollInput}
-          onWheel={markDirectScrollInput}
-          onDragOver={nativeDrag.handleWorktreeDragOver}
-          onDrop={nativeDrag.handleWorktreeDrop}
-          className="worktree-sidebar-scrollbar h-full overflow-y-auto overflow-x-hidden pl-1 outline-none not-data-[pointer-focus]:focus-visible:ring-1 not-data-[pointer-focus]:focus-visible:ring-ring not-data-[pointer-focus]:focus-visible:ring-inset pt-px"
-          style={WORKTREE_SIDEBAR_SCROLL_STYLE}
+          role="presentation"
+          data-worktree-sidebar-content
+          className="relative w-full"
+          style={{ height: `${virtualization.virtualizer.getTotalSize()}px` }}
         >
-          <div
-            role="presentation"
-            data-worktree-sidebar-content
-            className="relative w-full"
-            style={{ height: `${virtualization.virtualizer.getTotalSize()}px` }}
-          >
-            {renderWorktreeSidebarDropIndicators({
-              headerDrag,
-              worktreeDragState: runtime.worktreeDragState
-            })}
-            {renderWorktreeVirtualRows(rowContext, virtualItems, t)}
-          </div>
+          {renderWorktreeSidebarDropIndicators({
+            headerDrag,
+            worktreeDragState: runtime.worktreeDragState
+          })}
+          {renderWorktreeVirtualRows(rowContext, virtualItems, t)}
         </div>
-        {showScrollToTop ? <WorktreeListScrollToTopButton onClick={scrollToTop} /> : null}
       </div>
+      {showScrollToTop ? <WorktreeListScrollToTopButton onClick={scrollToTop} /> : null}
     </div>
   )
 })

@@ -34,6 +34,7 @@ export function countRecordKeysByReference(record: Record<string, unknown>): num
 
 // Measure only nodes matching their virtual keys and publish sticky-header slots for rendering.
 export function useVirtualRowMeasurementSync(args: {
+  customCardStyle: boolean
   renderRows: RenderRow[]
   virtualization: WorktreeListVirtualizer
   scrollRef: React.RefObject<HTMLDivElement | null>
@@ -56,6 +57,7 @@ export function useVirtualRowMeasurementSync(args: {
   const totalSize = virtualizer.getTotalSize()
   const virtualItems = virtualizer.getVirtualItems()
   const activeStickyIndexes = getActiveStickyIndexesForScroll({
+    customCardStyle: args.customCardStyle,
     rows: renderRows,
     rangeStartIndex: virtualization.stickyRangeStartIndexRef.current,
     scrollOffset: virtualizer.scrollOffset ?? scrollOffsetRef.current,

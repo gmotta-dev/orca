@@ -19,7 +19,6 @@ import {
   getProjectGroupHeaderKey,
   isProjectSectionGroupKey
 } from '../../../../../../shared/sidebar-list/sections/group-keys'
-import { useProjectRail } from './ProjectRail'
 import { useMarkedSidebarRows } from './use-marked-sidebar-rows'
 import { selectWorktreeListReviewCacheInputs } from './review-cache-inputs'
 import type { VirtualizedScrollAnchor } from '@/lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
@@ -166,7 +165,7 @@ const WorktreeList = React.memo(function WorktreeList({
     [rowModel.occurrencePlan]
   )
   const effectiveCollapsedGroups = rowModel.effectiveCollapsedGroups
-  const { markedSectionRows: allRows, projectCollapseKeys } = useMarkedSidebarRows(rowModel, {
+  const { markedSectionRows, projectCollapseKeys } = useMarkedSidebarRows(rowModel, {
     visibleWorktrees,
     groupBy,
     repoMap,
@@ -175,12 +174,6 @@ const WorktreeList = React.memo(function WorktreeList({
     hidePoppedOut: filterState.hidePoppedOutWorkspaces,
     projectWindowScope
   })
-  const rail = useProjectRail(
-    allRows,
-    groupBy === 'repo' && !projectWindowScope,
-    Boolean(pendingRevealWorktree || pendingRevealSidebarRow || agentSendTargetWorktreeId)
-  )
-  const markedSectionRows = rail?.rows ?? allRows
   const projectSectionCount = useMemo(
     () =>
       new Set([
@@ -302,7 +295,6 @@ const WorktreeList = React.memo(function WorktreeList({
       <VirtualizedWorktreeViewport
         // Wake moves status headers; preserve viewport identity across those changes.
         key={`group:${groupBy}:host:${filterState.visibleWorkspaceHostIds?.join(',') ?? 'all'}:lineage`}
-        rail={rail}
         rows={markedSectionRows}
         hostOptions={rowModel.hostOptions}
         occurrencePlan={rowModel.occurrencePlan}

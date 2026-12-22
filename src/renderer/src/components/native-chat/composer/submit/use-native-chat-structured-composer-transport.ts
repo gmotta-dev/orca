@@ -1,3 +1,4 @@
+import { noteNativeChatPrompt } from './native-chat-prompt-activity'
 import { openNativeChatAccountUsageModal } from '@/components/native-chat/usage/native-chat-account-usage-modal'
 import { useNativeChatMcpTray } from '@/components/native-chat/mcp/use-native-chat-mcp-tray'
 import { useStructuredAgentSessionHostCapabilityState } from '@/runtime/native-chat/host-capabilities/structured-agent-session-host-capability'
@@ -182,7 +183,7 @@ export function useNativeChatStructuredComposerTransport(args: {
           onError(nativeChatSessionAttachmentNotReadyNotice(props.agent, true))
           return false
         }
-        return sendThroughLaunch(text, requiresSession, () =>
+        const admission = sendThroughLaunch(text, requiresSession, () =>
           controller.send(
             text,
             attachments.map(({ path, connectionId }) => ({
@@ -193,6 +194,10 @@ export function useNativeChatStructuredComposerTransport(args: {
             ...request
           )
         )
+        if (admission !== false) {
+          noteNativeChatPrompt(props.tabId)
+        }
+        return admission
       },
       dispatchCommand: (
         text: string,
@@ -278,6 +283,7 @@ export function useNativeChatStructuredComposerTransport(args: {
     optionPickerRequest,
     props.agent,
     props.sessionId,
+    props.tabId,
     props.target,
     sendBlockedReason,
     sendThroughLaunch,

@@ -25,6 +25,15 @@ export function shouldUseHeaderTopSpacing(args: {
   return args.index !== args.firstHeaderIndex && !followsCollapsedPinnedHeader
 }
 
+function headerHeight(row: RenderRow | undefined, custom?: boolean): number {
+  return custom &&
+    row?.type === 'header' &&
+    row.key !== PINNED_GROUP_KEY &&
+    (row.repo || row.projectGroup)
+    ? 36
+    : GROUP_HEADER_ROW_HEIGHT
+}
+
 export function estimateRenderRowSize(
   rows: readonly RenderRow[],
   index: number,
@@ -33,24 +42,15 @@ export function estimateRenderRowSize(
   customCardStyle = false
 ): number {
   const row = rows[index]
-  if (row?.type === 'host-header') {
-    return (
-      HOST_HEADER_ROW_HEIGHT +
-      6 +
-      (shouldUseHeaderTopSpacing({
-        rows,
-        index,
-        firstHeaderIndex
-      })
-        ? SECONDARY_GROUP_HEADER_TOP_MARGIN
-        : 0)
-    )
-  }
-  if (row?.type === 'header') {
+  if (row?.type === 'host-header' || row?.type === 'header') {
     const topSpace = shouldUseHeaderTopSpacing({ rows, index, firstHeaderIndex })
-    return customCardStyle
-      ? 34 + (topSpace ? 6 : 0)
-      : GROUP_HEADER_ROW_HEIGHT + 6 + (topSpace ? SECONDARY_GROUP_HEADER_TOP_MARGIN : 0)
+    const height =
+      row.type === 'host-header' ? HOST_HEADER_ROW_HEIGHT : headerHeight(row, customCardStyle)
+    const margin =
+      row.type === 'header' && height !== GROUP_HEADER_ROW_HEIGHT
+        ? 6
+        : SECONDARY_GROUP_HEADER_TOP_MARGIN
+    return height + 6 + (topSpace ? margin : 0)
   }
   if (row?.type === 'imported-worktrees-card' || row?.type === 'new-external-worktrees-inbox') {
     return IMPORTED_WORKTREES_LINE_ROW_HEIGHT + 6
@@ -162,6 +162,7 @@ function getHostStickyIndexes(rows: readonly RenderRow[], sticky: readonly numbe
 
 /** Keep the host pinned while groups hand off below it; without hosts, use a single sticky tier. */
 export function getActiveStickyIndexesForScroll(args: {
+  customCardStyle?: boolean
   rows: readonly RenderRow[]
   rangeStartIndex: number
   scrollOffset: number
@@ -245,12 +246,11 @@ export function getActiveStickyIndexesForScroll(args: {
     groupIndex === null
       ? undefined
       : args.stickyHeaderIndexes[args.stickyHeaderIndexes.indexOf(groupIndex) + 1]
+  const groupRow = groupIndex === null ? undefined : args.rows[groupIndex]
+  const pinnedTop = hostIndex !== null ? HOST_STICKY_PINNED_HEIGHT : 0
   const groupPush =
     nextStickyAfterGroup !== undefined && args.rows[nextStickyAfterGroup]?.type === 'host-header'
-      ? pushBy(
-          nextStickyAfterGroup,
-          (hostIndex !== null ? HOST_STICKY_PINNED_HEIGHT : 0) + GROUP_HEADER_ROW_HEIGHT
-        )
+      ? pushBy(nextStickyAfterGroup, pinnedTop + headerHeight(groupRow, args.customCardStyle))
       : null
 
   return { hostIndex, groupIndex, hostPush, groupPush }

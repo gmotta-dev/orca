@@ -1,3 +1,4 @@
+import { noteNativeChatPrompt } from './native-chat-prompt-activity'
 import { readNativeChatComposerDraft } from '../../drafts/native-chat-composer-draft-store'
 import { formatAgentTypeLabel } from '../../../../../../shared/agent-status/presentation/agent-type-label'
 import { serializeNativeChatAgentReferences } from '../pickers/native-chat-agent-reference-send'
@@ -176,6 +177,9 @@ export function useNativeChatPtyComposerSend(args: {
           }
         }
       } else {
+        if (pendingHandle) {
+          noteNativeChatPrompt(args.terminalTabId)
+        }
         pendingId = args.onOptimisticSend?.(text, imagePaths, retry !== undefined)
         if (pendingHandle) {
           args.trackPendingSend(pendingHandle, pendingId)

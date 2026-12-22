@@ -6,7 +6,7 @@ import React from 'react'
 import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
-import { FocusableProjectMark } from './custom-group-appearance'
+import { GroupMark } from './custom-group-appearance'
 import { SectionMark } from './SectionMark'
 import { RepoForkIndicator } from '@/components/repo/repo-fork-indicator'
 
@@ -159,12 +159,7 @@ export function renderWorktreeSectionHeaderRow(
       onToggle={toggleHeader}
     />
   ) : null
-  const customBox = getCustomProjectBoxHeaderConfig(
-    ctx.customCardStyle,
-    ctx.groupBy,
-    row,
-    repoHeaderColor
-  )
+  const customBox = getCustomProjectBoxHeaderConfig(ctx.customCardStyle, ctx.groupBy, row)
   const { group } = customBox
   const flat = Boolean(group || customBox.enabled)
   return (
@@ -246,7 +241,7 @@ export function renderWorktreeSectionHeaderRow(
             data-workspace-pin-drop-target={isPinnedHeader ? '' : undefined}
             className={cn(
               'group relative flex items-center gap-1.5 pr-2 text-left transition-all',
-              flat ? 'mx-1.5 h-7 w-[calc(100%-0.75rem)] rounded-[5px]' : 'h-7 w-full',
+              flat ? 'mx-1.5 h-9 w-[calc(100%-0.75rem)] rounded-full' : 'h-7 w-full',
               (isDraggableRepoHeader || isDraggableProjectGroupHeader) && 'select-none',
               canToggle &&
                 !(isDraggableRepoHeader || isDraggableProjectGroupHeader) &&
@@ -321,18 +316,16 @@ export function renderWorktreeSectionHeaderRow(
                   'cursor-grab active:cursor-grabbing'
               )}
             >
-              <FocusableProjectMark
-                row={row}
-                group={group}
-                isPinnedHeader={isPinnedHeader}
-                customBoxEnabled={customBox.enabled}
-                label={label}
-                collapseKey={collapseKey}
-                isHeaderCollapsed={isHeaderCollapsed}
-                ctx={ctx}
-              >
-                <SectionMark row={row} color={repoHeaderColor} visual={headerVisual} />
-              </FocusableProjectMark>
+              {group ? (
+                <GroupMark group={group} projects={row.projectGroupRepos} />
+              ) : !isPinnedHeader ? (
+                <SectionMark
+                  row={row}
+                  color={repoHeaderColor}
+                  visual={headerVisual}
+                  custom={customBox.enabled}
+                />
+              ) : null}
 
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-1.5">

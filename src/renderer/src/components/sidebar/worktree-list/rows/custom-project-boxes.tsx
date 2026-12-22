@@ -12,8 +12,7 @@ import {
 export function getCustomProjectBoxHeaderConfig(
   customCardStyle: boolean | undefined,
   groupBy: WorktreeGroupBy,
-  row: Extract<RenderRow, { type: 'header' }>,
-  repoHeaderColor: string | undefined
+  row: Extract<RenderRow, { type: 'header' }>
 ): {
   group: ProjectGroup | null
   enabled: boolean
@@ -36,11 +35,10 @@ export function getCustomProjectBoxHeaderConfig(
   const depth = row.projectGroupDepth ?? 0
   const nestedIndent = (enabled || group) && depth > 0 ? Math.min(depth, 3) * 14 : 0
   const style: React.CSSProperties = {
-    paddingLeft: enabled || group ? 8 : defaultPaddingLeft,
+    paddingLeft: enabled || group ? 4 : defaultPaddingLeft,
     ...(nestedIndent > 0
       ? { marginLeft: 6 + nestedIndent, width: `calc(100% - ${12 + nestedIndent}px)` }
-      : {}),
-    ...(enabled && repoHeaderColor ? { '--proj-tint': repoHeaderColor } : {})
+      : {})
   }
   return { group, enabled, groupRail: Boolean((enabled || group) && depth > 0), style }
 }
@@ -51,7 +49,7 @@ export function getSectionHeaderTitleClass(
   isPinnedHeader: boolean
 ): string {
   if (flat) {
-    return isGroup ? 'text-[12.5px] font-medium' : 'text-xs font-medium'
+    return isGroup ? 'text-[12.5px] font-medium' : 'text-[13px] font-semibold'
   }
   return isPinnedHeader
     ? 'text-[13px] font-medium text-muted-foreground'

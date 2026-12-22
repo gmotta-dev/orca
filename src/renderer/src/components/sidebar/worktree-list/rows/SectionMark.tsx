@@ -1,19 +1,24 @@
 import React from 'react'
 import { cn } from '@/lib/class-names'
 import { RepoIconGlyph } from '@/components/repo/repo-icon'
-import { RepoMark } from '@/components/repo/RepoMark'
+import { RepoMark, RepoMarkView, useRepoMarkAppearance } from '@/components/repo/RepoMark'
 import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
 import type { getSidebarHeaderVisual } from './header-visuals'
 
 export function SectionMark({
   row,
   color,
-  visual
+  visual,
+  custom = false
 }: {
   row: GroupHeaderRow
   color: string | undefined
+  custom?: boolean
   visual: ReturnType<typeof getSidebarHeaderVisual>
 }): React.JSX.Element {
+  if (custom && row.repo) {
+    return <CustomProjectMark repo={row.repo} />
+  }
   return (
     <div
       className={cn(
@@ -30,5 +35,18 @@ export function SectionMark({
         <visual.icon className="size-3" />
       )}
     </div>
+  )
+}
+
+function CustomProjectMark({
+  repo
+}: {
+  repo: NonNullable<GroupHeaderRow['repo']>
+}): React.JSX.Element {
+  const appearance = useRepoMarkAppearance(repo)
+  return (
+    <span className="custom-project-mark" style={{ color: appearance.color }}>
+      <RepoMarkView appearance={appearance} size="md" />
+    </span>
   )
 }

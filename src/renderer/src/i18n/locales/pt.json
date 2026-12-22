@@ -617,7 +617,7 @@
     }
   },
   "sidebar": {
-    "rail": { "all": "Todos os projetos", "room": "Conversa do grupo", "edit": "Editar grupo" },
+    "rail": { "room": "Conversa do grupo", "edit": "Editar grupo" },
     "projectsSection": {
       "collapse": "Recolher {{title}}",
       "expand": "Expandir {{title}}"
