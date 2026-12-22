@@ -1,5 +1,8 @@
 import React, { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from 'react'
-import { resolveCustomCollapsedDot } from '../../worktree-list/rows/custom-project-boxes'
+import {
+  resolveCustomWorktreeDot,
+  type CustomWorktreeStatusDot
+} from '../../worktree-list/rows/custom-project-boxes'
 
 import type { DashboardAgentRow } from '@/components/dashboard/rows/dashboard-agent-row'
 import { buildAgentRowLineageTree } from '@/components/dashboard/rows/agent-row-lineage-model'
@@ -97,7 +100,7 @@ export type TitleStatus = {
   custom: boolean
   customHasThreads: boolean
   customThreadsCollapsed: boolean
-  customCollapsedDot: 'working' | 'ready' | null
+  customStatusDot: CustomWorktreeStatusDot | null
   onToggleCustomThreads?: () => void
   showStatus: boolean
   offline: boolean
@@ -376,12 +379,7 @@ export function WorktreeCardTitleStatusProvider({
       custom,
       customHasThreads,
       customThreadsCollapsed,
-      customCollapsedDot: resolveCustomCollapsedDot(
-        customHasThreads,
-        customThreadsCollapsed,
-        liveWork,
-        agents
-      ),
+      customStatusDot: resolveCustomWorktreeDot(custom, liveWork, ownAttention, unread, agents),
       onToggleCustomThreads: customHasThreads ? toggleCustomThreadsCollapsed : undefined
     }),
     [

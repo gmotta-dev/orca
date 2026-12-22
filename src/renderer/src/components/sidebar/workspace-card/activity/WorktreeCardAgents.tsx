@@ -66,7 +66,7 @@ function WorktreeCardAgentsGate(
   )
   const folded =
     (!customCardStyle && newCardStyle && compact && !expansion.compactRootListExpanded) ||
-    (customCardStyle && expansion.customThreadsCollapsed)
+    customCardStyle
   const rootRef = useRef<HTMLDivElement | null>(null)
   const previousExpanded = useRef(expansion.compactRootListExpanded)
   useLayoutEffect(() => {

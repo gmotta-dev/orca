@@ -31,7 +31,7 @@ export function GroupMark(props: GroupProps): React.JSX.Element {
   const { group } = props
   const colors = useGroupColors(props)
   if (!group.icon) {
-    return <Layers className="size-[18px] shrink-0" style={{ color: colors[0] }} />
+    return <Layers className="size-4 shrink-0" style={{ color: colors[0] }} />
   }
   return (
     <RepoIconGlyph
@@ -41,8 +41,8 @@ export function GroupMark(props: GroupProps): React.JSX.Element {
           : { type: 'lucide', name: group.icon }
       }
       color={colors[0]}
-      className="size-[18px] shrink-0"
-      iconClassName="size-[18px]"
+      className="size-4 shrink-0"
+      iconClassName="size-4"
     />
   )
 }

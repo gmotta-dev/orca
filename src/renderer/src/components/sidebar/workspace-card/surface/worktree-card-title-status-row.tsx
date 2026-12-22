@@ -14,6 +14,7 @@ import {
 import { WorktreeCardVmStateBadge } from './WorktreeCardVmStateBadge'
 import { useWorktreeCardTitleStatus } from './worktree-card-title-status'
 import { WorktreeCardStatusLane } from './worktree-card-status-lane'
+import { CustomWorktreeChatIcons } from '../activity/CustomWorktreeChatIcons'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 
 const OFFLINE_SLOT_SIGNAL = { kind: 'offline' } as const
@@ -45,6 +46,16 @@ export function WorktreeCardTitleStatus({
   }
   if (!status.v2) {
     const isWindowMarker = Boolean(card?.windowMarkerOwnerKey || card?.windowMarkerLabel)
+    if (status.custom && !isWindowMarker) {
+      if (status.offline) {
+        return <WorktreeCardSlot signal={OFFLINE_SLOT_SIGNAL} now={0} />
+      }
+      return status.agentRows.length > 0 ? (
+        <CustomWorktreeChatIcons agents={status.agentRows} />
+      ) : (
+        <LiveTitleTime exceptions={status.exceptions} at={status.at} />
+      )
+    }
     const customStatusIcon =
       status.custom && card && card.showStatus && !isWindowMarker ? (
         <WorktreeCardStatusLane card={card} showUnreadAction={false} inline />

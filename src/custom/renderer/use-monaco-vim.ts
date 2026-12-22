@@ -8,6 +8,7 @@ import {
 } from './ts-references-store'
 import { closeWorkspaceEditorTabs } from './vim-tab-close-commands'
 import { VimDeadKeyState } from './vim-dead-keys'
+import { scanForBracketInLines, type BracketScanConfig } from './vim-bracket-scan'
 
 const TS_LANGUAGE_IDS = new Set(['typescript', 'javascript', 'typescriptreact', 'javascriptreact'])
 
@@ -27,6 +28,15 @@ type VimKeyMapCall = (key: string, cm: VimCodeMirrorAdapter) => (() => void) | f
 type VimModeStatic = {
   Vim?: VimGlobalApi
   keyMap?: Record<string, { call?: VimKeyMapCall }>
+  prototype?: {
+    scanForBracket?: (
+      this: VimCodeMirrorAdapter,
+      pos: VimPos,
+      dir: number,
+      dd?: unknown,
+      config?: BracketScanConfig
+    ) => { pos: VimPos } | undefined
+  }
 }
 
 type VimAdapterRuntime = VimCodeMirrorAdapter & {
@@ -66,11 +76,42 @@ function ensureCustomVimBindings(): void {
   if (customVimBindingsInstalled) {
     return
   }
-  const vim = (VimMode as unknown as { Vim?: VimGlobalApi }).Vim
+  const vimStatic = VimMode as unknown as VimModeStatic
+  const vim = vimStatic.Vim
   if (!vim) {
     return
   }
   customVimBindingsInstalled = true
+
+  // Replace monaco-vim's scanForBracket (which gives up after 10 nested brackets and wraps around EOF/BOF).
+  if (vimStatic.prototype) {
+    vimStatic.prototype.scanForBracket = function scanForBracketPatched(
+      this: VimCodeMirrorAdapter,
+      pos: VimPos,
+      dir: number,
+      _dd?: unknown,
+      config?: BracketScanConfig
+    ) {
+      const model = this.editor?.getModel()
+      if (!model) {
+        return undefined
+      }
+      const found = scanForBracketInLines(
+        {
+          lineCount: model.getLineCount(),
+          getLine: (line) => model.getLineContent(line + 1)
+        },
+        pos,
+        dir,
+        config
+      )
+      if (!found) {
+        return undefined
+      }
+      const PosCtor = pos.constructor as new (line: number, ch: number) => VimPos
+      return { pos: new PosCtor(found.line, found.ch) }
+    }
+  }
 
   vim.defineMotion('moveToLastNonWhiteSpaceCharacter', (cm, head, motionArgs) => {
     const repeat = Math.max(1, Number(motionArgs?.repeat) || 1)

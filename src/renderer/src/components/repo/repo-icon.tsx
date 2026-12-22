@@ -169,12 +169,13 @@ export function RepoIconGlyph({
   // Private GHES avatars may require cookies; track failed URLs without hiding later replacement icons.
   const [failedImageSrc, setFailedImageSrc] = React.useState<string | null>(null)
 
-  if (imageSrc !== null && failedImageSrc !== imageSrc) {
+  if (imageSrc !== null && failedImageSrc !== imageSrc && repoIcon?.type === 'image') {
     return (
       <span className={cn('inline-flex items-center justify-center overflow-hidden', className)}>
         <img
           src={imageSrc}
           alt=""
+          data-repo-icon-source={repoIcon.source}
           // Keep in step with MobileRepoIcon's radii.mark.
           className={cn('size-full rounded-[4px] object-contain', iconClassName)}
           draggable={false}

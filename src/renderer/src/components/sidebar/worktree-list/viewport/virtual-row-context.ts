@@ -89,7 +89,7 @@ export function buildWorktreeVirtualRowContext(args: BuildArgs): WorktreeVirtual
     header: {
       groupBy: props.groupBy,
       customCardStyle: args.customCardStyle,
-      focusProject: props.rail?.select,
+      focusProject: props.rail?.focus,
       collapsedGroups: props.collapsedGroups,
       workspaceStatuses: props.workspaceStatuses,
       projectGroups: args.projectGroups,

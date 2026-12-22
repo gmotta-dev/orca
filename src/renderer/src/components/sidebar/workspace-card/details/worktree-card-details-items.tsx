@@ -1,5 +1,6 @@
 import React from 'react'
 import { useComposedRefs } from 'radix-ui/internal'
+import { CustomWorktreeIdentityHover } from './CustomWorktreeHoverContent'
 import { getReadonlyWorkspaceAttachments } from '../../../../../../shared/workspace-attachments/workspace-attachments'
 import type { WorkspaceAttachment } from '../../../../../../shared/worktree/types'
 import { WorktreeCardDetailsHover } from './WorktreeCardMeta'
@@ -31,9 +32,9 @@ export function renderWorktreeCardIndicators(
     reviewInStatusLane,
     compactLine
   } = card
-  // A bot's worker line has no room for ports or branch/PR marks; its hover card lists them.
+  // A bot's worker line and custom compact cards move ports and badges into the hover card.
   const hasPorts = card.hasPorts && !compactLine
-  if (!hasDetails && !hasPorts) {
+  if (card.customCardStyle || (!hasDetails && !hasPorts)) {
     return null
   }
   const attachments = getReadonlyWorkspaceAttachments(worktree)
@@ -327,6 +328,18 @@ export function WorktreeCardIdentityHover({
   const identityRef = React.useRef<HTMLElement>(null)
   const ref = useComposedRefs(children.props.ref, identityRef)
   const hoverControl = card.detailsHoverControl
+  if (card.customCardStyle) {
+    return (
+      <CustomWorktreeIdentityHover
+        card={card}
+        branchName={branchName}
+        closed={closed}
+        triggerRef={ref}
+      >
+        {children}
+      </CustomWorktreeIdentityHover>
+    )
+  }
   return (
     <WorktreeCardDetailsHover
       workspace={worktree}
@@ -345,9 +358,9 @@ export function WorktreeCardIdentityHover({
       workspaceTitle={workspaceTitle}
       workspaceTitleRenameDisabled={card.isDeleting || affiliateListMode}
       detailsAfter={
-        card.compactLine || workspacePorts.length > 0 ? (
+        card.compactLine || card.customCardStyle || workspacePorts.length > 0 ? (
           <>
-            {card.compactLine ? (
+            {card.compactLine || card.customCardStyle ? (
               <WorktreeCardLineActivity
                 worktreeId={worktree.id}
                 executionHostId={worktree.hostId ?? 'local'}
@@ -360,6 +373,7 @@ export function WorktreeCardIdentityHover({
         ) : null
       }
       openDelay={100}
+      closeDelay={card.customCardStyle ? 160 : 120}
       hoverControl={{
         ...hoverControl,
         handleHoverOpenChange: (open) => {

@@ -30,6 +30,7 @@ import {
   renderPendingCreationVirtualRow
 } from './notice-rows'
 import { renderWorktreeItemRow, type WorktreeItemRowContext } from './item-row'
+import { getCustomProjectTreeRowInfo } from './custom-project-boxes'
 import { LineageGuides } from './lineage-guides'
 import { renderProjectWindowMarkerVirtualRow } from './ProjectWindowMarkerRow'
 import { renderWorktreeSectionHeaderRow } from './SectionHeader'
@@ -220,9 +221,13 @@ export function renderWorktreeVirtualRow(
   )
 
   const flat = ctx.customCardStyle && ctx.groupBy === 'repo'
+  const customTreeInfo =
+    flat && !frame.guides ? getCustomProjectTreeRowInfo(ctx.renderRows, vItem.index) : null
+  const customTreeIndent = customTreeInfo ? Math.min(customTreeInfo.depth, 3) * 14 : 0
   const rowPadding = flat
-    ? { top: 4, bottom: 2 }
+    ? { top: customTreeInfo?.isFirst ? 3 : 1, bottom: customTreeInfo?.isLast ? 2 : 1 }
     : { top: frame.before, bottom: frame.closing + frame.after }
+  const effectiveFrame = customTreeInfo ? { ...frame, left: 0 } : frame
   const useFamilySurface = !ctx.customCardStyle && activeFamily && frame.root === vItem.index
 
   return (
@@ -244,7 +249,7 @@ export function renderWorktreeVirtualRow(
       )}
       style={{
         transform: getWorktreeVirtualRowTransform(vItem.start, itemPreviewOffset),
-        marginLeft: flat ? -ctx.projection.frames[frame.root].left : undefined
+        marginLeft: flat && !customTreeInfo ? -ctx.projection.frames[frame.root].left : undefined
       }}
       onDragOver={
         itemWorkspaceStatus
@@ -261,6 +266,7 @@ export function renderWorktreeVirtualRow(
       <div
         className="relative"
         data-worktree-lineage-row={frame.guides ? '' : undefined}
+        data-custom-group-rail={customTreeInfo && customTreeInfo.depth > 0 ? '' : undefined}
         style={{ paddingTop: rowPadding.top, paddingBottom: rowPadding.bottom }}
       >
         {frame.guides && (
@@ -275,21 +281,32 @@ export function renderWorktreeVirtualRow(
         <div
           className={cn(
             'relative',
-            flat && 'px-1.5',
+            flat && (customTreeInfo ? 'pr-1.5 pl-[24px]' : 'px-1.5'),
             sourceHidden && 'pointer-events-none opacity-0'
           )}
+          data-custom-project-tree-row={customTreeInfo ? '' : undefined}
+          data-custom-project-tree-first={customTreeInfo?.isFirst ? '' : undefined}
+          data-custom-project-tree-last={customTreeInfo?.isLast ? '' : undefined}
+          style={
+            customTreeInfo && customTreeIndent > 0
+              ? ({
+                  paddingLeft: 24 + customTreeIndent,
+                  '--custom-tree-line-left': `${14 + customTreeIndent}px`
+                } as React.CSSProperties)
+              : undefined
+          }
         >
           {folder
             ? renderFolderWorkspaceOption({
                 ctx: ctx.folderWorkspace,
                 row,
-                frame,
+                frame: effectiveFrame,
                 lineage: {
                   onToggle: folderLineageToggle(ctx, row),
                   childIsActive: !ctx.customCardStyle && activeFamily
                 }
               })
-            : renderWorktreeItemRow(ctx.item, row, frame, useFamilySurface)}
+            : renderWorktreeItemRow(ctx.item, row, effectiveFrame, useFamilySurface)}
         </div>
       </div>
     </div>

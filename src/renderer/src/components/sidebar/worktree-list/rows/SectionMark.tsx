@@ -25,7 +25,7 @@ export function SectionMark({
         // Same resolved mark as the workspace cards, so auto colors and clash boxes match.
         <RepoMark repo={row.repo} size="md" />
       ) : row.repo ? (
-        <RepoIconGlyph repoIcon={row.repo.repoIcon} className="size-4" iconClassName="size-3.5" />
+        <RepoIconGlyph repoIcon={row.repo.repoIcon} className="size-4" iconClassName="size-4" />
       ) : (
         <visual.icon className="size-3" />
       )}

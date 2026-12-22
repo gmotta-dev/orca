@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useCallback, useMemo, useState } from 'react'
 import { LayoutGrid } from 'lucide-react'
 import { useAppStore } from '@/store'
 import { selectDrawsWorktreeCardCustom } from '@/store/appearance/worktree-card-style'
@@ -14,19 +14,24 @@ import { GroupMark } from '../rows/custom-group-appearance'
 import { RepoHeaderMenuScope } from '../rows/repo-header-project-actions'
 import type { SectionHeaderRowContext } from '../rows/section-header-row-context'
 
+const EMPTY_SELECTED: ReadonlySet<string> = new Set()
+
 function keyOf(row: GroupHeaderRow): string {
   return row.collapseKey ?? row.key
 }
 
-function projectSections(rows: HostSectionRow[], selected: string | null) {
+function projectSections(rows: HostSectionRow[], selected: ReadonlySet<string>) {
   const roots = new Map<string, GroupHeaderRow>()
   const unread = new Set<string>()
+  const activeRoots = new Set<string>()
+  const matchedKeys = new Set<string>()
+  const matchedKeysByRoot = new Map<string, Set<string>>()
   const filtered: HostSectionRow[] = []
   let host: HostSectionRow | undefined
   let root: string | null = null
-  let activeRoot: string | null = null
   let depth: number | null = null
-  let single = false
+  let matchedSectionCount = 0
+  let singleRepo = false
   for (const row of rows) {
     if (row.type === 'host-header') {
       host = row
@@ -46,10 +51,20 @@ function projectSections(rows: HostSectionRow[], selected: string | null) {
       if (depth !== null && level <= depth) {
         depth = null
       }
-      if (selected === key) {
+      if (depth === null && selected.has(key)) {
         depth = level
-        activeRoot = root
-        single = !!row.repo
+        matchedKeys.add(key)
+        if (root) {
+          activeRoots.add(root)
+          let keysForRoot = matchedKeysByRoot.get(root)
+          if (!keysForRoot) {
+            keysForRoot = new Set<string>()
+            matchedKeysByRoot.set(root, keysForRoot)
+          }
+          keysForRoot.add(key)
+        }
+        matchedSectionCount += 1
+        singleRepo = matchedSectionCount === 1 && !!row.repo
         if (host) {
           filtered.push(host)
         }
@@ -66,26 +81,73 @@ function projectSections(rows: HostSectionRow[], selected: string | null) {
   return {
     roots: [...roots.values()],
     unread,
-    activeRoot,
-    single,
+    activeRoots,
+    matchedKeys,
+    matchedKeysByRoot,
+    single: singleRepo,
     rows: filtered.length ? filtered : rows
   }
 }
 
 export function useProjectRail(rows: HostSectionRow[], enabled: boolean, reveal: boolean) {
   const custom = useAppStore(selectDrawsWorktreeCardCustom)
-  const [selected, select] = useState<string | null>(null)
+  const [selected, setSelected] = useState<ReadonlySet<string>>(EMPTY_SELECTED)
   const visible = enabled && custom
   const section = useMemo(
-    () => (visible ? projectSections(rows, reveal ? null : selected) : null),
+    () => (visible ? projectSections(rows, reveal ? EMPTY_SELECTED : selected) : null),
     [visible, rows, selected, reveal]
   )
   React.useEffect(() => {
-    if (selected && !section?.activeRoot) {
-      select(null)
+    if (selected.size === 0) {
+      return
+    }
+    const matched = section?.matchedKeys
+    if (!matched || matched.size === 0) {
+      setSelected(EMPTY_SELECTED)
+      return
+    }
+    let changed = false
+    for (const key of selected) {
+      if (!matched.has(key)) {
+        changed = true
+        break
+      }
+    }
+    if (changed) {
+      setSelected(new Set([...selected].filter((key) => matched.has(key))))
     }
   }, [section, selected])
-  return section && section.roots.length ? { ...section, select } : null
+
+  const clear = useCallback(() => {
+    setSelected(EMPTY_SELECTED)
+  }, [])
+
+  const toggle = useCallback(
+    (key: string) => {
+      setSelected((prev) => {
+        const next = new Set(prev)
+        const matchedForRoot = section?.matchedKeysByRoot.get(key)
+        if (next.has(key) || (matchedForRoot && matchedForRoot.size > 0)) {
+          next.delete(key)
+          if (matchedForRoot) {
+            for (const matchedKey of matchedForRoot) {
+              next.delete(matchedKey)
+            }
+          }
+        } else {
+          next.add(key)
+        }
+        return next.size === 0 ? EMPTY_SELECTED : next
+      })
+    },
+    [section]
+  )
+
+  const focus = useCallback((key: string) => {
+    setSelected(new Set([key]))
+  }, [])
+
+  return section && section.roots.length ? { ...section, clear, toggle, focus } : null
 }
 
 export type Rail = NonNullable<ReturnType<typeof useProjectRail>>
@@ -146,7 +208,7 @@ export function ProjectRail({
       aria-label={all}
       className="flex w-11 shrink-0 flex-col items-center gap-2 border-r border-sidebar-border pt-1"
     >
-      <Tile label={all} active={!rail.activeRoot} onClick={() => rail.select(null)}>
+      <Tile label={all} active={rail.activeRoots.size === 0} onClick={rail.clear}>
         <LayoutGrid className="size-[18px]" />
       </Tile>
       <div className="w-8 border-t border-sidebar-border" />
@@ -157,6 +219,7 @@ export function ProjectRail({
             row.projectGroup && 'createdFrom' in row.projectGroup ? row.projectGroup : null
           const appearance = row.repo ? marks.get(repoMarkKey(row.repo)) : undefined
           const label = row.label ?? row.repo?.displayName ?? group?.name ?? key
+          const isActive = rail.activeRoots.has(key)
           return (
             <RepoHeaderMenuScope
               key={key}
@@ -168,12 +231,12 @@ export function ProjectRail({
             >
               <Tile
                 label={label}
-                active={rail.activeRoot === key}
+                active={isActive}
                 color={appearance?.color ?? normalizeRepoBadgeColor(group?.color) ?? undefined}
                 unread={rail.unread.has(key)}
                 onClick={() => {
-                  rail.select(key)
-                  if (header.collapsedGroups.has(key)) {
+                  rail.toggle(key)
+                  if (!isActive && header.collapsedGroups.has(key)) {
                     header.toggleGroupWithScrollAnchor(key)
                   }
                 }}

@@ -73,7 +73,7 @@ function glyphTileStyle(color: string): React.CSSProperties {
 const MARK_SIZES = {
   // Why: emoji glyphs scale with font size (0.9em), so the text size pins them to the icon box.
   sm: { box: 'size-4 rounded-[4px] text-xs', icon: 'size-3.5' },
-  md: { box: 'size-4 rounded-[4px] text-xs', icon: 'size-3.5' }
+  md: { box: 'size-4 rounded-[4px] text-xs', icon: 'size-4' }
 } as const
 
 export function RepoMarkView({
@@ -87,10 +87,9 @@ export function RepoMarkView({
 }): React.JSX.Element {
   const sizes = MARK_SIZES[size]
   const repoIcon = appearance.icon
-  // Letters, pictures, and emojis render without a boxed tile; only lucide icons sit on a faint tile.
   const isEmoji = repoIcon.type === 'emoji'
-  const fills = repoIcon.type === 'letters' || repoIcon.type === 'image'
-  const glyphSize = fills ? 'size-full' : isEmoji ? 'size-full leading-none' : sizes.icon
+  const isLucide = repoIcon.type === 'lucide'
+  const glyphSize = isEmoji ? 'size-full leading-none' : isLucide ? sizes.icon : 'size-full'
   return (
     <span
       aria-hidden="true"
@@ -98,10 +97,11 @@ export function RepoMarkView({
         'inline-flex shrink-0 items-center justify-center',
         isEmoji
           ? 'size-4.5 overflow-visible text-[15px] leading-none'
-          : cn('overflow-hidden', sizes.box),
+          : isLucide
+            ? cn('overflow-visible', sizes.icon)
+            : cn('overflow-hidden', sizes.box),
         className
       )}
-      style={fills || isEmoji ? undefined : glyphTileStyle(appearance.color)}
     >
       <RepoIconGlyph
         repoIcon={repoIcon}

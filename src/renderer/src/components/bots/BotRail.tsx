@@ -131,53 +131,55 @@ export function BotRail({
           >
             {title}
           </button>
-          <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-1 [scrollbar-width:none]">
-            {entries.map((entry) => {
-              if (entry.kind === 'group') {
-                const faces = botGroupFaces(members(entry.group).slice(0, 2), (bot) => bot.id)
+          <div className="flex min-w-0 flex-1 items-center overflow-x-auto py-1 [scrollbar-width:none]">
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+              {entries.map((entry) => {
+                if (entry.kind === 'group') {
+                  const faces = botGroupFaces(members(entry.group).slice(0, 2), (bot) => bot.id)
+                  return (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      className="shrink-0"
+                      aria-label={entry.group.name}
+                      aria-haspopup="dialog"
+                      onClick={() => setPanel(entry.group)}
+                    >
+                      {faces.length ? (
+                        <BotGroupFaces faces={faces} slot={24} className="size-6" />
+                      ) : (
+                        <Users className="size-5" />
+                      )}
+                    </button>
+                  )
+                }
+                const signal = signals.get(entry.id)
                 return (
                   <button
                     key={entry.id}
                     type="button"
-                    className="shrink-0"
-                    aria-label={entry.group.name}
-                    aria-haspopup="dialog"
-                    onClick={() => setPanel(entry.group)}
+                    className="relative shrink-0"
+                    aria-label={entry.bot.name}
+                    onClick={() => openBot(entry.bot)}
                   >
-                    {faces.length ? (
-                      <BotGroupFaces faces={faces} slot={24} className="size-6" />
-                    ) : (
-                      <Users className="size-5" />
+                    <BotAvatar bot={entry.bot} className="size-6 rounded-full text-2xs" />
+                    {signal && (
+                      <span
+                        className="absolute bottom-0 right-0 size-1.5 rounded-full ring-2 ring-worktree-sidebar"
+                        style={{
+                          background:
+                            signal === 'attention'
+                              ? 'var(--color-status-warning-text)'
+                              : signal === 'working'
+                                ? 'var(--color-agent-working)'
+                                : 'var(--color-blue-400)'
+                        }}
+                      />
                     )}
                   </button>
                 )
-              }
-              const signal = signals.get(entry.id)
-              return (
-                <button
-                  key={entry.id}
-                  type="button"
-                  className="relative shrink-0"
-                  aria-label={entry.bot.name}
-                  onClick={() => openBot(entry.bot)}
-                >
-                  <BotAvatar bot={entry.bot} className="size-6 rounded-full text-2xs" />
-                  {signal && (
-                    <span
-                      className="absolute bottom-0 right-0 size-1.5 rounded-full ring-2 ring-worktree-sidebar"
-                      style={{
-                        background:
-                          signal === 'attention'
-                            ? 'var(--color-status-warning-text)'
-                            : signal === 'working'
-                              ? 'var(--color-agent-working)'
-                              : 'var(--color-blue-400)'
-                      }}
-                    />
-                  )}
-                </button>
-              )
-            })}
+              })}
+            </div>
           </div>
           <button
             type="button"

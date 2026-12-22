@@ -77,9 +77,23 @@ function CardTitle({
   // Bold and the unread dot are one signal: any unread the card speaks for, its own or a hidden one.
   const rolledUpUnread = useWorktreeCardRolledUpUnread()
   const titleStatus = useWorktreeCardTitleStatus()
-  const customCollapsedDot = titleStatus?.customCollapsedDot ?? null
+  const customStatusDot = !isWindowMarker ? (titleStatus?.customStatusDot ?? null) : null
   return (
     <>
+      {customStatusDot ? (
+        <span
+          className={cn(
+            'inline-block size-1.5 shrink-0 rounded-full',
+            customStatusDot === 'working' && 'bg-agent-working custom-chat-icon-working',
+            customStatusDot === 'needs' && 'bg-agent-question',
+            customStatusDot === 'done' && 'bg-status-success',
+            customStatusDot === 'idle' && 'bg-muted-foreground/45',
+            customStatusDot === 'none' && 'border border-muted-foreground/35 bg-transparent'
+          )}
+          aria-hidden="true"
+          data-custom-status-dot={customStatusDot}
+        />
+      ) : null}
       <WorktreeTitleInlineRename
         displayName={card.visibleCardTitle}
         disabled={card.isDeleting || affiliateListMode}
@@ -95,18 +109,6 @@ function CardTitle({
           affiliateListMode ? undefined : () => card.setRenamingWorktreeId(null)
         }
       />
-      {customCollapsedDot ? (
-        <span
-          className={cn(
-            'ml-1 inline-block size-1.5 shrink-0 rounded-full',
-            customCollapsedDot === 'working'
-              ? 'bg-agent-working-text animate-pulse motion-reduce:animate-none'
-              : 'bg-status-success'
-          )}
-          aria-hidden="true"
-          data-custom-collapsed-status-dot={customCollapsedDot}
-        />
-      ) : null}
     </>
   )
 }

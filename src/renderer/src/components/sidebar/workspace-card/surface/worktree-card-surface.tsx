@@ -90,7 +90,7 @@ export function WorktreeCardSurface({ card }: { card: WorktreeCardController }):
         'flex flex-col',
         // A bot's line is as tall as its chat's row.
         card.customCardStyle
-          ? 'w-full px-2 py-1.5'
+          ? 'group/worktree-card w-full px-2 py-1'
           : titleOnlyCard
             ? card.compactLine
               ? 'py-px'

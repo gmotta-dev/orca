@@ -42,7 +42,7 @@ import {
 import { RepoHeaderMenuScope, RepoHeaderRepoButtons } from './repo-header-project-actions'
 import { shouldIgnoreRepoHeaderToggle, toggleSectionHeaderCollapse } from './header-event-guards'
 import { SectionHeaderCollapseAffordance } from './SectionHeaderCollapseAffordance'
-import { getCustomProjectBoxHeaderConfig } from './custom-project-boxes'
+import { getCustomProjectBoxHeaderConfig, getSectionHeaderTitleClass } from './custom-project-boxes'
 import { getWorktreeOptionId } from './option-dom'
 import type { SectionHeaderRowContext } from './section-header-row-context'
 import type { Translate } from '@/i18n/use-translate'
@@ -183,7 +183,7 @@ export function renderWorktreeSectionHeaderRow(
         // Why: drop the inter-group spacer once the header pins so it sits flush at top (see getActiveStickyHeaderIndexForScroll).
         args.hasHeaderTopSpacing &&
           !isActiveStickyHeader &&
-          (customBox.enabled || group ? 'pt-2' : 'pt-1'),
+          (customBox.enabled || group ? 'pt-1.5' : 'pt-1'),
         isActiveStickyHeader
           ? cn(
               'sticky z-20 bg-worktree-sidebar',
@@ -192,6 +192,7 @@ export function renderWorktreeSectionHeaderRow(
             )
           : 'absolute top-0'
       )}
+      data-custom-group-rail={customBox.groupRail && !isActiveStickyHeader ? '' : undefined}
       {...getStickyHeaderRowProps(isActiveStickyHeader, vItem.start, args.stickyPush)}
     >
       <ProjectHeaderHostTooltip label={label} context={hostContext}>
@@ -245,7 +246,7 @@ export function renderWorktreeSectionHeaderRow(
             data-workspace-pin-drop-target={isPinnedHeader ? '' : undefined}
             className={cn(
               'group relative flex items-center gap-1.5 pr-2 text-left transition-all',
-              flat ? 'mx-1.5 h-9 w-[calc(100%-0.75rem)] rounded-md' : 'h-7 w-full',
+              flat ? 'mx-1.5 h-7 w-[calc(100%-0.75rem)] rounded-[5px]' : 'h-7 w-full',
               (isDraggableRepoHeader || isDraggableProjectGroupHeader) && 'select-none',
               canToggle &&
                 !(isDraggableRepoHeader || isDraggableProjectGroupHeader) &&
@@ -338,8 +339,7 @@ export function renderWorktreeSectionHeaderRow(
                   <div
                     className={cn(
                       'min-w-0 truncate leading-4',
-                      group ? 'text-sm' : 'text-[13px]',
-                      isPinnedHeader ? 'font-medium text-muted-foreground' : 'font-semibold'
+                      getSectionHeaderTitleClass(flat, Boolean(group), isPinnedHeader)
                     )}
                   >
                     {label}
@@ -365,7 +365,7 @@ export function renderWorktreeSectionHeaderRow(
             </div>
 
             {isPinnedHeader ? null : (
-              <ProjectHeaderActions>
+              <ProjectHeaderActions inline={flat}>
                 {!flat && collapseAffordance}
 
                 {isProjectGroupHeader && !row.repo && projectGroupIdForHeader ? (
