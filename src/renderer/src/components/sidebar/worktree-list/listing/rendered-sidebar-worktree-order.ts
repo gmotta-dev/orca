@@ -55,6 +55,7 @@ import {
   withoutPoppedOutFolderWorkspaces,
   withoutPoppedOutRepos
 } from '../../../../../../shared/sidebar-list/windows/popped-out-workspace-filter'
+import { selectProjectGroupRailShown } from '../../../../../../custom/renderer/project-group-scope-store'
 import type { WindowOwnershipLookup } from '../../../../../../shared/window-ownership/window-ownership-lookup'
 
 export function computeRenderedSidebarRows(
@@ -140,6 +141,7 @@ export function computeRenderedSidebarRows(
     projectGroups: projectWindowScope
       ? scopedProjectGroups
       : filterProjectGroupsForVisibleHosts(projectGroups, visibleHostIdSet, defaultHostId),
+    flattenProjectGroups: !projectWindowScope && selectProjectGroupRailShown(state),
     // Same empty-project headers as the mounted list.
     placeholderRepoIds: projectWindowScope
       ? new Set<string>()

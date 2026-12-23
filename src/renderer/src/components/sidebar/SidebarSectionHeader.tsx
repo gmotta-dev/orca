@@ -32,6 +32,8 @@ type SidebarSectionHeaderProps = {
   reorderable?: boolean
   /** Omit top margin when sitting directly under a popped-out window toolbar. */
   flushTop?: boolean
+  /** The title keeps its width and the actions take the rest, for actions that fit themselves. */
+  actionsFill?: boolean
 }
 
 /** A top-level sidebar section's header row: its title on the left, its controls on the right. */
@@ -44,7 +46,8 @@ export function SidebarSectionHeader({
   titleAccessory,
   tourTarget,
   reorderable = false,
-  flushTop = false
+  flushTop = false,
+  actionsFill = false
 }: SidebarSectionHeaderProps): React.JSX.Element {
   const { setNodeRef, setActivatorNodeRef, listeners, isDragging } = useDraggable({
     id: sectionId,
@@ -61,7 +64,8 @@ export function SidebarSectionHeader({
       ref={headerRef}
       data-sidebar-section-header={fold ? sectionId : undefined}
       className={cn(
-        'group/sidebar-header flex h-8 min-w-0 shrink-0 items-center justify-between gap-1.5 px-2',
+        'group/sidebar-header flex min-w-0 shrink-0 items-center justify-between gap-1.5 px-2',
+        actionsFill ? 'mb-2 h-10' : 'h-8',
         !flushTop && 'mt-2',
         isDragging && 'pointer-events-none opacity-0',
         isOver &&
@@ -72,8 +76,10 @@ export function SidebarSectionHeader({
       <div
         className={cn(
           'flex min-w-0 items-center gap-1',
+          actionsFill && 'shrink-0',
           // The fold button spans the free header width; group/section-header lets summaries react to it.
-          fold && 'group/section-header relative h-full flex-1'
+          fold && 'group/section-header relative h-full',
+          fold && !actionsFill && 'flex-1'
         )}
         data-sidebar-section={fold ? sectionId : undefined}
         data-contextual-tour-target={tourTarget}
@@ -118,7 +124,11 @@ export function SidebarSectionHeader({
         {titleAccessory}
         {summary}
       </div>
-      {actions == null ? null : <div className="flex shrink-0 items-center gap-1">{actions}</div>}
+      {actions == null ? null : (
+        <div className={cn('flex items-center gap-1', actionsFill ? 'min-w-0 flex-1' : 'shrink-0')}>
+          {actions}
+        </div>
+      )}
     </div>
   )
 }

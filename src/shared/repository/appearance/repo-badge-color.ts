@@ -75,6 +75,13 @@ function contrastRatio(a: number[], b: number[]): number {
   return (light + 0.05) / (dark + 0.05)
 }
 
+const DARK_INK = '#171717'
+
+/** An icon color for a solid fill: dark unless the fill is too dark for it. */
+export function inkOnRepoColor(fill: string): string {
+  return contrastRatio(hexChannels(fill), hexChannels(DARK_INK)) >= 3 ? DARK_INK : '#ffffff'
+}
+
 export function softMarkColors(color: unknown, scheme: 'light' | 'dark'): SoftMarkColors {
   const channels = hexChannels(resolveRepoBadgeColor(color))
   const target = scheme === 'dark' ? 255 : 0

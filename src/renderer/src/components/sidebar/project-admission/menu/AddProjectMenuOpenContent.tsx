@@ -4,7 +4,8 @@ import { toast } from 'sonner'
 import {
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuShortcut
+  DropdownMenuShortcut,
+  DropdownMenuSubContent
 } from '@/components/ui/dropdown-menu'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -46,6 +47,7 @@ const ACTION_ITEMS: readonly {
 ]
 
 export function AddProjectMenuOpenContent({
+  asSubmenu = false,
   defaultHostId,
   onOpenEntryRequest,
   onBeforeLaunchAction,
@@ -53,13 +55,15 @@ export function AddProjectMenuOpenContent({
   onNavigateBack,
   onCloseAutoFocus,
   onCloseMenu,
-  autoFocusFirstItem,
+  autoFocusFirstItem = true,
   side,
   align,
   sideOffset,
   preserveWorkspaceBoardOpen,
   rowVariant = 'default'
 }: {
+  /** Renders inside a parent menu's DropdownMenuSub, which owns placement and focus. */
+  asSubmenu?: boolean
   defaultHostId: ExecutionHostId | null
   onOpenEntryRequest: (request: AddRepoDialogEntryRequest) => void
   onBeforeLaunchAction?: () => void
@@ -67,10 +71,10 @@ export function AddProjectMenuOpenContent({
   onNavigateBack?: () => void
   onCloseAutoFocus?: (event: Event) => void
   onCloseMenu: () => void
-  autoFocusFirstItem: boolean
-  side: 'top' | 'right' | 'bottom' | 'left'
-  align: 'start' | 'center' | 'end'
-  sideOffset: number
+  autoFocusFirstItem?: boolean
+  side?: 'top' | 'right' | 'bottom' | 'left'
+  align?: 'start' | 'center' | 'end'
+  sideOffset?: number
   preserveWorkspaceBoardOpen: boolean
   rowVariant?: 'default' | 'combobox'
 }): React.JSX.Element {
@@ -107,34 +111,14 @@ export function AddProjectMenuOpenContent({
     }
   }
 
-  return (
-    <DropdownMenuContent
-      side={side}
-      align={align}
-      sideOffset={sideOffset}
-      collisionPadding={8}
-      className="w-60 max-w-[calc(100vw-16px)]"
-      data-add-project-menu=""
-      data-workspace-board-preserve-open={preserveWorkspaceBoardOpen ? '' : undefined}
-      onCloseAutoFocus={onCloseAutoFocus}
-      onOpenAutoFocus={(event) => {
-        event.preventDefault()
-        if (autoFocusFirstItem) {
-          browseItemRef.current?.focus()
-        }
-      }}
-      onKeyDown={(event) => {
-        if (!onNavigateBack || hostSubOpen) {
-          return
-        }
-        if (event.key === 'ArrowLeft' || event.key === 'Escape') {
-          event.preventDefault()
-          event.stopPropagation()
-          onCloseMenu()
-          onNavigateBack()
-        }
-      }}
-    >
+  const surface = {
+    collisionPadding: 8,
+    className: 'w-60 max-w-[calc(100vw-16px)]',
+    'data-add-project-menu': '',
+    'data-workspace-board-preserve-open': preserveWorkspaceBoardOpen ? '' : undefined
+  }
+  const items = (
+    <>
       <div
         className={cn(
           'flex items-center justify-between gap-2',
@@ -178,6 +162,38 @@ export function AddProjectMenuOpenContent({
           {showShortcut ? <DropdownMenuShortcut>↵</DropdownMenuShortcut> : null}
         </DropdownMenuItem>
       ))}
+    </>
+  )
+  if (asSubmenu) {
+    return <DropdownMenuSubContent {...surface}>{items}</DropdownMenuSubContent>
+  }
+
+  return (
+    <DropdownMenuContent
+      side={side}
+      align={align}
+      sideOffset={sideOffset}
+      {...surface}
+      onCloseAutoFocus={onCloseAutoFocus}
+      onOpenAutoFocus={(event) => {
+        event.preventDefault()
+        if (autoFocusFirstItem) {
+          browseItemRef.current?.focus()
+        }
+      }}
+      onKeyDown={(event) => {
+        if (!onNavigateBack || hostSubOpen) {
+          return
+        }
+        if (event.key === 'ArrowLeft' || event.key === 'Escape') {
+          event.preventDefault()
+          event.stopPropagation()
+          onCloseMenu()
+          onNavigateBack()
+        }
+      }}
+    >
+      {items}
     </DropdownMenuContent>
   )
 }

@@ -10,6 +10,11 @@ import type { OrderedGroupEntry } from './worktree-group-entry'
 import { appendWorktreeRows } from './row-builders'
 import { getFolderLaneSectionKey } from '../folders/folder-workspace-occurrences'
 import { walkProjectGroupTree } from './project-group-tree'
+import {
+  compareRecentRank,
+  createRecentRankLookup,
+  withRepoSectionDisplayLabels
+} from './project-section-order'
 
 export function appendProjectGroupSections(
   ctx: SectionAppendContext,
@@ -20,6 +25,8 @@ export function appendProjectGroupSections(
     hideEmptyGroups: boolean
     projectOrderBy: ProjectOrderBy
     repoOrder: Map<string, number> | undefined
+    /** List projects at the root; only a group's own folder workspaces keep its header. */
+    flatten?: boolean
   }
 ): void {
   const { result, collapsedGroups } = ctx
@@ -29,6 +36,7 @@ export function appendProjectGroupSections(
     const groupId = pair.folderWorkspace.projectGroupId
     folderCountByGroupId.set(groupId, (folderCountByGroupId.get(groupId) ?? 0) + 1)
   }
+  const flatKeys: string[] = []
   walkProjectGroupTree(
     {
       entries: args.orderedGroups,
@@ -39,8 +47,14 @@ export function appendProjectGroupSections(
       repoOrder: args.repoOrder
     },
     {
-      group: (projectGroup, depth, count, projects) => {
+      group: (projectGroup, treeDepth, treeCount, projects) => {
         const key = getProjectGroupHeaderKey(projectGroup.id)
+        const folderCount = folderCountByGroupId.get(projectGroup.id) ?? 0
+        if (args.flatten && folderCount === 0) {
+          return true
+        }
+        const depth = args.flatten ? 0 : treeDepth
+        const count = args.flatten ? folderCount : treeCount
         result.push({
           type: 'header',
           key,
@@ -49,12 +63,12 @@ export function appendProjectGroupSections(
           icon: { kind: 'project' },
           projectGroup,
           projectGroupRepos: projects
-            .slice(0, 4)
+            .slice(0, 2)
             .flatMap(([, entry]) => (entry.repo ? [entry.repo] : [])),
           projectGroupDepth: depth
         })
         if (collapsedGroups.has(key)) {
-          return false
+          return args.flatten === true
         }
         // The group's folders, with whatever is nested under them, precede its projects.
         appendWorktreeRows(result, ctx.repoOf, ctx.occurrencePlan, {
@@ -66,9 +80,27 @@ export function appendProjectGroupSections(
         })
         return true
       },
-      projects: (entries, depth) => appendOrderedGroups(ctx, entries, depth)
+      projects: (entries, depth) => {
+        if (args.flatten) {
+          flatKeys.push(...entries.map(([key]) => key))
+        } else {
+          appendOrderedGroups(ctx, entries, depth)
+        }
+      }
     }
   )
+  if (args.flatten) {
+    const entryByKey = new Map(args.orderedGroups.map((entry) => [entry[0], entry]))
+    const entries = flatKeys.flatMap((key) => {
+      const entry = entryByKey.get(key)
+      return entry ? [entry] : []
+    })
+    if (args.projectOrderBy === 'recent') {
+      const rankOf = createRecentRankLookup<OrderedGroupEntry>()
+      entries.sort((left, right) => compareRecentRank(rankOf(left), rankOf(right)))
+    }
+    appendOrderedGroups(ctx, withRepoSectionDisplayLabels(entries))
+  }
 }
 
 /** The same group parents used by section emission, including missing-parent roots. */

@@ -26,6 +26,7 @@ import {
   getSidebarRootProjectHeaderKeys
 } from './root-project-header-drop'
 import { toast } from 'sonner'
+import { useProjectGroupRailShown } from '../../../../../../custom/renderer/project-group-scope-store'
 import { translate } from '@/i18n/i18n'
 
 const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
@@ -95,11 +96,13 @@ export function useWorktreeSidebarHeaderDrag(args: {
   } = args
   const { reorderRepos, moveProjectToGroup, updateProjectGroup } = getAppStoreState()
   const hasProjectGroups = projectGroups.length > 0
+  // Flattened grouped projects sit at depth 0 but keep their group's order, not the root's.
+  const flattened = useProjectGroupRailShown()
   const canReorderRepoHeaders = groupBy === 'repo' && projectOrderBy === 'manual'
   const canReorderProjectGroupHeaders = groupBy === 'repo' && hasProjectGroups
   const rootProjectHeaderKeys = useMemo(
     () =>
-      hasProjectGroups
+      hasProjectGroups && !flattened
         ? getSidebarRootProjectHeaderKeys(
             projectOrderBy === 'recent'
               ? rows.filter(
@@ -108,7 +111,7 @@ export function useWorktreeSidebarHeaderDrag(args: {
               : rows
           )
         : undefined,
-    [hasProjectGroups, projectOrderBy, rows]
+    [flattened, hasProjectGroups, projectOrderBy, rows]
   )
   const projectGroupByIdForHeaderDrag = useMemo(
     () =>

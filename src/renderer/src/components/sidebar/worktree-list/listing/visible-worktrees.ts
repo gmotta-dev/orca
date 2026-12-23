@@ -50,6 +50,7 @@ import {
   selectSidebarFilterState,
   sidebarHasActiveFilters
 } from '../controls/sidebar-filter-actions'
+import { withProjectGroupScope } from '../../../../../../custom/renderer/project-group-scope-store'
 import { forEachRenderedWorkspaceRow } from '../navigation/worktree-sidebar-row-preference'
 
 export type VisibleWorktreeShortcutTarget = {
@@ -91,7 +92,8 @@ function computeUnmountedVisibleWorktrees(projectWindowScope?: ProjectWindowScop
   if (projectWindowScope?.kind === 'pending') {
     return []
   }
-  const state = useAppStore.getState()
+  const rawState = useAppStore.getState()
+  const state = projectWindowScope ? rawState : withProjectGroupScope(rawState)
   const allWorktrees = getIndexedAllWorktrees(selectWorktreesByRepo(state)).filter(
     (w) => !w.isArchived
   )
@@ -166,7 +168,7 @@ export function computeUnmountedSidebarRows(): HostSectionRow[] {
   const ownership = getWindowOwnershipIndex()
   const visibleWorktrees = computeUnmountedVisibleWorktrees(projectScope)
   const rawRows = computeRenderedSidebarRows(
-    state,
+    projectScope ? state : withProjectGroupScope(state),
     readRuntimeStatuses(),
     visibleWorktrees,
     projectScope,

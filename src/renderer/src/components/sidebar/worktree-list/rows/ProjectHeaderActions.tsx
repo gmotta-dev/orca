@@ -18,20 +18,14 @@ export const PROJECT_HEADER_ACTIONS_CLASS_NAME = cn(
 
 export function ProjectHeaderActions({
   inline,
-  group,
   className,
   ...props
-}: React.HTMLAttributes<HTMLDivElement> & {
-  inline?: boolean
-  group?: boolean
-}): React.JSX.Element {
+}: React.HTMLAttributes<HTMLDivElement> & { inline?: boolean }): React.JSX.Element {
   return (
     <div
       data-repo-header-actions=""
       className={cn(
         inline ? PROJECT_HEADER_ACTIONS_BASE_CLASS_NAME : PROJECT_HEADER_ACTIONS_CLASS_NAME,
-        // Clears the trailing chevron on custom group headers.
-        group && 'can-hover:right-7',
         className
       )}
       {...props}

@@ -77,6 +77,8 @@ export type SidebarRowPlanInputs = {
   worktreeMap: Map<string, Worktree>
   nestLineage: boolean
   projectGroups: readonly ProjectGroup[]
+  /** Drop project group headers and list their projects at the root. */
+  flattenProjectGroups?: boolean
   placeholderRepoIds: ReadonlySet<string>
   importedWorktreesByRepo: ReadonlyMap<string, ImportedWorktreesCardCandidate>
   newExternalWorktreesInboxByRepo: ReadonlyMap<string, NewExternalWorktreesInboxCandidate>
@@ -310,7 +312,8 @@ export function planSidebarRows(inputs: SidebarRowPlanInputs) {
       folderWorkspaces: renderableFolderWorkspaces,
       hideEmptyGroups,
       projectOrderBy,
-      repoOrder
+      repoOrder,
+      flatten: inputs.flattenProjectGroups
     })
 
     return result

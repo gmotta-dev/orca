@@ -35702,6 +35702,14 @@
     "clearSearch": "Limpar busca",
     "filterByStatusActive": "Filtro: {{status}}"
   },
+  "projectsHeaderMenu": { "label": "Menu de projetos" },
+  "projectGroupRail": {
+    "all": "Todos os projetos",
+    "more_one": "Mais {{count}} grupo",
+    "more_other": "Mais {{count}} grupos",
+    "title": "Grupos",
+    "unread": "Terminou, ainda não visto"
+  },
   "queueBatch": {
     "changed": "A fila mudou. Confira as mensagens mais recentes e tente novamente.",
     "command": "Comandos de barra na fila precisam ser enviados separadamente.",

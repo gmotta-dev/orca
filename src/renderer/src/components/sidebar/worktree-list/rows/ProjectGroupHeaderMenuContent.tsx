@@ -1,5 +1,5 @@
 import React from 'react'
-import { Layers, RefreshCw, Palette, Shapes, RotateCcw } from 'lucide-react'
+import { Layers, Plus, RefreshCw, Palette, Shapes, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
 import { IconLibraryPicker } from '@/components/repo/IconLibraryPicker'
@@ -30,6 +30,7 @@ export function ProjectGroupHeaderMenuContent({
   hostId,
   label,
   projectGroup,
+  onCreateWorkspace,
   onRefreshProjectGroup,
   onRename,
   onDelete
@@ -39,6 +40,7 @@ export function ProjectGroupHeaderMenuContent({
   hostId?: ExecutionHostId
   label: string
   projectGroup: ProjectGroup | null
+  onCreateWorkspace?: (projectGroup: ProjectGroup) => void
   onRefreshProjectGroup?: (projectGroup: ProjectGroup) => void
   onRename: (groupId: string, currentName: string, hostId?: ExecutionHostId) => void
   onDelete: (groupId: string, groupName: string, hostId?: ExecutionHostId) => void
@@ -101,6 +103,12 @@ export function ProjectGroupHeaderMenuContent({
       onClick={stopRepoHeaderMenuEvent}
       onKeyDown={stopRepoHeaderMenuEvent}
     >
+      {onCreateWorkspace && projectGroup && (
+        <DropdownMenuItem onSelect={() => onCreateWorkspace(projectGroup)}>
+          <Plus className="size-3.5" />
+          {t('auto.components.sidebar.SidebarHeader.92154beb7e', 'New workspace')}
+        </DropdownMenuItem>
+      )}
       {customAppearance && projectGroup && (
         <>
           <DropdownMenuSub>

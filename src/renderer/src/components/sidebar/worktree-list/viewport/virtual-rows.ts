@@ -4,7 +4,6 @@ import { defaultRangeExtractor } from '@tanstack/react-virtual'
 import type { Range, VirtualItem } from '@tanstack/react-virtual'
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { RenderRow } from '../listing/render-row'
-import { customGroupHeaderHeight, customHeaderSpacing } from '../rows/custom-project-boxes'
 
 export const GROUP_HEADER_ROW_HEIGHT = 28
 // Why: HostSectionHeader wraps its h-8 (32px) card in pt-1 (4px), so the row is 36px.
@@ -27,12 +26,17 @@ export function shouldUseHeaderTopSpacing(args: {
   return args.index !== args.firstHeaderIndex && !followsCollapsedPinnedHeader
 }
 
+/** The gap under a header belongs to its first row, so a folded project must not add it. */
+function firstRowGap(next: RenderRow | undefined, sizes: LayoutSizes): number {
+  return !next || next.type === 'header' || next.type === 'host-header' ? 0 : sizes.first
+}
+
 function headerHeight(row: RenderRow | undefined, custom?: boolean, sizes?: LayoutSizes): number {
   return custom &&
     row?.type === 'header' &&
     row.key !== PINNED_GROUP_KEY &&
     (row.repo || row.projectGroup)
-    ? (customGroupHeaderHeight(row) ?? sizes?.header ?? 36)
+    ? (sizes?.header ?? 36)
     : GROUP_HEADER_ROW_HEIGHT
 }
 
@@ -52,8 +56,7 @@ export function estimateRenderRowSize(
         ? HOST_HEADER_ROW_HEIGHT
         : headerHeight(row, customCardStyle, sizes)
     if (sizes && row.type === 'header' && height !== GROUP_HEADER_ROW_HEIGHT) {
-      const { before, after } = customHeaderSpacing(row, rows[index + 1], sizes)
-      return height + after + (topSpace ? before : 0)
+      return height + firstRowGap(rows[index + 1], sizes) + (topSpace ? sizes.before : 0)
     }
     const margin =
       row.type === 'header' && height !== GROUP_HEADER_ROW_HEIGHT

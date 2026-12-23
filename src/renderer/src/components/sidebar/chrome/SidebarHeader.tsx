@@ -13,6 +13,9 @@ import { cn } from '@/lib/class-names'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
 import { appStoreActions } from '@/store/actions'
+import { selectDrawsWorktreeCardCustom } from '@/store/appearance/worktree-card-style'
+import { ProjectsHeaderMenu } from '../../../../../custom/renderer/ProjectsHeaderMenu'
+import { setProjectsHeaderGroupsTarget } from '../../../../../custom/renderer/projects-header-store'
 
 const LazyAgentsSidebarIntroPopoverContent = lazyWithRetry(
   () =>
@@ -70,6 +73,9 @@ const SidebarHeader = React.memo(function SidebarHeader({
   const setSidebarBody = appStoreActions.setSidebarBody
   const updateSettings = appStoreActions.updateSettings
   const agentsViewActive = sidebarBody === 'agents'
+  const customHeader = useAppStore(selectDrawsWorktreeCardCustom) && !scopedWindow
+  // Activity keeps its own controls, including the bell that closes it.
+  const menuHeader = customHeader && !agentsViewActive
   const activityBadgeId = useId()
   const agentsSidebarIntroShown = useAppStore((s) => s.settings?.agentsSidebarIntroShown === true)
   const migratedFromExperimental = useAppStore(
@@ -99,104 +105,121 @@ const SidebarHeader = React.memo(function SidebarHeader({
     agentsViewActive ? 'Turn off activity view' : 'View activity'
   )
 
-  const fold = collapsible
-    ? {
-        collapsed: projectsCollapsed,
-        label: projectsCollapsed
-          ? t('sidebar.projectsSection.expand', 'Expand {{title}}', { title: sidebarTitle })
-          : t('sidebar.projectsSection.collapse', 'Collapse {{title}}', {
-              title: sidebarTitle
-            }),
-        onToggle: () => toggleCollapsedGroup(PROJECTS_SECTION_GROUP_KEY)
-      }
-    : undefined
+  const fold =
+    collapsible && !customHeader
+      ? {
+          collapsed: projectsCollapsed,
+          label: projectsCollapsed
+            ? t('sidebar.projectsSection.expand', 'Expand {{title}}', { title: sidebarTitle })
+            : t('sidebar.projectsSection.collapse', 'Collapse {{title}}', {
+                title: sidebarTitle
+              }),
+          onToggle: () => toggleCollapsedGroup(PROJECTS_SECTION_GROUP_KEY)
+        }
+      : undefined
 
   return (
     <SidebarSectionHeader
       title={sidebarTitle}
       sectionId={inboxShowing ? 'activity' : groupBy === 'repo' ? 'projects' : 'workspaces'}
-      reorderable={reorderable ?? collapsible}
+      reorderable={!customHeader && (reorderable ?? collapsible)}
       flushTop={flushTop}
       fold={fold}
       tourTarget={groupBy === 'repo' && !inboxShowing ? 'projects-collapse-all' : undefined}
       // WorktreeList portals the collapse-all toggle here; it owns the rendered project rows.
       titleAccessory={
-        <div
-          ref={projectsCollapseTarget}
-          className="relative flex shrink-0 items-center empty:hidden"
-        />
+        menuHeader ? (
+          <div className="relative -ml-1 flex shrink-0 items-center">
+            <ProjectsHeaderMenu
+              showActivity={!activityInbox}
+              activityBadgeTarget={activityBadgeTarget}
+              activitySummaryTarget={activityTooltipTarget}
+              onMenuOpenChange={onWorkspaceBoardMenuOpenChange}
+            />
+          </div>
+        ) : (
+          <div
+            ref={projectsCollapseTarget}
+            className="relative flex shrink-0 items-center empty:hidden"
+          />
+        )
       }
+      actionsFill={menuHeader}
       summary={
         inboxShowing ? (
           <span ref={activityCountTarget} className="flex shrink-0 items-center empty:hidden" />
         ) : undefined
       }
       actions={
-        <SidebarHeaderActions
-          onWorkspaceBoardMenuOpenChange={onWorkspaceBoardMenuOpenChange}
-          agentsViewActive={agentsViewActive}
-          inboxShowing={inboxShowing}
-          activityOptionsTarget={activityOptionsTarget}
-          projectScoped={projectScoped}
-          windowScoped={scopedWindow}
-          activityBell={
-            activityInbox || scopedWindow ? null : (
-              <Popover
-                open={introOpen}
-                onOpenChange={(open) => {
-                  if (!open) {
-                    acknowledgeIntro()
-                  }
-                }}
-              >
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex shrink-0">
-                      <PopoverAnchor asChild>
-                        <Button
-                          type="button"
-                          variant="ghost-muted"
-                          size="icon-xs"
-                          className={cn(
-                            'relative',
-                            agentsViewActive &&
-                              'bg-foreground/10 text-foreground hover:bg-foreground/15 dark:hover:bg-foreground/15'
-                          )}
-                          aria-label={activityLabel}
-                          aria-pressed={agentsViewActive}
-                          aria-describedby={activityBadgeId}
-                          onClick={() =>
-                            setSidebarBody?.(agentsViewActive ? 'workspaces' : 'agents')
-                          }
-                        >
-                          <Bell className="size-3.5" />
-                          <span
-                            id={activityBadgeId}
-                            ref={activityBadgeTarget}
-                            className="pointer-events-none absolute inset-0"
-                          />
-                        </Button>
-                      </PopoverAnchor>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" sideOffset={6}>
-                    {activityLabel}
-                    <span ref={activityTooltipTarget} className="block empty:hidden" />
-                  </TooltipContent>
-                </Tooltip>
-                {hasOpenedIntro ? (
-                  <Suspense fallback={null}>
-                    <LazyAgentsSidebarIntroPopoverContent
-                      introTitleId={introTitleId}
-                      introDescriptionId={introDescriptionId}
-                      onAcknowledge={acknowledgeIntro}
-                    />
-                  </Suspense>
-                ) : null}
-              </Popover>
-            )
-          }
-        />
+        menuHeader ? (
+          <div ref={setProjectsHeaderGroupsTarget} className="flex min-w-0 flex-1 items-center" />
+        ) : (
+          <SidebarHeaderActions
+            onWorkspaceBoardMenuOpenChange={onWorkspaceBoardMenuOpenChange}
+            agentsViewActive={agentsViewActive}
+            inboxShowing={inboxShowing}
+            activityOptionsTarget={activityOptionsTarget}
+            projectScoped={projectScoped}
+            windowScoped={scopedWindow}
+            activityBell={
+              activityInbox || scopedWindow ? null : (
+                <Popover
+                  open={introOpen}
+                  onOpenChange={(open) => {
+                    if (!open) {
+                      acknowledgeIntro()
+                    }
+                  }}
+                >
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="inline-flex shrink-0">
+                        <PopoverAnchor asChild>
+                          <Button
+                            type="button"
+                            variant="ghost-muted"
+                            size="icon-xs"
+                            className={cn(
+                              'relative',
+                              agentsViewActive &&
+                                'bg-foreground/10 text-foreground hover:bg-foreground/15 dark:hover:bg-foreground/15'
+                            )}
+                            aria-label={activityLabel}
+                            aria-pressed={agentsViewActive}
+                            aria-describedby={activityBadgeId}
+                            onClick={() =>
+                              setSidebarBody?.(agentsViewActive ? 'workspaces' : 'agents')
+                            }
+                          >
+                            <Bell className="size-3.5" />
+                            <span
+                              id={activityBadgeId}
+                              ref={activityBadgeTarget}
+                              className="pointer-events-none absolute inset-0"
+                            />
+                          </Button>
+                        </PopoverAnchor>
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" sideOffset={6}>
+                      {activityLabel}
+                      <span ref={activityTooltipTarget} className="block empty:hidden" />
+                    </TooltipContent>
+                  </Tooltip>
+                  {hasOpenedIntro ? (
+                    <Suspense fallback={null}>
+                      <LazyAgentsSidebarIntroPopoverContent
+                        introTitleId={introTitleId}
+                        introDescriptionId={introDescriptionId}
+                        onAcknowledge={acknowledgeIntro}
+                      />
+                    </Suspense>
+                  ) : null}
+                </Popover>
+              )
+            }
+          />
+        )
       }
     />
   )

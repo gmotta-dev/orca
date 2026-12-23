@@ -23,7 +23,7 @@ import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-
 import { getFolderWorkspaceHostId } from '../../../../../../shared/sidebar-list/hosts/folder-workspace-host-id'
 import { getHostSectionCollapseKey } from '../../../../../../shared/sidebar-list/hosts/host-section-collapse'
 
-function findFolderWorkspaceByKey(
+export function findFolderWorkspaceByKey(
   worktreeId: string,
   folderWorkspaces: readonly FolderWorkspace[],
   executionHostId?: ExecutionHostId | null

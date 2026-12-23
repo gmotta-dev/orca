@@ -103,7 +103,8 @@ function summarizeProjectWindowCounts(
 
 // Memoize on narrow status-input slices so unrelated store writes return in O(1) without scanning worktreeRefs.
 export function createProjectAggregateCountsSelector(
-  worktreeRefs: readonly ProjectWindowMarkerWorktreeRef[]
+  worktreeRefs: readonly ProjectWindowMarkerWorktreeRef[],
+  summarize = summarizeProjectWindowCounts
 ): (state: AppState) => string {
   if (worktreeRefs.length === 0) {
     return () => '0:0:0:0'
@@ -116,7 +117,7 @@ export function createProjectAggregateCountsSelector(
       return prevEncoded
     }
     prevInputs = nextInputs
-    prevEncoded = summarizeProjectWindowCounts(state, worktreeRefs)
+    prevEncoded = summarize(state, worktreeRefs)
     return prevEncoded
   }
 }

@@ -56,6 +56,13 @@ import {
   selectDetectedWorktreesByRepo,
   selectFolderWorkspaces
 } from '@/store/workspaces/catalog/workspace-record-fields'
+import { ProjectGroupRail } from '../../../../../../custom/renderer/ProjectGroupRail'
+import { usePublishProjectsCollapse } from '../../../../../../custom/renderer/projects-header-store'
+import {
+  useFollowProjectGroupScope,
+  useProjectGroupScope,
+  useSelectProjectGroup
+} from '../../../../../../custom/renderer/project-group-scope-store'
 
 type WorktreeListProps = {
   scrollOffsetRef: React.MutableRefObject<number>
@@ -137,8 +144,10 @@ const WorktreeList = React.memo(function WorktreeList({
   const projectWindowScope = useCurrentWindowProjectScope()
   const { filterState, hasFilters, clearFilters, revealWorkspaceFilters } =
     useSidebarWorktreeFilters()
+  const groupScope = useProjectGroupScope({ filterState, projectGroups })
+  const selectProjectGroup = useSelectProjectGroup(scrollOffsetRef, scrollAnchorRef)
   const { visibleWorktrees, visibleScope, externalWorktreeCards, rowModel } = useSidebarListModel({
-    filterState,
+    filterState: groupScope.filterState,
     sortBy,
     groupBy,
     projectOrderBy,
@@ -152,7 +161,8 @@ const WorktreeList = React.memo(function WorktreeList({
     allWorktrees,
     worktreeMap,
     worktreeLineageById,
-    projectGroups,
+    projectGroups: groupScope.projectGroups,
+    flattenProjectGroups: groupScope.shown,
     folderWorkspaces,
     projectGrouping,
     detectedWorktreesByRepo,
@@ -210,6 +220,14 @@ const WorktreeList = React.memo(function WorktreeList({
   })
   const projectGroupDialogs = useProjectGroupDialogs({ repos, repoMap, projectGroups })
 
+  useFollowProjectGroupScope({
+    shown: groupScope.shown,
+    currentWorkspaceId: currentSidebarWorktreeId,
+    currentHostId: activeWorkspaceExecutionHostId,
+    worktreeMap,
+    worktrees: allWorktrees,
+    sectionRows: markedSectionRows
+  })
   useSidebarRevealRequests({
     groupBy,
     sectionRows: markedSectionRows,
@@ -231,6 +249,11 @@ const WorktreeList = React.memo(function WorktreeList({
     placeholderRepoCount: rowModel.placeholderRepoIds.size,
     importedWorktreeCardCount: externalWorktreeCards.importedWorktreesByRepo.size
   })
+  usePublishProjectsCollapse(
+    projectCollapseKeys.length > 0 && !filtersHideAllRows,
+    allProjectsCollapsed,
+    handleToggleAllProjects
+  )
   useProjectsCollapseShortcut(
     projectCollapseKeys.length > 0 && !filtersHideAllRows,
     handleToggleAllProjects
@@ -248,6 +271,23 @@ const WorktreeList = React.memo(function WorktreeList({
     },
     [announceProjectCollapse, toggleGroup]
   )
+  const dialogs = (
+    <SidebarWorktreeListDialogs
+      dialogs={projectGroupDialogs}
+      repos={repos}
+      settings={settings}
+      externalWorktreeCards={externalWorktreeCards}
+      onOpenWorktreeVisibility={handleOpenWorktreeVisibility}
+    />
+  )
+  const groupRail = groupScope.shown ? (
+    <ProjectGroupRail
+      defaultHostId={defaultHostId}
+      activeGroupId={groupScope.activeGroupId}
+      onSelect={selectProjectGroup}
+      actions={projectGroupDialogs}
+    />
+  ) : null
   // Clear Filters must outrank empty project headers when filtering hides every workspace.
   if (
     projectWindowScope?.kind === 'pending' ||
@@ -255,11 +295,16 @@ const WorktreeList = React.memo(function WorktreeList({
     filtersHideAllRows
   ) {
     return (
-      <SidebarWorktreeListEmptyState
-        hasFilters={hasFilters}
-        onClearFilters={clearFilters}
-        projectWindowScope={projectWindowScope}
-      />
+      <>
+        {groupRail && dialogs}
+        <SidebarWorktreeListEmptyState
+          hasFilters={hasFilters}
+          onClearFilters={clearFilters}
+          projectWindowScope={projectWindowScope}
+          groupName={groupScope.activeGroup?.name}
+        />
+        {groupRail}
+      </>
     )
   }
 
@@ -274,27 +319,10 @@ const WorktreeList = React.memo(function WorktreeList({
             projectsCollapseTarget
           )
         : null}
-      <SidebarWorktreeListDialogs
-        dialogs={projectGroupDialogs}
-        repos={repos}
-        settings={settings}
-        suppressExternalWorktreeInboxRepoId={
-          externalWorktreeCards.suppressExternalWorktreeInboxRepoId
-        }
-        setSuppressExternalWorktreeInboxRepoId={
-          externalWorktreeCards.setSuppressExternalWorktreeInboxRepoId
-        }
-        newExternalWorktreeInboxActionState={
-          externalWorktreeCards.newExternalWorktreeInboxActionState
-        }
-        onConfirmSuppressExternalWorktreeInbox={() => {
-          void externalWorktreeCards.handleConfirmSuppressExternalWorktreeInbox()
-        }}
-        onOpenWorktreeVisibility={handleOpenWorktreeVisibility}
-      />
+      {dialogs}
       <VirtualizedWorktreeViewport
         // Wake moves status headers; preserve viewport identity across those changes.
-        key={`group:${groupBy}:host:${filterState.visibleWorkspaceHostIds?.join(',') ?? 'all'}:lineage`}
+        key={`group:${groupBy}:host:${filterState.visibleWorkspaceHostIds?.join(',') ?? 'all'}:projects:${groupScope.activeGroupId ?? 'all'}:lineage`}
         rows={markedSectionRows}
         hostOptions={rowModel.hostOptions}
         occurrencePlan={rowModel.occurrencePlan}
@@ -376,6 +404,7 @@ const WorktreeList = React.memo(function WorktreeList({
         scrollOffsetRef={scrollOffsetRef}
         scrollAnchorRef={scrollAnchorRef}
       />
+      {groupRail}
     </>
   )
 })

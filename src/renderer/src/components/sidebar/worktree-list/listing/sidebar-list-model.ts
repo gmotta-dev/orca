@@ -42,6 +42,7 @@ export type SidebarListModelArgs = {
   prCache: AppState['prCache'] | null
   agentSendTargetWorktreeId: string | null
   projectWindowScope?: ProjectWindowScope
+  flattenProjectGroups?: boolean
 }
 
 export type SidebarListModel = {
@@ -77,4 +78,5 @@ export type SectionRowsArgs = {
   visibleWorkspaceHostIds: readonly ExecutionHostId[] | null
   workspaceHostScope: AppState['workspaceHostScope']
   ignoreHiddenProjects?: boolean
+  flattenProjectGroups?: boolean
 }

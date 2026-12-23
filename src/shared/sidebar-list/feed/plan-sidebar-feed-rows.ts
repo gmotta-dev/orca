@@ -75,6 +75,7 @@ export type SidebarFeedCatalog = {
   repos: readonly Repo[]
   projectGroups: readonly ProjectGroup[]
   projectGrouping: ProjectSectionModel
+  flattenProjectGroups?: boolean
 }
 
 export type SidebarFeedRows = {
@@ -266,6 +267,7 @@ export function planSidebarFeedRows(
     worktreeMap,
     nestLineage: true,
     projectGroups: visibleProjectGroups,
+    flattenProjectGroups: catalog.flattenProjectGroups,
     placeholderRepoIds,
     importedWorktreesByRepo: filterRepoCandidateMapForProjectWindow(
       extras.importedWorktreesByRepo,

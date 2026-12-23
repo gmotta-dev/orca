@@ -87,6 +87,14 @@
     "projects_one": "{{count}} project",
     "projects_other": "{{count}} projects"
   },
+  "projectsHeaderMenu": { "label": "Projects menu" },
+  "projectGroupRail": {
+    "all": "All projects",
+    "more_one": "{{count}} more group",
+    "more_other": "{{count}} more groups",
+    "title": "Groups",
+    "unread": "Finished, not seen yet"
+  },
   "queueBatch": {
     "changed": "The queue changed. Check the latest messages and try again.",
     "stopping": "Wait for the agent to stop before sending the queue.",

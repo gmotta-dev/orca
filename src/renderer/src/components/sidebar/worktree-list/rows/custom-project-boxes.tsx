@@ -11,39 +11,6 @@ import {
   WORKTREE_SECTION_HEADER_PADDING_LEFT
 } from './indentation'
 
-type HeaderRow = Extract<RenderRow, { type: 'header' }>
-
-// Keep in sync with the topSpacing class and [data-custom-group-header] in main.css.
-const GROUP_HEADER_HEIGHT = 30
-const GROUP_EXTRA_TOP_GAP = 10
-const GROUP_BOTTOM_GAP = 3
-
-export function customGroupHeaderHeight(row: HeaderRow): number | null {
-  return getCustomHeaderGroup(row) ? GROUP_HEADER_HEIGHT : null
-}
-
-export function customHeaderSpacing(
-  row: HeaderRow,
-  next: RenderRow | undefined,
-  sizes: LayoutSizes
-): { before: number; after: number } {
-  return getCustomHeaderGroup(row)
-    ? {
-        before: sizes.before + GROUP_EXTRA_TOP_GAP,
-        after: next?.type === 'header' ? GROUP_BOTTOM_GAP : sizes.first
-      }
-    : { before: sizes.before, after: sizes.first }
-}
-
-function getCustomHeaderGroup(row: HeaderRow): ProjectGroup | null {
-  return row.key !== PINNED_GROUP_KEY &&
-    !row.repo &&
-    row.projectGroup &&
-    'createdFrom' in row.projectGroup
-    ? row.projectGroup
-    : null
-}
-
 export function getCustomProjectBoxHeaderConfig(
   customCardStyle: boolean | undefined,
   groupBy: WorktreeGroupBy,
@@ -52,15 +19,16 @@ export function getCustomProjectBoxHeaderConfig(
   group: ProjectGroup | null
   enabled: boolean
   groupRail: boolean
-  topSpacing: string
-  shape: string
   style: React.CSSProperties
 } {
   const isPinned = row.key === PINNED_GROUP_KEY
   const isProject = groupBy === 'repo' && (row.repo !== undefined || row.projectGroup !== undefined)
   const custom = Boolean(customCardStyle && !isPinned && isProject)
   const enabled = custom && !!row.repo
-  const group = custom ? getCustomHeaderGroup(row) : null
+  const group =
+    custom && !row.repo && row.projectGroup && 'createdFrom' in row.projectGroup
+      ? row.projectGroup
+      : null
   const defaultPaddingLeft = isProject
     ? getProjectGroupHeaderPaddingLeft(row.projectGroupDepth ?? 0)
     : isPinned
@@ -69,32 +37,21 @@ export function getCustomProjectBoxHeaderConfig(
   const depth = row.projectGroupDepth ?? 0
   const nestedIndent = (enabled || group) && depth > 0 ? Math.min(depth, 3) * 14 : 0
   const style: React.CSSProperties = {
-    paddingLeft: group ? 0 : enabled ? 'var(--sl-project-pad, 4px)' : defaultPaddingLeft,
+    paddingLeft: enabled || group ? 'var(--sl-project-pad, 4px)' : defaultPaddingLeft,
     ...(nestedIndent > 0
       ? { marginLeft: 6 + nestedIndent, width: `calc(100% - ${12 + nestedIndent}px)` }
       : {})
   }
-  return {
-    group,
-    enabled,
-    groupRail: Boolean((enabled || group) && depth > 0),
-    topSpacing: group
-      ? 'pt-[calc(var(--sl-project-gap,8px)+10px)]'
-      : enabled
-        ? 'pt-[var(--sl-project-gap,8px)]'
-        : 'pt-1',
-    shape: group
-      ? 'mx-1.5 w-[calc(100%-0.75rem)] h-7.5 rounded-md'
-      : enabled
-        ? 'mx-1.5 w-[calc(100%-0.75rem)] h-9 rounded-full'
-        : 'h-7 w-full',
-    style
-  }
+  return { group, enabled, groupRail: Boolean((enabled || group) && depth > 0), style }
 }
 
-export function getSectionHeaderTitleClass(flat: boolean, isPinnedHeader: boolean): string {
+export function getSectionHeaderTitleClass(
+  flat: boolean,
+  isGroup: boolean,
+  isPinnedHeader: boolean
+): string {
   if (flat) {
-    return 'text-[13px] font-semibold'
+    return isGroup ? 'text-[12.5px] font-medium' : 'text-[13px] font-semibold'
   }
   return isPinnedHeader
     ? 'text-[13px] font-medium text-muted-foreground'

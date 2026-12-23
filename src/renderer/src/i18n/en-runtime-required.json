@@ -3225,6 +3225,14 @@
       }
     }
   },
+  "projectsHeaderMenu": { "label": "Projects menu" },
+  "projectGroupRail": {
+    "all": "All projects",
+    "more_one": "{{count}} more group",
+    "more_other": "{{count}} more groups",
+    "title": "Groups",
+    "unread": "Finished, not seen yet"
+  },
   "railIcons": {
     "search": "Search Lucide icons",
     "empty": "No icons found",

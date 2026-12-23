@@ -5,7 +5,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { findRepoForHost } from '@/store/repos/repo-host-identity'
 import type { AppState } from '@/store/types'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type { NewExternalWorktreesInboxActionState } from '../listing/new-external-worktrees-inbox-actions'
+import type { SidebarListModel } from '../listing/sidebar-list-model'
 import type { ProjectGroupDialogs } from './use-project-group-dialogs'
 
 const LazyProjectGroupNameDialog = lazyWithRetry(
@@ -33,22 +33,21 @@ export function SidebarWorktreeListDialogs({
   dialogs,
   repos,
   settings,
-  suppressExternalWorktreeInboxRepoId,
-  setSuppressExternalWorktreeInboxRepoId,
-  newExternalWorktreeInboxActionState,
-  onConfirmSuppressExternalWorktreeInbox,
+  externalWorktreeCards,
   onOpenWorktreeVisibility
 }: {
   dialogs: ProjectGroupDialogs
   repos: readonly Repo[]
   settings: AppState['settings']
-  suppressExternalWorktreeInboxRepoId: string | null
-  setSuppressExternalWorktreeInboxRepoId: (repoId: string | null) => void
-  newExternalWorktreeInboxActionState: ReadonlyMap<string, NewExternalWorktreesInboxActionState>
-  onConfirmSuppressExternalWorktreeInbox: () => void
+  externalWorktreeCards: SidebarListModel['externalWorktreeCards']
   onOpenWorktreeVisibility: (repo: Repo) => void
 }): React.JSX.Element {
   const t = useTranslate()
+  const {
+    suppressExternalWorktreeInboxRepoId,
+    setSuppressExternalWorktreeInboxRepoId,
+    newExternalWorktreeInboxActionState
+  } = externalWorktreeCards
   const { nameDialog, setNameDialog, deleteDialog, setDeleteDialog } = dialogs
   const hasOpenedNameDialog = useLatchedOpen(nameDialog !== null)
   const hasOpenedSuppressDialog = useLatchedOpen(suppressExternalWorktreeInboxRepoId !== null)
@@ -122,7 +121,9 @@ export function SidebarWorktreeListDialogs({
                 setSuppressExternalWorktreeInboxRepoId(null)
               }
             }}
-            onConfirm={onConfirmSuppressExternalWorktreeInbox}
+            onConfirm={() => {
+              void externalWorktreeCards.handleConfirmSuppressExternalWorktreeInbox()
+            }}
             onOpenRecovery={() => {
               if (!suppressExternalWorktreeInboxRepoId) {
                 return

@@ -69,6 +69,7 @@ const PLANNED_UNCOLLAPSED: ReadonlySet<string> = new Set()
 /** Use the phone’s builder over main’s domains, adding desktop state and pending writes; cards read window records. */
 export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarListModel {
   const { filterState, sortBy, groupBy, repos, defaultHostId, settings } = args
+  const { allWorktrees, projectGroups, projectGrouping, flattenProjectGroups } = args
   useSidebarListSession()
   const feed = useDesktopSidebarFeed()
   const pending = useSyncExternalStore(subscribeSidebarPendingLayer, readSidebarPendingLayer)
@@ -108,8 +109,8 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
     ]
   )
   const catalog = useMemo(
-    () => ({ repos, projectGroups: args.projectGroups, projectGrouping: args.projectGrouping }),
-    [repos, args.projectGroups, args.projectGrouping]
+    () => ({ repos, projectGroups, projectGrouping, flattenProjectGroups }),
+    [repos, projectGroups, projectGrouping, flattenProjectGroups]
   )
   const view: SidebarFeedView = useMemo(
     () => ({
@@ -212,10 +213,7 @@ export function useMainSidebarListModel(args: SidebarListModelArgs): SidebarList
     ]
   )
 
-  const worktreeByIdentity = useMemo(
-    () => indexWorktreesByIdentity(args.allWorktrees),
-    [args.allWorktrees]
-  )
+  const worktreeByIdentity = useMemo(() => indexWorktreesByIdentity(allWorktrees), [allWorktrees])
   const folderByKey = useMemo(
     () => indexFoldersByKey(args.folderWorkspaces, args.projectGroups),
     [args.folderWorkspaces, args.projectGroups]
