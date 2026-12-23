@@ -3337,8 +3337,7 @@ html.native-shell .app-layout {
   content: '';
   @apply absolute bottom-0 inset-x-2 h-0.5 rounded-full bg-blue-400;
 }
-[data-custom-project-header],
-[data-custom-group-header] {
+[data-custom-project-header] {
   height: var(--sl-project-height, 36px);
   padding-right: calc(var(--sl-project-pad, 4px) + 4px);
   border-radius: var(--sl-project-radius, 9999px);
@@ -3377,9 +3376,46 @@ html.native-shell .app-layout {
   color: var(--sl-title-color, inherit);
   line-height: 1.2;
 }
+/* Groups are section titles, so only projects read as cards. */
+[data-custom-group-header] {
+  height: 30px;
+  padding-right: 8px;
+}
+[data-custom-group-header]:focus-visible {
+  outline: 1px solid var(--ring);
+}
 [data-custom-group-header] [data-layout-title] {
-  font-size: var(--sl-title-size, 12.5px);
-  font-weight: var(--sl-title-weight, 500);
+  color: var(
+    --sl-title-color,
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 84%, var(--worktree-sidebar))
+  );
+}
+[data-custom-group-header]:is(:hover, :focus-visible, [data-layout-active-project])
+  [data-layout-title] {
+  color: var(--sl-title-color, var(--worktree-sidebar-foreground));
+}
+.custom-group-mark {
+  @apply flex size-4 shrink-0 items-center justify-center;
+}
+.custom-group-rule {
+  @apply h-px min-w-3 flex-1;
+  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 14%, var(--worktree-sidebar));
+}
+.custom-group-stack-mark {
+  @apply flex size-5 items-center justify-center overflow-hidden rounded-full;
+  background: color-mix(in srgb, currentColor 20%, var(--worktree-sidebar));
+  box-shadow: 0 0 0 2px var(--worktree-sidebar);
+}
+.custom-group-stack-mark :is(span, svg, img) {
+  width: 12px;
+  height: 12px;
+  font-size: 9px;
+}
+@media (hover: hover) {
+  [data-custom-group-header]:is(:hover, :has(button:is(:focus-visible, [aria-expanded='true'])))
+    [data-custom-group-stack] {
+    opacity: 0;
+  }
 }
 [data-layout-count] {
   margin-left: calc(var(--sl-count-gap, 6px) - 6px);
@@ -3387,7 +3423,7 @@ html.native-shell .app-layout {
   font-weight: var(--sl-count-weight, 400);
   color: var(--sl-count-color, var(--muted-foreground));
 }
-[data-layout-active-project] {
+[data-custom-project-header][data-layout-active-project] {
   background: color-mix(
     in srgb,
     var(--sl-active-project, var(--worktree-sidebar-foreground))
@@ -3395,7 +3431,7 @@ html.native-shell .app-layout {
     var(--project-fill)
   );
 }
-:is([data-custom-project-header], [data-custom-group-header]):is(:hover, :focus-within) {
+[data-custom-project-header]:is(:hover, :focus-within) {
   background: var(
     --sl-project-hover,
     color-mix(in srgb, var(--worktree-sidebar-foreground) 6%, var(--project-fill))
@@ -3581,7 +3617,7 @@ html.native-shell .app-layout {
   content: '';
   position: absolute;
   pointer-events: none;
-  left: 12px;
+  left: 13px;
   top: -4px;
   bottom: 0;
   border-left: 1px solid
@@ -3589,7 +3625,7 @@ html.native-shell .app-layout {
 }
 [data-worktree-sticky-header][data-custom-group-rail]::before {
   top: 0;
-  bottom: -6px;
+  bottom: calc(-1 * var(--sl-first-gap, 7px));
 }
 /* Curved Git-branch connector from project header to each worktree row in Custom style. */
 [data-custom-project-tree-row] {

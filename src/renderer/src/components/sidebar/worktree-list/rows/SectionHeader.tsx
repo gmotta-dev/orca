@@ -6,7 +6,7 @@ import React from 'react'
 import { ProjectHeaderHostLabel, ProjectHeaderHostTooltip } from './ProjectHeaderHostLabel'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
-import { GroupMark } from './custom-group-appearance'
+import { GroupHeaderTrail, GroupMark } from './custom-group-appearance'
 import { SectionMark } from './SectionMark'
 import { RepoForkIndicator } from '@/components/repo/repo-fork-indicator'
 
@@ -109,18 +109,17 @@ export function renderWorktreeSectionHeaderRow(
     headerDrag.canReorderRepoHeaders &&
     projectIdForHeader &&
     repoHeaderBucketKey &&
-    (rootProjectHeaderCount !== undefined
-      ? rootProjectHeaderCount > 1
-      : (headerDrag.sidebarRepoHeaderIdsByBucket.get(repoHeaderBucketKey)?.length ?? 0) > 1)
+    (rootProjectHeaderCount ??
+      headerDrag.sidebarRepoHeaderIdsByBucket.get(repoHeaderBucketKey)?.length ??
+      0) > 1
   )
   const isDraggableProjectGroupHeader = Boolean(
     headerDrag.canReorderProjectGroupHeaders &&
     projectGroupDragIdForHeader &&
     projectGroupHeaderBucketKey &&
-    (rootProjectHeaderCount !== undefined
-      ? rootProjectHeaderCount > 1
-      : (headerDrag.sidebarProjectGroupHeaderIdsByBucket.get(projectGroupHeaderBucketKey)?.length ??
-          0) > 1)
+    (rootProjectHeaderCount ??
+      headerDrag.sidebarProjectGroupHeaderIdsByBucket.get(projectGroupHeaderBucketKey)?.length ??
+      0) > 1
   )
   const isDraggingThis =
     headerDrag.canReorderRepoHeaders &&
@@ -177,9 +176,7 @@ export function renderWorktreeSectionHeaderRow(
       className={cn(
         'left-0 right-0',
         // Why: drop the inter-group spacer once the header pins so it sits flush at top (see getActiveStickyHeaderIndexForScroll).
-        args.hasHeaderTopSpacing &&
-          !isActiveStickyHeader &&
-          (customBox.enabled || group ? 'pt-[var(--sl-project-gap,8px)]' : 'pt-1'),
+        args.hasHeaderTopSpacing && !isActiveStickyHeader && customBox.topSpacing,
         isActiveStickyHeader
           ? cn(
               'sticky z-20 bg-worktree-sidebar',
@@ -243,7 +240,7 @@ export function renderWorktreeSectionHeaderRow(
             data-workspace-pin-drop-target={isPinnedHeader ? '' : undefined}
             className={cn(
               'group relative flex items-center gap-1.5 pr-2 text-left transition-all',
-              flat ? 'mx-1.5 h-9 w-[calc(100%-0.75rem)] rounded-full' : 'h-7 w-full',
+              customBox.shape,
               (isDraggableRepoHeader || isDraggableProjectGroupHeader) && 'select-none',
               canToggle &&
                 !(isDraggableRepoHeader || isDraggableProjectGroupHeader) &&
@@ -335,7 +332,7 @@ export function renderWorktreeSectionHeaderRow(
                     data-layout-title={flat ? '' : undefined}
                     className={cn(
                       'min-w-0 truncate leading-4',
-                      getSectionHeaderTitleClass(flat, Boolean(group), isPinnedHeader)
+                      getSectionHeaderTitleClass(flat, isPinnedHeader)
                     )}
                   >
                     {label}
@@ -359,12 +356,13 @@ export function renderWorktreeSectionHeaderRow(
                     onDelete={ctx.onDeleteProjectGroup}
                   />
                   {isRepoHeader ? <RepoScanUnavailableIndicator repo={row.repo!} /> : null}
+                  {group && <GroupHeaderTrail row={row} collapsed={isHeaderCollapsed} />}
                 </div>
               </div>
             </div>
 
             {isPinnedHeader ? null : (
-              <ProjectHeaderActions inline={flat}>
+              <ProjectHeaderActions inline={customBox.enabled} group={!!group}>
                 {!flat && collapseAffordance}
 
                 {isProjectGroupHeader && !row.repo && projectGroupIdForHeader ? (

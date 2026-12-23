@@ -4,6 +4,7 @@ import { defaultRangeExtractor } from '@tanstack/react-virtual'
 import type { Range, VirtualItem } from '@tanstack/react-virtual'
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
 import type { RenderRow } from '../listing/render-row'
+import { customGroupHeaderHeight, customHeaderSpacing } from '../rows/custom-project-boxes'
 
 export const GROUP_HEADER_ROW_HEIGHT = 28
 // Why: HostSectionHeader wraps its h-8 (32px) card in pt-1 (4px), so the row is 36px.
@@ -31,7 +32,7 @@ function headerHeight(row: RenderRow | undefined, custom?: boolean, sizes?: Layo
     row?.type === 'header' &&
     row.key !== PINNED_GROUP_KEY &&
     (row.repo || row.projectGroup)
-    ? (sizes?.header ?? 36)
+    ? (customGroupHeaderHeight(row) ?? sizes?.header ?? 36)
     : GROUP_HEADER_ROW_HEIGHT
 }
 
@@ -51,7 +52,8 @@ export function estimateRenderRowSize(
         ? HOST_HEADER_ROW_HEIGHT
         : headerHeight(row, customCardStyle, sizes)
     if (sizes && row.type === 'header' && height !== GROUP_HEADER_ROW_HEIGHT) {
-      return height + sizes.first + (topSpace ? sizes.before : 0)
+      const { before, after } = customHeaderSpacing(row, rows[index + 1], sizes)
+      return height + after + (topSpace ? before : 0)
     }
     const margin =
       row.type === 'header' && height !== GROUP_HEADER_ROW_HEIGHT

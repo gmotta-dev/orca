@@ -53,7 +53,6 @@ const textFields = (prefix: string, size: number, weight: number) => [
 const fill: Label = (t) => t('sidebarLayout.background', 'Background')
 const border: Label = (t) => t('sidebarLayout.border', 'Border')
 const padding: Label = (t) => t('sidebarLayout.horizontalPadding', 'Horizontal padding')
-const header = ':is([data-custom-project-header],[data-custom-group-header])'
 const card = '[data-worktree-card-custom]'
 const cardFields = [
   numberField('row-height', (t) => t('sidebarLayout.minHeight', 'Min. height'), 30, 24, 60),
@@ -70,7 +69,7 @@ const rootCard = `[data-layout-root] ${card}`
 export const sections = {
   project: {
     label: (t) => t('sidebarLayout.projectCard', 'Project card'),
-    selector: header,
+    selector: '[data-custom-project-header]',
     fields: [
       numberField('project-height', (t) => t('sidebarLayout.height', 'Height'), 36, 30, 64),
       numberField('project-pad', padding, 4, 2, 16),

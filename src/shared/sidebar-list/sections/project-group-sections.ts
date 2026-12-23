@@ -49,7 +49,7 @@ export function appendProjectGroupSections(
           icon: { kind: 'project' },
           projectGroup,
           projectGroupRepos: projects
-            .slice(0, 2)
+            .slice(0, 4)
             .flatMap(([, entry]) => (entry.repo ? [entry.repo] : [])),
           projectGroupDepth: depth
         })
