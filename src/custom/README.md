@@ -90,6 +90,8 @@ All custom features for this fork live inside `src/custom/`, separated by Electr
 
 ### 11. Custom Sidebar Overhaul (Project Headers, Bot Rail, Horizontal Nav & Full Icon Library)
 
+- **Live layout editor**. In Custom card style, use the pointer beside Workspace Options to inspect the project list. Click a part or choose it in the panel to edit its appearance across the list. Root and child worktree cards have separate layout, typography and state (normal, hover, selected) controls. Selection highlights tint the owning project card and any ancestor parent worktrees of the focused workspace, with dedicated color/opacity controls. Escape ends inspection. Undo, redo, per-field and section resets, full reset, named presets and versioned JSON copy/paste are available. Overrides and presets stay in local storage under `orca.custom.sidebar-layout.v1`. Project and tree spacing apply to project grouping.
+
 - **Horizontal nav & Bot Rail:** In Custom style, top navigation shortcuts (`Tasks`, `Artifacts`, `Skills`, `Automations`, `Orca Mobile`) collapse into a single horizontal icon row (`SidebarHorizontalNav`, `SidebarTaskNavButton`), search stays right above Projects, and the Bots section renders as a compact inline avatar strip (`BotRail`) that opens the full Bots list in a side popover on hover or click (with nested group popovers).
 - **Recent on prompt send:** Accepted native chat prompts (including queued messages) refresh the owning workspace and its project immediately in Recent order. Each accepted prompt scrolls the project list to the top in every sort mode and keeps focus in the composer. Selecting a workspace or changing chat options does not trigger this update.
 - **Project headers:** Custom project and group headers use 36px neutral pills with a theme-aware inset hairline and 28px circular marks tinted at 16%. Workspace Options handles project filtering. The list uses the full sidebar width.
@@ -161,6 +163,9 @@ _(Note: Custom JSON Schema support was removed after upstream Orca added native 
 ---
 
 ## Plug-in Points in Upstream Orca Files
+
+- `src/renderer/src/components/sidebar/chrome/sidebar-header-actions.tsx` mounts the Custom inspector from `sidebar/layout/`. Its store validates JSON against the field list, and `use-sidebar-design.ts` scopes CSS variables in `src/renderer/src/assets/main.css` to the active list.
+- `src/renderer/src/components/sidebar/worktree-list/` connects the editor to `rows/{SectionHeader,custom-project-boxes,virtual-row-dispatch,active-family-backdrops}.tsx`, `viewport/{VirtualizedWorktreeViewport,use-virtualizer,use-row-measurement,virtual-rows,virtual-row-context}.ts*` and `navigation/worktree-sidebar-reveal.ts` for targeting, row and branch placement, sticky headers, selection ancestor/project highlighting and scroll clearance.
 
 - `src/renderer/src/components/sidebar/workspace-card/{identity/WorktreeLineageToggle.tsx,template/build-workspace-card-facts.ts,template/card-identity-parts.tsx,template/card-activity-parts.tsx}` place the Custom child toggle beside the workspace title.
 

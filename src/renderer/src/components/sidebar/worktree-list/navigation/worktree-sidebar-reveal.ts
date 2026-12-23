@@ -16,8 +16,14 @@ export function getWorktreeSidebarRevealTopInset(hasHostHeaders: boolean): numbe
 
 // The range extractor keeps the pinned host mounted whenever host sections exist.
 function getPinnedHeaderRevealInset(container: HTMLElement): number {
-  return getWorktreeSidebarRevealTopInset(
-    container.querySelector('[data-worktree-virtual-row-key^="host:"]') !== null
+  const header = container.querySelector(
+    '[data-worktree-sticky-header-active] :is([data-custom-project-header],[data-custom-group-header])'
+  )
+  return (
+    (header ? header.clientHeight - GROUP_HEADER_ROW_HEIGHT : 0) +
+    getWorktreeSidebarRevealTopInset(
+      container.querySelector('[data-worktree-virtual-row-key^="host:"]') !== null
+    )
   )
 }
 

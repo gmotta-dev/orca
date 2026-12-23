@@ -1,3 +1,4 @@
+import { useSidebarDesign } from '../../layout/use-sidebar-design'
 import { useRuntimeProjectViewport } from '@/hooks/ipc-events/workspace-catalog/runtime-project-viewport'
 import { useAppStoreWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import React, { useCallback, useMemo, useRef, useState } from 'react'
@@ -86,6 +87,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
   const newCardStyle = cardStyle !== 'classic'
   const newCardStyleV2 = cardStyle === 'v2'
   const customCardStyle = cardStyle === 'custom'
+  const sizes = useSidebarDesign(customCardStyle, scrollElement)
   const projectActions = useRepoHeaderProjectActions(props, settings)
 
   const reveal = useSidebarRevealHighlight()
@@ -133,6 +135,7 @@ export const VirtualizedWorktreeViewport = React.memo(function VirtualizedWorktr
     scrollRef,
     scrollOffsetRef,
     programmaticScrollMarks,
+    sizes: groupBy === 'repo' ? sizes : undefined,
     customCardStyle
   })
   const rowGeometry = useWorktreeRowGeometry({ rows, projection, virtualization, scrollRef })

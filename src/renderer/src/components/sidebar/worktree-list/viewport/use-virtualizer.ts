@@ -1,3 +1,4 @@
+import type { LayoutSizes } from '../../layout/sidebar-layout'
 import { useCallback, useMemo, useReducer, useRef } from 'react'
 import type React from 'react'
 import {
@@ -42,9 +43,17 @@ export function useWorktreeListVirtualizer(args: {
   scrollRef: React.RefObject<HTMLDivElement | null>
   scrollOffsetRef: React.MutableRefObject<number>
   programmaticScrollMarks: ProgrammaticScrollMarks
+  sizes?: LayoutSizes
   customCardStyle?: boolean
 }) {
-  const { renderRows, firstHeaderIndex, scrollRef, scrollOffsetRef, customCardStyle = false } = args
+  const {
+    renderRows,
+    firstHeaderIndex,
+    scrollRef,
+    scrollOffsetRef,
+    sizes,
+    customCardStyle = false
+  } = args
   const stickyHeaderIndexes = useMemo(() => getStickyHeaderIndexes(renderRows), [renderRows])
   const hasHostHeaders = stickyHeaderIndexes.some(
     (index) => renderRows[index]?.type === 'host-header'
@@ -103,7 +112,8 @@ export function useWorktreeListVirtualizer(args: {
             index ?? -1,
             firstHeaderIndex,
             activeStickyRef.current.groupIndex,
-            customCardStyle
+            customCardStyle,
+            sizes
           )
         )
       }
@@ -117,7 +127,8 @@ export function useWorktreeListVirtualizer(args: {
           index,
           firstHeaderIndex,
           activeStickyRef.current.groupIndex,
-          customCardStyle
+          customCardStyle,
+          sizes
         )
       }
       const row = index === null ? undefined : renderRows[index]
@@ -133,7 +144,7 @@ export function useWorktreeListVirtualizer(args: {
       const box = entry?.borderBoxSize?.[0]
       return Math.round(box ? box.blockSize : element.offsetHeight) + 6
     },
-    [customCardStyle, firstHeaderIndex, isCurrentVirtualRowElement, renderRows]
+    [sizes, customCardStyle, firstHeaderIndex, isCurrentVirtualRowElement, renderRows]
   )
 
   const [smoothScrollRevision, onRetired] = useReducer((revision: number) => revision + 1, 0)
@@ -146,13 +157,24 @@ export function useWorktreeListVirtualizer(args: {
     getScrollElement: () => scrollRef.current,
     estimateSize: (index) => {
       const frame = args.projection.frames[index]
+      const row = renderRows[index]
+      if (sizes && (row?.type === 'item' || row?.type === 'folder-workspace')) {
+        const gap =
+          renderRows[index - 1]?.type === 'header'
+            ? 0
+            : frame.parent === index - 1
+              ? sizes.child
+              : sizes.gap
+        return (frame.parent === null ? sizes.row : sizes.childHeight) + gap
+      }
       return (
         estimateRenderRowSize(
           renderRows,
           index,
           firstHeaderIndex,
           activeStickyRef.current.groupIndex,
-          customCardStyle
+          customCardStyle,
+          sizes
         ) +
         (renderRows[index]?.type === 'item' || renderRows[index]?.type === 'folder-workspace'
           ? frame.before + frame.closing + frame.after
@@ -178,7 +200,7 @@ export function useWorktreeListVirtualizer(args: {
     scrollPaddingEnd: 16,
     // Why: the sticky group header lives inside the virtual list, so scroll math needs the same top inset as the DOM reveal.
     scrollPaddingStart:
-      getWorktreeSidebarRevealTopInset(hasHostHeaders) + (customCardStyle ? 8 : 0),
+      getWorktreeSidebarRevealTopInset(hasHostHeaders) + (sizes ? sizes.header - 28 : 0),
     // Why: seed scrollOffset from the ref (not 0) so the first getVirtualItems() after remount picks the right rows.
     initialOffset: () => scrollOffsetRef.current,
     scrollToFn: smoothReveal.scrollTo,
@@ -188,6 +210,7 @@ export function useWorktreeListVirtualizer(args: {
 
   return {
     virtualizer,
+    sizes,
     smoothScrollRevision,
     programmaticScrollMarks: args.programmaticScrollMarks,
     rowIndexByKey: args.projection.rowIndexByKey,

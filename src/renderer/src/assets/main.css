@@ -3339,15 +3339,67 @@ html.native-shell .app-layout {
 }
 [data-custom-project-header],
 [data-custom-group-header] {
-  background: var(--popover);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted-foreground) 14%, var(--sidebar-border));
+  height: var(--sl-project-height, 36px);
+  padding-right: calc(var(--sl-project-pad, 4px) + 4px);
+  border-radius: var(--sl-project-radius, 9999px);
+  transition-property: background-color, color, box-shadow;
+  --project-fill: color-mix(
+    in srgb,
+    var(--sl-project-bg, var(--popover)) var(--sl-project-opacity, 100%),
+    transparent
+  );
+  background: var(--project-fill);
+  box-shadow: inset 0 0 0 var(--sl-project-stroke, 1px)
+    var(--sl-project-border, color-mix(in srgb, var(--muted-foreground) 14%, var(--sidebar-border)));
 }
 .custom-project-mark {
   @apply flex size-7 shrink-0 items-center justify-center rounded-full;
-  background: color-mix(in srgb, currentColor 16%, transparent);
+  --diameter: min(var(--sl-mark-size, 28px), calc(var(--sl-project-height, 36px) - 2px));
+  width: var(--diameter);
+  height: var(--diameter);
+  background: color-mix(
+    in srgb,
+    var(--sl-mark-bg, currentColor) var(--sl-mark-opacity, 16%),
+    transparent
+  );
+}
+.custom-project-mark > :is(span, svg, img, div),
+.custom-project-mark :is(svg, img) {
+  width: min(var(--sl-glyph-size, 16px), var(--diameter));
+  height: min(var(--sl-glyph-size, 16px), var(--diameter));
+}
+[data-sl-keys~='glyph-size'] .custom-project-mark > span {
+  font-size: calc(min(var(--sl-glyph-size), var(--diameter)) * 0.75);
+}
+[data-layout-title] {
+  font-size: var(--sl-title-size, 13px);
+  font-weight: var(--sl-title-weight, 600);
+  color: var(--sl-title-color, inherit);
+  line-height: 1.2;
+}
+[data-custom-group-header] [data-layout-title] {
+  font-size: var(--sl-title-size, 12.5px);
+  font-weight: var(--sl-title-weight, 500);
+}
+[data-layout-count] {
+  margin-left: calc(var(--sl-count-gap, 6px) - 6px);
+  font-size: var(--sl-count-size, 12px);
+  font-weight: var(--sl-count-weight, 400);
+  color: var(--sl-count-color, var(--muted-foreground));
+}
+[data-layout-active-project] {
+  background: color-mix(
+    in srgb,
+    var(--sl-active-project, var(--worktree-sidebar-foreground))
+      var(--sl-active-project-opacity, 7%),
+    var(--project-fill)
+  );
 }
 :is([data-custom-project-header], [data-custom-group-header]):is(:hover, :focus-within) {
-  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 6%, var(--popover));
+  background: var(
+    --sl-project-hover,
+    color-mix(in srgb, var(--worktree-sidebar-foreground) 6%, var(--project-fill))
+  );
 }
 :is([data-custom-project-header], [data-custom-group-header])
   :is(button, [data-repo-header-collapse-affordance]) {
@@ -3359,21 +3411,171 @@ html.native-shell .app-layout {
   outline: 1px solid var(--ring);
 }
 
+[data-layout-child] {
+  --sl-row-height: var(--sl-child-row-height);
+  --sl-row-pad: var(--sl-child-row-pad);
+  --sl-row-radius: var(--sl-child-row-radius);
+  --sl-row-bg: var(--sl-child-row-bg);
+  --sl-row-opacity: var(--sl-child-row-opacity);
+  --sl-row-border: var(--sl-child-row-border);
+  --sl-name-size: var(--sl-child-name-size);
+  --sl-hover-bg: var(--sl-child-hover-bg);
+  --sl-hover-opacity: var(--sl-child-hover-opacity);
+  --sl-hover-border: var(--sl-child-hover-border);
+  --sl-selected-bg: var(--sl-child-selected-bg);
+  --sl-selected-opacity: var(--sl-child-selected-opacity);
+  --sl-selected-border: var(--sl-child-selected-border);
+}
 [data-worktree-custom-style] [data-worktree-card-surface][data-worktree-card-custom] {
   margin-left: 0;
-  border-radius: 9999px;
-  border-color: transparent;
-  background: transparent;
+  min-height: var(--sl-row-height, 30px);
+  justify-content: center;
+  padding-block: 1px;
+  padding-inline: var(--sl-row-pad, 8px);
+  border-radius: var(--sl-row-radius, 9999px);
+  border-color: var(--sl-row-border, transparent);
+  background: color-mix(
+    in srgb,
+    var(--sl-row-bg, transparent) var(--sl-row-opacity, 100%),
+    transparent
+  );
   box-shadow: none;
 }
-[data-worktree-custom-style]
-  [data-worktree-card-surface][data-worktree-card-custom].worktree-sidebar-card-hover:hover {
-  background: var(--worktree-sidebar-accent);
+[data-worktree-custom-style] [data-worktree-card-custom] [data-worktree-title-inline-rename] {
+  font-size: var(--sl-name-size, 13px);
+}
+[data-sl-keys~='name-weight']
+  [data-layout-root]
+  [data-worktree-card-custom]
+  [data-worktree-title-inline-rename] {
+  font-weight: var(--sl-name-weight);
+}
+[data-sl-keys~='name-color']
+  [data-layout-root]
+  [data-worktree-card-custom]
+  [data-worktree-title-inline-rename] {
+  color: var(--sl-name-color);
+}
+[data-sl-keys~='child-name-weight']
+  [data-layout-child]
+  [data-worktree-card-custom]
+  [data-worktree-title-inline-rename] {
+  font-weight: var(--sl-child-name-weight);
+}
+[data-sl-keys~='child-name-color']
+  [data-layout-child]
+  [data-worktree-card-custom]
+  [data-worktree-title-inline-rename] {
+  color: var(--sl-child-name-color);
+}
+[data-layout-parent]
+  [data-worktree-card-custom][data-worktree-card-surface]:where(:not([data-layout-preview])) {
+  background: color-mix(
+    in srgb,
+    var(--sl-active-parent, var(--worktree-sidebar-foreground)) var(--sl-active-parent-opacity, 5%),
+    color-mix(in srgb, var(--sl-row-bg, transparent) var(--sl-row-opacity, 100%), transparent)
+  );
 }
 [data-worktree-custom-style]
-  [data-worktree-card-surface][data-worktree-card-custom][data-worktree-card-active] {
-  background: color-mix(in srgb, var(--worktree-sidebar-foreground) 9%, var(--worktree-sidebar));
+  [data-worktree-card-custom]:is(
+    .worktree-sidebar-card-hover:hover,
+    [data-layout-preview='hover']
+  ):not([data-layout-preview='normal']) {
+  background: color-mix(
+    in srgb,
+    var(--sl-hover-bg, var(--worktree-sidebar-accent)) var(--sl-hover-opacity, 100%),
+    transparent
+  );
+  border-color: var(--sl-hover-border, var(--sl-row-border, transparent));
 }
+[data-worktree-custom-style]
+  [data-worktree-card-custom]:is([data-worktree-card-active], [data-layout-preview='selected']):not(
+    [data-layout-preview='hover'],
+    [data-layout-preview='normal']
+  ) {
+  background: color-mix(
+    in srgb,
+    var(--sl-selected-bg, var(--worktree-sidebar-foreground)) var(--sl-selected-opacity, 9%),
+    var(--worktree-sidebar)
+  );
+  border-color: var(--sl-selected-border, var(--sl-row-border, transparent));
+}
+[data-sl-keys~='hover-text']
+  [data-layout-root]
+  [data-worktree-card-custom]:is(
+    .worktree-sidebar-card-hover:hover,
+    [data-layout-preview='hover']
+  ):not([data-layout-preview='normal'])
+  [data-worktree-title-inline-rename] {
+  color: var(--sl-hover-text);
+}
+[data-sl-keys~='selected-text']
+  [data-layout-root]
+  [data-worktree-card-custom]:is([data-worktree-card-active], [data-layout-preview='selected']):not(
+    [data-layout-preview='hover'],
+    [data-layout-preview='normal']
+  )
+  [data-worktree-title-inline-rename] {
+  color: var(--sl-selected-text);
+}
+[data-sl-keys~='child-hover-text']
+  [data-layout-child]
+  [data-worktree-card-custom]:is(
+    .worktree-sidebar-card-hover:hover,
+    [data-layout-preview='hover']
+  ):not([data-layout-preview='normal'])
+  [data-worktree-title-inline-rename] {
+  color: var(--sl-child-hover-text);
+}
+[data-sl-keys~='child-selected-text']
+  [data-layout-child]
+  [data-worktree-card-custom]:is([data-worktree-card-active], [data-layout-preview='selected']):not(
+    [data-layout-preview='hover'],
+    [data-layout-preview='normal']
+  )
+  [data-worktree-title-inline-rename] {
+  color: var(--sl-child-selected-text);
+}
+[data-worktree-custom-style] [data-custom-status-dot] {
+  width: var(--sl-dot-size, 6px);
+  height: var(--sl-dot-size, 6px);
+}
+[data-sl-keys~='working'] [data-custom-status-dot='working'] {
+  background: var(--sl-working);
+}
+[data-sl-keys~='needs'] [data-custom-status-dot='needs'] {
+  background: var(--sl-needs);
+}
+[data-sl-keys~='done'] [data-custom-status-dot='done'] {
+  background: var(--sl-done);
+}
+[data-sl-keys~='idle'] [data-custom-status-dot='idle'] {
+  background: var(--sl-idle);
+}
+[data-sl-keys~='none'] [data-custom-status-dot='none'] {
+  border-color: var(--sl-none);
+}
+[data-worktree-custom-style] [data-custom-worktree-chat-icons] {
+  gap: var(--sl-agent-gap, 5px);
+}
+[data-worktree-custom-style] [data-custom-worktree-chat-icons] > span {
+  width: calc(var(--sl-agent-size, 14px) + 1px);
+  height: calc(var(--sl-agent-size, 14px) + 1px);
+}
+[data-worktree-custom-style] [data-custom-worktree-chat-icons] > span > * {
+  width: var(--sl-agent-size, 14px) !important;
+  height: var(--sl-agent-size, 14px) !important;
+}
+[data-layout-inspecting],
+[data-layout-inspecting]
+  :is([data-layout-hit], [data-worktree-card-custom], [data-repo-header-drag-handle], button) {
+  cursor: crosshair !important;
+}
+[data-layout-inspecting] [data-layout-hit] {
+  outline: 1px solid var(--ring);
+  outline-offset: -1px;
+}
+
 /* Vertical rail connecting nested projects & worktrees inside a Project Group. */
 [data-custom-group-rail]::before {
   content: '';
@@ -3391,21 +3593,25 @@ html.native-shell .app-layout {
 }
 /* Curved Git-branch connector from project header to each worktree row in Custom style. */
 [data-custom-project-tree-row] {
-  --branch: color-mix(in srgb, var(--worktree-sidebar-foreground) 26%, var(--worktree-sidebar));
+  --branch: color-mix(
+    in srgb,
+    var(--sl-branch-color, var(--worktree-sidebar-foreground)) var(--sl-branch-opacity, 26%),
+    var(--worktree-sidebar)
+  );
   --tree-x: var(--custom-tree-line-left, 24px);
-  --tree-gap: 2px;
+  --tree-gap: var(--sl-row-gap, 4px);
 }
 [data-custom-project-tree-first] {
-  --tree-gap: 7px;
+  --tree-gap: var(--sl-first-gap, 7px);
 }
 [data-custom-project-tree-child-first] {
-  --tree-gap: 4px;
+  --tree-gap: var(--sl-child-gap, 4px);
 }
 [data-custom-tree-rail] {
   position: absolute;
   pointer-events: none;
-  inset-block: -2px;
-  border-left: 1px solid var(--branch);
+  inset-block: calc(-1 * var(--tree-gap)) 0;
+  border-left: var(--sl-branch-width, 1px) solid var(--branch);
 }
 [data-custom-project-tree-row]:not([data-custom-project-tree-last])::before,
 [data-custom-project-tree-row]::after {
@@ -3414,16 +3620,16 @@ html.native-shell .app-layout {
   pointer-events: none;
   left: var(--tree-x);
   top: calc(-1 * var(--tree-gap));
-  border-left: 1px solid var(--branch);
+  border-left: var(--sl-branch-width, 1px) solid var(--branch);
 }
 [data-custom-project-tree-row]:not([data-custom-project-tree-last])::before {
-  bottom: -2px;
+  bottom: 0;
 }
 [data-custom-project-tree-row]::after {
-  width: 11px;
+  width: var(--tree-width, 11px);
   height: calc(50% + var(--tree-gap));
-  border-bottom: 1px solid var(--branch);
-  border-bottom-left-radius: 6px;
+  border-bottom: var(--sl-branch-width, 1px) solid var(--branch);
+  border-bottom-left-radius: var(--sl-curve, 6px);
 }
 
 @keyframes custom-chat-breathe {

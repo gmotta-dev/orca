@@ -1,3 +1,8 @@
+import {
+  composeWorktreeHostIdentity,
+  getWorktreeHostIdentity
+} from '../../../../../../shared/worktree/host-qualified-identity'
+import { getKnownSidebarWorktreeById } from '../navigation/folder-reveal'
 import type React from 'react'
 import type { AppState } from '@/store/types'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
@@ -57,6 +62,28 @@ type BuildArgs = {
   ) => void
 }
 
+function customSelection(props: VirtualizedWorktreeViewportProps) {
+  const { activeWorktreeId: id, activeWorkspaceExecutionHostId: host, occurrencePlan } = props
+  if (!id) {
+    return
+  }
+  const worktree =
+    props.worktreeMap.get(id) ??
+    getKnownSidebarWorktreeById(id, props.worktreeMap, props.folderWorkspaces)
+  const identity = composeWorktreeHostIdentity(host ?? worktree?.hostId, id)
+  const occurrence = occurrencePlan?.preferredByIdentity.get(identity)
+  const parents = new Set<string>()
+  for (let parent = occurrence?.parent; parent; parent = parent.parent) {
+    parents.add(getWorktreeHostIdentity(parent.row))
+  }
+  return {
+    parents,
+    section: occurrence?.sectionKey,
+    repoId: occurrence?.row.repoId ?? worktree?.repoId,
+    host
+  }
+}
+
 export function buildWorktreeVirtualRowContext(args: BuildArgs): WorktreeVirtualRowContext {
   const { props, runtime, session, statusDrag, headerDrag, primaryActive, reveal } = args
   return {
@@ -65,6 +92,8 @@ export function buildWorktreeVirtualRowContext(args: BuildArgs): WorktreeVirtual
     projection: args.projection,
     newCardStyleV2: args.newCardStyleV2,
     customCardStyle: args.customCardStyle,
+    selection: args.customCardStyle ? customSelection(props) : undefined,
+    sizes: args.virtualization.sizes,
     activeFamilyRoots: args.activeFamilyRoots,
     renderRows: args.renderRows,
     firstHeaderIndex: args.firstHeaderIndex,

@@ -1,3 +1,4 @@
+import { SidebarLayoutInspector } from '../layout/SidebarLayoutInspector'
 import React, { useCallback, useRef } from 'react'
 import { FolderPlus, Plus } from 'lucide-react'
 import { useAppStore } from '@/store'
@@ -138,6 +139,7 @@ export function SidebarHeaderActions({
 
   return (
     <div className="flex shrink-0 items-center gap-1" data-sidebar-header-actions="">
+      {!agentsViewActive && !inboxShowing && <SidebarLayoutInspector />}
       <div
         ref={activityOptionsTarget}
         // The inbox adds Mark all read beside its options, so its slot grows with them.

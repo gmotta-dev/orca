@@ -49,6 +49,7 @@ import type { Translate } from '@/i18n/use-translate'
 
 export function renderWorktreeSectionHeaderRow(
   args: {
+    activeProject?: boolean
     ctx: SectionHeaderRowContext
     row: GroupHeaderRow
     vItem: VirtualItem
@@ -178,7 +179,7 @@ export function renderWorktreeSectionHeaderRow(
         // Why: drop the inter-group spacer once the header pins so it sits flush at top (see getActiveStickyHeaderIndexForScroll).
         args.hasHeaderTopSpacing &&
           !isActiveStickyHeader &&
-          (customBox.enabled || group ? 'pt-1.5' : 'pt-1'),
+          (customBox.enabled || group ? 'pt-[var(--sl-project-gap,8px)]' : 'pt-1'),
         isActiveStickyHeader
           ? cn(
               'sticky z-20 bg-worktree-sidebar',
@@ -206,6 +207,7 @@ export function renderWorktreeSectionHeaderRow(
             tabIndex={canToggle ? 0 : undefined}
             aria-label={hostContext ? `${label} — ${hostContext.label}` : undefined}
             aria-expanded={showHeaderCollapseAffordance ? !isHeaderCollapsed : undefined}
+            data-layout-active-project={args.activeProject && flat ? '' : undefined}
             data-custom-project-header={customBox.enabled ? '' : undefined}
             data-custom-group-header={group ? '' : undefined}
             data-root-project-header-key={rootProjectHeaderKey}
@@ -330,6 +332,7 @@ export function renderWorktreeSectionHeaderRow(
               <div className="min-w-0 flex-1">
                 <div className="flex min-w-0 items-center gap-1.5">
                   <div
+                    data-layout-title={flat ? '' : undefined}
                     className={cn(
                       'min-w-0 truncate leading-4',
                       getSectionHeaderTitleClass(flat, Boolean(group), isPinnedHeader)
@@ -340,7 +343,10 @@ export function renderWorktreeSectionHeaderRow(
                   {isPinnedHeader ? collapseAffordance : null}
                   {hostContext ? <ProjectHeaderHostLabel context={hostContext} /> : null}
                   {flat && (
-                    <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">
+                    <span
+                      data-layout-count=""
+                      className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground"
+                    >
                       {row.count}
                     </span>
                   )}

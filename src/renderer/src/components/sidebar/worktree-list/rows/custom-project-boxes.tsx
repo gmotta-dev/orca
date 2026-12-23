@@ -1,3 +1,4 @@
+import type { LayoutSizes } from '../../layout/sidebar-layout'
 import type { LineageRowFrame } from '../listing/lineage-row-projection'
 import type React from 'react'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
@@ -36,7 +37,7 @@ export function getCustomProjectBoxHeaderConfig(
   const depth = row.projectGroupDepth ?? 0
   const nestedIndent = (enabled || group) && depth > 0 ? Math.min(depth, 3) * 14 : 0
   const style: React.CSSProperties = {
-    paddingLeft: enabled || group ? 4 : defaultPaddingLeft,
+    paddingLeft: enabled || group ? 'var(--sl-project-pad, 4px)' : defaultPaddingLeft,
     ...(nestedIndent > 0
       ? { marginLeft: 6 + nestedIndent, width: `calc(100% - ${12 + nestedIndent}px)` }
       : {})
@@ -62,14 +63,15 @@ export type CustomProjectTreeRowInfo = {
   isLast: boolean
   depth: number
   childFirst: boolean
-  lineLeft: number
+  style: React.CSSProperties
   rails: number[]
 }
 
 export function getCustomProjectTreeRowInfo(
   rows: readonly RenderRow[],
   index: number,
-  frames: readonly LineageRowFrame[]
+  frames: readonly LineageRowFrame[],
+  sizes?: LayoutSizes
 ): CustomProjectTreeRowInfo | null {
   let header: Extract<RenderRow, { type: 'header' }> | null = null
   for (let i = index - 1; i >= 0; i -= 1) {
@@ -89,13 +91,20 @@ export function getCustomProjectTreeRowInfo(
   const frame = frames[index]
   const next = rows[frames[frame.root].end + 1]
   const depth = header.projectGroupDepth ?? 0
-  const projectLine = 24 + Math.min(depth, 3) * 14
+  const projectLine =
+    (sizes ? 6 + sizes.projectPad + Math.round(sizes.mark / 2) : 24) + Math.min(depth, 3) * 14
   const isLastRoot = !next || next.type === 'header' || next.type === 'host-header'
   const ancestors: number[] = []
   for (let parent = frame.parent; parent !== null; parent = frames[parent].parent) {
     ancestors.push(parent)
   }
-  const lineAt = (level: number) => projectLine + level * 27
+  const center = sizes ? sizes.pad + 2 + sizes.dot / 2 : 13
+  const childCenter = sizes ? sizes.childPad + 2 + sizes.dot / 2 : center
+  const indent = Math.max(sizes?.indent ?? 27, center + 6, childCenter + 6)
+  const lineAt = (level: number) =>
+    level === 0
+      ? projectLine
+      : projectLine + 14 + (level === 1 ? center : childCenter) + (level - 1) * indent
   const isLast = (item: number) => {
     const parent = frames[item].parent
     return parent === null ? isLastRoot : frames[item].end === frames[parent].end
@@ -103,11 +112,18 @@ export function getCustomProjectTreeRowInfo(
   const rails = ancestors.flatMap((item, i) =>
     isLast(item) ? [] : [lineAt(ancestors.length - i - 1)]
   )
+  const inset = projectLine + 14 + ancestors.length * indent
+  const lineLeft = lineAt(ancestors.length)
+  const style = {
+    paddingLeft: inset,
+    '--tree-width': `${inset - lineLeft - 3}px`,
+    '--custom-tree-line-left': `${lineLeft}px`
+  }
   return {
     isFirst: prev?.type === 'header',
     isLast: isLast(index),
     childFirst: frame.parent === index - 1,
-    lineLeft: lineAt(ancestors.length),
+    style,
     rails,
     depth
   }

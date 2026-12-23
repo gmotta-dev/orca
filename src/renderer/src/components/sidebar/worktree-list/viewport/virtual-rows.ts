@@ -1,3 +1,4 @@
+import type { LayoutSizes } from '../../layout/sidebar-layout'
 import type { CSSProperties } from 'react'
 import { defaultRangeExtractor } from '@tanstack/react-virtual'
 import type { Range, VirtualItem } from '@tanstack/react-virtual'
@@ -25,12 +26,12 @@ export function shouldUseHeaderTopSpacing(args: {
   return args.index !== args.firstHeaderIndex && !followsCollapsedPinnedHeader
 }
 
-function headerHeight(row: RenderRow | undefined, custom?: boolean): number {
+function headerHeight(row: RenderRow | undefined, custom?: boolean, sizes?: LayoutSizes): number {
   return custom &&
     row?.type === 'header' &&
     row.key !== PINNED_GROUP_KEY &&
     (row.repo || row.projectGroup)
-    ? 36
+    ? (sizes?.header ?? 36)
     : GROUP_HEADER_ROW_HEIGHT
 }
 
@@ -39,13 +40,19 @@ export function estimateRenderRowSize(
   index: number,
   firstHeaderIndex: number,
   _activeStickyHeaderIndex: number | null,
-  customCardStyle = false
+  customCardStyle = false,
+  sizes?: LayoutSizes
 ): number {
   const row = rows[index]
   if (row?.type === 'host-header' || row?.type === 'header') {
     const topSpace = shouldUseHeaderTopSpacing({ rows, index, firstHeaderIndex })
     const height =
-      row.type === 'host-header' ? HOST_HEADER_ROW_HEIGHT : headerHeight(row, customCardStyle)
+      row.type === 'host-header'
+        ? HOST_HEADER_ROW_HEIGHT
+        : headerHeight(row, customCardStyle, sizes)
+    if (sizes && row.type === 'header' && height !== GROUP_HEADER_ROW_HEIGHT) {
+      return height + sizes.first + (topSpace ? sizes.before : 0)
+    }
     const margin =
       row.type === 'header' && height !== GROUP_HEADER_ROW_HEIGHT
         ? 6
@@ -162,6 +169,7 @@ function getHostStickyIndexes(rows: readonly RenderRow[], sticky: readonly numbe
 
 /** Keep the host pinned while groups hand off below it; without hosts, use a single sticky tier. */
 export function getActiveStickyIndexesForScroll(args: {
+  sizes?: LayoutSizes
   customCardStyle?: boolean
   rows: readonly RenderRow[]
   rangeStartIndex: number
@@ -250,7 +258,10 @@ export function getActiveStickyIndexesForScroll(args: {
   const pinnedTop = hostIndex !== null ? HOST_STICKY_PINNED_HEIGHT : 0
   const groupPush =
     nextStickyAfterGroup !== undefined && args.rows[nextStickyAfterGroup]?.type === 'host-header'
-      ? pushBy(nextStickyAfterGroup, pinnedTop + headerHeight(groupRow, args.customCardStyle))
+      ? pushBy(
+          nextStickyAfterGroup,
+          pinnedTop + headerHeight(groupRow, args.customCardStyle, args.sizes)
+        )
       : null
 
   return { hostIndex, groupIndex, hostPush, groupPush }

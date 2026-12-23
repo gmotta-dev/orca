@@ -57,6 +57,7 @@ export function useVirtualRowMeasurementSync(args: {
   const totalSize = virtualizer.getTotalSize()
   const virtualItems = virtualizer.getVirtualItems()
   const activeStickyIndexes = getActiveStickyIndexesForScroll({
+    sizes: virtualization.sizes,
     customCardStyle: args.customCardStyle,
     rows: renderRows,
     rangeStartIndex: virtualization.stickyRangeStartIndexRef.current,
@@ -65,6 +66,13 @@ export function useVirtualRowMeasurementSync(args: {
     virtualItems
   })
   virtualization.activeStickyRef.current = activeStickyIndexes
+
+  const sizes = virtualization.sizes
+  useLayoutEffect(() => {
+    if (sizes) {
+      virtualizer.measure()
+    }
+  }, [virtualizer, sizes])
 
   const measureMountedRows = useCallback(() => {
     virtualizer.elementsCache.forEach((element) => {
@@ -109,6 +117,7 @@ export function useVirtualRowMeasurementSync(args: {
     issueCacheLen,
     measureMountedRows,
     virtualizer,
+    sizes,
     virtualization.smoothScrollRevision
   ])
 
