@@ -1,3 +1,4 @@
+import { WorktreeLineageToggle } from '../identity/WorktreeLineageToggle'
 import React from 'react'
 import { useWslHostDistro, WslHostMark } from '@/components/wsl-host-mark/WslHostMark'
 import { getWorktreeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
@@ -109,6 +110,9 @@ function CardTitle({
           affiliateListMode ? undefined : () => card.setRenamingWorktreeId(null)
         }
       />
+      {card.customCardStyle && card.showLineageChildChip && !isWindowMarker && (
+        <WorktreeLineageToggle inline card={card} />
+      )}
     </>
   )
 }

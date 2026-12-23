@@ -1,3 +1,4 @@
+import type { LineageRowFrame } from '../listing/lineage-row-projection'
 import type React from 'react'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
 import { PINNED_GROUP_KEY } from '../../../../../../shared/sidebar-list/sections/group-keys'
@@ -60,11 +61,15 @@ export type CustomProjectTreeRowInfo = {
   isFirst: boolean
   isLast: boolean
   depth: number
+  childFirst: boolean
+  lineLeft: number
+  rails: number[]
 }
 
 export function getCustomProjectTreeRowInfo(
   rows: readonly RenderRow[],
-  index: number
+  index: number,
+  frames: readonly LineageRowFrame[]
 ): CustomProjectTreeRowInfo | null {
   let header: Extract<RenderRow, { type: 'header' }> | null = null
   for (let i = index - 1; i >= 0; i -= 1) {
@@ -81,11 +86,30 @@ export function getCustomProjectTreeRowInfo(
     return null
   }
   const prev = rows[index - 1]
-  const next = rows[index + 1]
+  const frame = frames[index]
+  const next = rows[frames[frame.root].end + 1]
+  const depth = header.projectGroupDepth ?? 0
+  const projectLine = 24 + Math.min(depth, 3) * 14
+  const isLastRoot = !next || next.type === 'header' || next.type === 'host-header'
+  const ancestors: number[] = []
+  for (let parent = frame.parent; parent !== null; parent = frames[parent].parent) {
+    ancestors.push(parent)
+  }
+  const lineAt = (level: number) => projectLine + level * 27
+  const isLast = (item: number) => {
+    const parent = frames[item].parent
+    return parent === null ? isLastRoot : frames[item].end === frames[parent].end
+  }
+  const rails = ancestors.flatMap((item, i) =>
+    isLast(item) ? [] : [lineAt(ancestors.length - i - 1)]
+  )
   return {
     isFirst: prev?.type === 'header',
-    isLast: !next || next.type === 'header' || next.type === 'host-header',
-    depth: header.projectGroupDepth ?? 0
+    isLast: isLast(index),
+    childFirst: frame.parent === index - 1,
+    lineLeft: lineAt(ancestors.length),
+    rails,
+    depth
   }
 }
 

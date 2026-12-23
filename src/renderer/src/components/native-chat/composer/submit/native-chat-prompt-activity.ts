@@ -1,11 +1,13 @@
 import { hostWorktreeTarget } from '../../../../../../shared/worktree/host-qualified-identity'
 import { selectWorkspaceByHostTarget } from '@/store/workspaces/selection/workspace-host-target'
 import { workspaceTabById } from '@/lib/agent-session/tab-identity/structured-chat-tab-index'
+import { NATIVE_CHAT_PROMPT_SENT } from '@/lib/native-chat-prompt-event'
 import { useAppStore } from '@/store'
 import { tryRuntimeTargetForWorktreeOwner } from '@/store/slices/worktrees/listing/worktree-owner-target'
 import { findNativeChatTabOwnerWorktreeId } from '../../pane/ownership/native-chat-tab-owner'
 
 export function noteNativeChatPrompt(tabId: string): void {
+  window.dispatchEvent(new Event(NATIVE_CHAT_PROMPT_SENT))
   const state = useAppStore.getState()
   const id = findNativeChatTabOwnerWorktreeId(state, tabId)
   if (!id) {

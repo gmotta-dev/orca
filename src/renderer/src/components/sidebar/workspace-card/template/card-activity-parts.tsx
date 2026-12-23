@@ -108,15 +108,9 @@ export const CARD_ACTIVITY_PARTS = {
   )),
   ChildToggle: part(['inline', 'hasHoverDetails'], (props, _children, card) => (
     <WorktreeLineageToggle
-      childRefs={card.lineageChildRefs}
-      collapsed={card.lineageCollapsed}
-      ariaLabel={card.lineageChildAriaLabel}
-      label={card.childWorkspaceShortLabel}
-      count={card.lineageChildCount}
       inline={props.inline === true}
       card={card}
       hasHoverDetails={props.hasHoverDetails === true}
-      onToggle={card.onLineageToggle}
     />
   )),
   Indicators: part(['hover', 'hasHoverDetails'], (props, _children, card) => {

@@ -122,7 +122,7 @@ export function buildWorkspaceCardFacts(card: WorktreeCardController): Workspace
     lineage: {
       childCount: card.lineageChildCount,
       collapsed: card.lineageCollapsed,
-      toggleable: card.showLineageChildChip
+      toggleable: !card.customCardStyle && card.showLineageChildChip
     },
     place: {
       isActive: card.isActive,

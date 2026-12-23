@@ -1,22 +1,19 @@
-import { useCallback, useId, type MouseEventHandler } from 'react'
+import { useCallback, useId } from 'react'
 import { ChevronDown, Workflow } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useTranslate } from '@/i18n/use-translate'
 import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status'
 import type { WorktreeStatus } from '../../../../../../shared/worktree/row-display/worktree-status-rollup'
-import type { LineageChildRef } from '../../../../../../shared/sidebar-list/row-types'
+import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 import { cn } from '@/lib/class-names'
 import { observeOffscreenAnimation } from '@/lib/window-activity/offscreen-animation-pause'
 import { handlePulseAnimationStart } from '@/components/ui/shared-animation-clock'
 import StatusIndicator from '../surface/StatusIndicator'
 import { useHostScopedWorktreeActivityStatuses } from '../activity/use-worktree-activity-statuses'
-import {
-  identityIndicatorHoverHandlers,
-  type IdentityBadgeProps
-} from './worktree-card-header-items'
+import { identityIndicatorHoverHandlers } from './worktree-card-header-items'
 
-const EMPTY_CHILD_REFS: readonly LineageChildRef[] = []
+const EMPTY_CHILD_REFS = [] as const
 const STATUS_ORDER: readonly WorktreeStatus[] = [
   'permission',
   'failed',
@@ -27,26 +24,22 @@ const STATUS_ORDER: readonly WorktreeStatus[] = [
 ]
 
 export function WorktreeLineageToggle({
-  childRefs = EMPTY_CHILD_REFS,
-  collapsed,
-  ariaLabel,
-  label,
-  count,
-  inline = false,
   card,
-  hasHoverDetails = false,
-  onToggle
+  inline = false,
+  hasHoverDetails = false
 }: {
-  childRefs?: readonly LineageChildRef[]
-  collapsed: boolean
-  ariaLabel: string
-  label: string
-  count: number
+  card: WorktreeCardController
   inline?: boolean
-  card?: IdentityBadgeProps['card']
   hasHoverDetails?: boolean
-  onToggle?: MouseEventHandler<HTMLButtonElement>
 }) {
+  const {
+    lineageChildRefs: childRefs = EMPTY_CHILD_REFS,
+    lineageCollapsed: collapsed,
+    lineageChildAriaLabel: ariaLabel,
+    childWorkspaceShortLabel: label,
+    lineageChildCount: count,
+    onLineageToggle: onToggle
+  } = card
   const t = useTranslate()
   const descriptionId = useId()
   const statuses = useHostScopedWorktreeActivityStatuses(childRefs)
@@ -58,7 +51,7 @@ export function WorktreeLineageToggle({
   const description = summary
     .map((status) => `${counts.get(status)} ${getWorktreeStatusLabel(status)}`)
     .join(', ')
-  const hover = inline && card ? identityIndicatorHoverHandlers({ card, hasHoverDetails }) : null
+  const hover = inline ? identityIndicatorHoverHandlers({ card, hasHoverDetails }) : null
   const handlePointerDown = useCallback((event: React.PointerEvent<HTMLButtonElement>) => {
     event.stopPropagation()
   }, [])
@@ -77,7 +70,7 @@ export function WorktreeLineageToggle({
       type="button"
       variant={inline ? 'sidebar-chip-filled' : 'outline'}
       size={inline ? 'chip-padded' : 'chip'}
-      // Why: only the inline line-2 chip owns its pointer/keys; the classic/v1 chip keeps
+      // Why: only the inline chip owns its pointer/keys; the classic/v1 chip keeps
       // letting the card start a drag or take Enter as before.
       draggable={inline ? false : undefined}
       data-worktree-card-identity-indicator={inline ? '' : undefined}

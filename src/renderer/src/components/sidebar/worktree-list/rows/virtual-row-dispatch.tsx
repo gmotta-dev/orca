@@ -221,16 +221,15 @@ export function renderWorktreeVirtualRow(
   )
 
   const flat = ctx.customCardStyle && ctx.groupBy === 'repo'
-  const customTreeInfo =
-    flat && !frame.guides ? getCustomProjectTreeRowInfo(ctx.renderRows, vItem.index) : null
-  const customTreeIndent = customTreeInfo ? Math.min(customTreeInfo.depth, 3) * 14 : 0
-  const treeStyle: (React.CSSProperties & { '--custom-tree-line-left': string }) | undefined =
-    customTreeIndent > 0
-      ? {
-          paddingLeft: 38 + customTreeIndent,
-          '--custom-tree-line-left': `${24 + customTreeIndent}px`
-        }
-      : undefined
+  const customTreeInfo = flat
+    ? getCustomProjectTreeRowInfo(ctx.renderRows, vItem.index, ctx.projection.frames)
+    : null
+  const treeStyle = customTreeInfo
+    ? {
+        paddingLeft: customTreeInfo.lineLeft + 14,
+        '--custom-tree-line-left': `${customTreeInfo.lineLeft}px`
+      }
+    : undefined
   const rowPadding = flat
     ? { top: customTreeInfo?.isFirst ? 1 : 2, bottom: 2 }
     : { top: frame.before, bottom: frame.closing + frame.after }
@@ -276,7 +275,7 @@ export function renderWorktreeVirtualRow(
         data-custom-group-rail={customTreeInfo && customTreeInfo.depth > 0 ? '' : undefined}
         style={{ paddingTop: rowPadding.top, paddingBottom: rowPadding.bottom }}
       >
-        {frame.guides && (
+        {frame.guides && !customTreeInfo && (
           <LineageGuides
             guides={ctx.customCardStyle ? { ...frame.guides, stem: null } : frame.guides}
             before={rowPadding.top}
@@ -288,14 +287,18 @@ export function renderWorktreeVirtualRow(
         <div
           className={cn(
             'relative',
-            flat && (customTreeInfo ? 'pr-1.5 pl-[38px]' : 'px-1.5'),
+            flat && (customTreeInfo ? 'pr-1.5' : 'px-1.5'),
             sourceHidden && 'pointer-events-none opacity-0'
           )}
           data-custom-project-tree-row={customTreeInfo ? '' : undefined}
           data-custom-project-tree-first={customTreeInfo?.isFirst ? '' : undefined}
+          data-custom-project-tree-child-first={customTreeInfo?.childFirst ? '' : undefined}
           data-custom-project-tree-last={customTreeInfo?.isLast ? '' : undefined}
           style={treeStyle}
         >
+          {customTreeInfo?.rails.map((left) => (
+            <span key={left} aria-hidden="true" data-custom-tree-rail="" style={{ left }} />
+          ))}
           {folder
             ? renderFolderWorkspaceOption({
                 ctx: ctx.folderWorkspace,

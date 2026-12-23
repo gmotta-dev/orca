@@ -1,3 +1,4 @@
+import { NATIVE_CHAT_PROMPT_SENT } from '@/lib/native-chat-prompt-event'
 import {
   requestVirtualizedScrollAnchorRecord,
   supersedeVirtualizedScrollAnchorRestore
@@ -34,7 +35,7 @@ export function useWorktreeListScrollToTop({
   onUserScrollIntent
 }: {
   scrollElement: HTMLElement | null
-  /** Called when the user clicks jump-to-top so virtualizer scroll guards engage. */
+  /** Engage virtualizer scroll guards before jumping to the top. */
   onUserScrollIntent?: () => void
 }): {
   showScrollToTop: boolean
@@ -209,7 +210,7 @@ export function useWorktreeListScrollToTop({
     }
   }, [applyDetectorResult, clearIdleTimer, publishVisible, scrollElement])
 
-  const scrollToTop = useCallback(() => {
+  const jumpToTop = useCallback(() => {
     if (!scrollElement) {
       return
     }
@@ -220,9 +221,23 @@ export function useWorktreeListScrollToTop({
       window.performance.now() + HARD_SCROLL_UP.suppressAfterJumpMs
     supersedeVirtualizedScrollAnchorRestore(scrollElement, 0)
     scrollElement.scrollTo({ top: 0, behavior: 'auto' })
-    requestVirtualizedScrollAnchorRecord(scrollElement)
-    scrollElement.focus({ preventScroll: true })
   }, [clearIdleTimer, onUserScrollIntent, publishVisible, scrollElement])
+
+  useEffect(() => {
+    const onPromptSent = (): void => {
+      jumpToTop()
+      // Keep offset zero without anchoring the former first project during the reorder.
+      supersedeVirtualizedScrollAnchorRestore(scrollElement, 0)
+    }
+    window.addEventListener(NATIVE_CHAT_PROMPT_SENT, onPromptSent)
+    return () => window.removeEventListener(NATIVE_CHAT_PROMPT_SENT, onPromptSent)
+  }, [jumpToTop, scrollElement])
+
+  const scrollToTop = useCallback(() => {
+    jumpToTop()
+    requestVirtualizedScrollAnchorRecord(scrollElement)
+    scrollElement?.focus({ preventScroll: true })
+  }, [jumpToTop, scrollElement])
 
   return {
     showScrollToTop,
