@@ -1,6 +1,6 @@
 import React from 'react'
-import { useTranslation } from 'react-i18next'
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { cn } from '@/lib/class-names'
 import { getScreenSubmitModifierLabel } from '@/lib/keyboard/screen-submit-shortcut'
 import { resolveProjectCloneUrlPrefill } from '@/lib/workspace/creation/project-clone-url-prefill'
@@ -17,8 +17,6 @@ import { isSshConnectInFlight, trackSshConnect } from '@/ssh/ssh-connect-in-flig
 import { useTranslate } from '@/i18n/use-translate'
 import type { RuntimeStatus } from '../../../../../shared/remote-runtime/session-graph/runtime-session-contracts'
 import type { AddRepoDialogEntryRequest } from '@/components/sidebar/project-admission/dialog/add-repo-dialog-types'
-import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
-import { useEffectiveDefaultTuiAgent } from '@/lib/agent-session/launch/repo-agent-defaults-resolution'
 import type { SparsePresetDraftState } from '@/components/sparse/SparseCheckoutPresetSelect'
 import { NewWorkspaceComposerAdvancedSection } from './NewWorkspaceComposerAdvancedSection'
 import { NewWorkspaceComposerAgentSection } from './NewWorkspaceComposerAgentSection'
@@ -37,7 +35,6 @@ import { toastHostConnectFailure } from './new-workspace-composer-host-connect-f
 import { getSshStatusLabel } from './new-workspace-composer-ssh-status'
 import { useNewWorkspaceComposerFileDrop } from './use-new-workspace-composer-file-drop'
 import { useComposerFileDragOver } from './use-composer-file-drag-over'
-import { buildDefaultAgentSettingsUpdate } from '../../../../../shared/agent-launch/choices/default-agent-settings'
 import { appStoreActions } from '@/store/actions'
 
 // Lazy-load the project-location browser outside boot; warming shares this module entry with the click.
@@ -56,7 +53,6 @@ export default function NewWorkspaceComposerCard(
   props: NewWorkspaceComposerCardProps
 ): React.JSX.Element {
   const t = useTranslate()
-  useTranslation()
   const {
     contextualTourSource,
     containerClassName,
@@ -92,11 +88,9 @@ export default function NewWorkspaceComposerCard(
     applyDrop: props.onNativeFileDrop
   })
   const openModal = appStoreActions.openModal
-  const activeModal = useAppStore((state) => state.activeModal)
-  const defaultTuiAgent = useEffectiveDefaultTuiAgent(repoId, selectedRepoExecutionHostId)
-  const updateSettings = appStoreActions.updateSettings
-  const projects = useAppStore((state) => state.projects)
-  const repos = useAppStore((state) => state.repos)
+  const activeModal = useAppStoreKey('activeModal')
+  const projects = useAppStoreKey('projects')
+  const repos = useAppStoreKey('repos')
   const nameInputFocusFrameRef = React.useRef<number | null>(null)
   const branchNameInputId = React.useId()
   const projectDescriptionId = React.useId()
@@ -123,9 +117,8 @@ export default function NewWorkspaceComposerCard(
 
   const selectedRepo = eligibleRepos.find((candidate) => candidate.id === repoId)
   const selectedRepoName = selectedRepo?.displayName ?? selectedRepo?.path ?? 'This project'
-  const selectedProjectName =
-    projectOptions.find((candidate) => candidate.id === selectedProjectId)?.displayName ??
-    selectedRepoName
+  const selectedProject = projectOptions.find((candidate) => candidate.id === selectedProjectId)
+  const selectedProjectName = selectedProject?.displayName ?? selectedRepoName
   const defaultCloneUrl = resolveProjectCloneUrlPrefill(projects, repos, selectedProjectId)
   const readyProjectHostSetupOptions = projectHostSetupOptions.filter(
     (option) => option.kind === 'ready'
@@ -250,12 +243,6 @@ export default function NewWorkspaceComposerCard(
     },
     []
   )
-  const handleSetDefaultAgent = React.useCallback(
-    (next: TuiAgent | 'blank' | null): void => {
-      void updateSettings(buildDefaultAgentSettingsUpdate(next))
-    },
-    [updateSettings]
-  )
   const handleNamePlainEnter = React.useCallback((): void => {
     const agentTrigger = composerRef?.current?.querySelector<HTMLElement>(
       '[data-agent-launch-picker-trigger="true"]'
@@ -272,10 +259,14 @@ export default function NewWorkspaceComposerCard(
         : 'workspace_creation_visible')
   )
 
+  const isFolderWorkspaceTarget = selectedProject?.kind === 'project-group'
+  const workspaceComposerKind = !isFolderWorkspaceTarget && selectedRepoIsGit ? 'git' : 'folder'
+
   return (
     <div
       ref={setComposerNode}
       data-workspace-composer-root="true"
+      data-workspace-composer-kind={workspaceComposerKind}
       data-sparse-preset-editing={sparseHasUnsavedChanges ? 'true' : undefined}
       onDragEnter={dragHandlers.onDragEnter}
       onDragLeave={dragHandlers.onDragLeave}
@@ -335,8 +326,6 @@ export default function NewWorkspaceComposerCard(
           setupFailed={Boolean(
             import.meta.env.DEV && setupControlsEnabled && setupConfig && props.setupFailure
           )}
-          defaultTuiAgent={defaultTuiAgent}
-          handleSetDefaultAgent={handleSetDefaultAgent}
         />
         <NewWorkspaceComposerAdvancedSection
           {...props}

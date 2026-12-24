@@ -1,65 +1,45 @@
 import React from 'react'
 import { Activity, Moon } from 'lucide-react'
-import { useNow } from '@/lib/window-activity/use-now'
+import { cn } from '@/lib/class-names'
 import { AgentQuestionIcon } from '@/components/agent/status/AgentQuestionIcon'
-import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
 import { useTranslate } from '@/i18n/use-translate'
-import type { SlotException } from '../slots/worktree-card-slot-signal'
 import {
+  CardWorkingSpinner,
   WorktreeCardSlot,
   WorktreeCardStatusPill,
-  WorktreeCardTitlePills,
-  WorktreeCardTitleTime
+  WorktreeCardTitlePills
 } from '../slots/WorktreeCardSlot'
+import { LiveTitleTime, OFFLINE_SLOT_SIGNAL } from './worktree-card-title-time'
 import { WorktreeCardVmStateBadge } from './WorktreeCardVmStateBadge'
 import { useWorktreeCardTitleStatus } from './worktree-card-title-status'
-import { WorktreeCardStatusLane } from './worktree-card-status-lane'
 import { CustomWorktreeChatIcons } from '../activity/CustomWorktreeChatIcons'
-import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 
-const OFFLINE_SLOT_SIGNAL = { kind: 'offline' } as const
 const OWN_NEEDS_PILL = { kind: 'needs', count: 1 } as const
 const OWN_FAILED_PILL = { kind: 'failed' } as const
 
-/** Subscribes to the 30s clock only when a card has a timestamp to format. */
-function LiveTitleTime({
-  exceptions,
-  at
-}: {
-  exceptions: readonly SlotException[]
-  at: number | null
-}): React.JSX.Element {
-  const now = useNow(30_000, at !== null)
-  return <WorktreeCardTitleTime exceptions={exceptions} at={at} now={now} />
-}
-
 /** The title row's right edge: status (Needs you / Failed / VM state / working / offline) + time. */
 export function WorktreeCardTitleStatus({
-  card
+  moved = false
 }: {
-  card?: WorktreeCardController
-} = {}): React.JSX.Element | null {
+  /** Open in another window: only needs you, failed and live work show, and none of them jumps. */
+  moved?: boolean
+}): React.JSX.Element | null {
   const status = useWorktreeCardTitleStatus()
   const t = useTranslate()
-  if (!status) {
+  if (!status || (moved && (status.offline || status.vmState))) {
     return null
   }
-  if (!status.v2) {
-    const isWindowMarker = Boolean(card?.windowMarkerOwnerKey || card?.windowMarkerLabel)
-    if (status.custom && !isWindowMarker) {
-      if (status.offline) {
-        return <WorktreeCardSlot signal={OFFLINE_SLOT_SIGNAL} now={0} />
-      }
-      return status.agentRows.length > 0 ? (
-        <CustomWorktreeChatIcons agents={status.agentRows} />
-      ) : (
-        <LiveTitleTime exceptions={status.exceptions} at={status.at} />
-      )
+  if (status.custom && !moved) {
+    if (status.offline) {
+      return <WorktreeCardSlot signal={OFFLINE_SLOT_SIGNAL} now={0} />
     }
-    const customStatusIcon =
-      status.custom && card && card.showStatus && !isWindowMarker ? (
-        <WorktreeCardStatusLane card={card} showUnreadAction={false} inline />
-      ) : null
+    return status.agentRows.length > 0 ? (
+      <CustomWorktreeChatIcons agents={status.agentRows} />
+    ) : (
+      <LiveTitleTime exceptions={status.exceptions} at={status.at} />
+    )
+  }
+  if (!status.v2 && !moved) {
     return status.offline ? (
       <WorktreeCardSlot signal={OFFLINE_SLOT_SIGNAL} now={0} />
     ) : (
@@ -68,7 +48,6 @@ export function WorktreeCardTitleStatus({
           exceptions={status.exceptions}
           resolveTargets={status.resolveTargets}
         />
-        {customStatusIcon}
         <LiveTitleTime exceptions={status.exceptions} at={status.at} />
       </>
     )
@@ -120,7 +99,7 @@ export function WorktreeCardTitleStatus({
               {ownPill?.kind === 'needs' ? <WorktreeCardStatusPill signal={ownPill} /> : null}
               <WorktreeCardTitlePills
                 exceptions={status.exceptions}
-                resolveTargets={status.resolveTargets}
+                resolveTargets={moved ? null : status.resolveTargets}
               />
               {ownPill?.kind === 'failed' ? <WorktreeCardStatusPill signal={ownPill} /> : null}
               {!hasLoudPill && status.liveWork === null && status.sleeping ? (
@@ -146,10 +125,13 @@ export function WorktreeCardTitleStatus({
           aria-label={status.liveWork === 'working' ? workingLabel : monitoringLabel}
           title={status.liveWork === 'working' ? workingLabel : monitoringLabel}
           data-worktree-card-slot={status.liveWork}
-          className="inline-flex min-w-[2.5em] shrink-0 items-center justify-end text-3xs leading-none"
+          className={cn(
+            'inline-flex shrink-0 items-center justify-end text-3xs leading-none',
+            !moved && 'min-w-[2.5em]'
+          )}
         >
           {status.liveWork === 'working' ? (
-            <AgentWorkingSpinner size={12} />
+            <CardWorkingSpinner />
           ) : (
             <Activity
               className="size-3 text-agent-working-text"
@@ -158,7 +140,7 @@ export function WorktreeCardTitleStatus({
             />
           )}
         </span>
-      ) : !status.offline || (status.showStatus && status.vmState) ? (
+      ) : !moved && (!status.offline || (status.showStatus && status.vmState)) ? (
         <LiveTitleTime exceptions={status.exceptions} at={status.at} />
       ) : null}
     </>

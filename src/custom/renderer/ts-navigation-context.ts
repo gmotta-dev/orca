@@ -179,7 +179,7 @@ export function openTsNavTargetInOrcaEditor(
   )
   const canonicalFilePath = existingOpen ? existingOpen.filePath : targetContext.filePath
   const relativePath = computeRelativePath(targetContext.worktreePath, canonicalFilePath)
-  const fileId = state.openFile(
+  const opened = state.openFile(
     {
       filePath: canonicalFilePath,
       relativePath,
@@ -190,17 +190,28 @@ export function openTsNavTargetInOrcaEditor(
     },
     {
       focusEditor: true,
-      suppressActiveRuntimeFallback: targetContext.runtimeEnvironmentId === null
+      suppressActiveRuntimeFallback: targetContext.runtimeEnvironmentId === null,
+      requireSelectionForResult: true
     }
   )
 
-  // Keep selection collapsed so jumping via F12 / Ctrl+Click does not enter Vim Visual mode.
-  useAppStore.getState().setPendingEditorReveal({
-    fileId,
-    filePath: canonicalFilePath,
-    line,
-    column,
-    matchLength: 0
-  })
+  const reveal = (fileId: string | undefined): void => {
+    if (fileId) {
+      // Keep selection collapsed so jumping via F12 / Ctrl+Click does not enter Vim Visual mode.
+      useAppStore.getState().setPendingEditorReveal({
+        fileId,
+        filePath: canonicalFilePath,
+        line,
+        column,
+        matchLength: 0,
+        lfPosition: true
+      })
+    }
+  }
+  if (typeof opened === 'string') {
+    reveal(opened)
+  } else {
+    void opened.then(reveal)
+  }
   return true
 }

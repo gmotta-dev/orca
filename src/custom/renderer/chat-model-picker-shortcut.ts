@@ -2,6 +2,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { addAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import type {
   AgentPickerDraft,
+  AgentPickerEntry,
   AgentPickerModel
 } from '../../shared/agent-launch/picker/agent-launch-picker'
 
@@ -141,6 +142,25 @@ export function preserveSwitcherEffortDraft(
     ...next,
     choices: { ...next.choices, options: { ...next.choices.options, effort: prevEffort } }
   }
+}
+
+/** Carries the running effort into a switch, unless the target model is known not to offer it. */
+export function preserveSwitchEffort(
+  picked: Record<string, string> | undefined,
+  entry: AgentPickerEntry | undefined,
+  effort: string | undefined
+): Record<string, string> | undefined {
+  if (!picked?.model || !effort) {
+    return picked
+  }
+  const listed =
+    entry && entry.catalog.origin !== 'unknown'
+      ? entry.catalog.models.find((item) => item.id === picked.model)
+      : undefined
+  if (listed && listed.efforts.length > 0 && !listed.efforts.some((c) => c.value === effort)) {
+    return picked
+  }
+  return { ...picked, effort }
 }
 
 let shortcutInstalled = false

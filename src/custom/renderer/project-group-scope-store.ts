@@ -129,15 +129,20 @@ function followWorkspace(
 }
 
 /** Opening or revealing something outside the active group moves the rail to it. */
-export function useFollowProjectGroupScope(args: {
-  shown: boolean
-  currentWorkspaceId: string | null
-  currentHostId: ExecutionHostId | null
-  worktreeMap: ReadonlyMap<string, Worktree>
-  worktrees: readonly Worktree[]
-  sectionRows: readonly HostSectionRow[]
-}): void {
-  const { shown, currentWorkspaceId, currentHostId } = args
+export function useFollowProjectGroupScope(
+  shown: boolean,
+  args: {
+    currentSidebarWorktreeId: string | null
+    currentSidebarExecutionHostId: ExecutionHostId | null
+    worktreeMap: ReadonlyMap<string, Worktree>
+    worktrees: readonly Worktree[]
+    sectionRows: readonly HostSectionRow[]
+  }
+): void {
+  const {
+    currentSidebarWorktreeId: currentWorkspaceId,
+    currentSidebarExecutionHostId: currentHostId
+  } = args
   const pendingWorktree = useAppStore((s) => s.pendingRevealWorktree)
   const pendingRow = useAppStore((s) => s.pendingRevealSidebarRow)
   const latest = useRef(args)

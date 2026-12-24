@@ -1,7 +1,6 @@
+import { CustomStatusDot } from '../../../../../../custom/renderer/CustomStatusDot'
 import { WorktreeLineageToggle } from '../identity/WorktreeLineageToggle'
 import React from 'react'
-import { useWslHostDistro, WslHostMark } from '@/components/wsl-host-mark/WslHostMark'
-import { getWorktreeExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import CacheTimer from '../activity/CacheTimer'
 import { TruncatedSidebarLabel } from '../../../ui/truncated-sidebar-label'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
@@ -10,11 +9,14 @@ import {
   WorktreeCardDetachedHeadBadge,
   WorktreeCardPrimaryBadge,
   WorktreeCardPrimaryStar,
+  WorktreeCardProjectNameBadge,
   WorktreeCardRepoChip,
   WorktreeCardRuntimeHostMark,
   WorktreeCardSparseBadge
 } from '../identity/worktree-card-header-items'
 import { WorktreeCardNotificationsMutedBadge } from '../identity/WorktreeCardNotificationsMutedBadge'
+import { WorktreeCardWslBridgeOfflineBadge } from '../identity/WorktreeCardWslBridgeOfflineBadge'
+import { Badge } from '@/components/ui/badge'
 import { WindowMarkerBadge } from '@/components/window-ownership/WindowMarkerBadge'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 
@@ -37,12 +39,14 @@ import {
   WorktreeCardConflictBadge,
   WorktreeCardFolderPath
 } from '../metadata/worktree-card-meta-items'
-import { WorktreeHostContextBadge } from '../host/WorktreeHostContextBadge'
+import { CardHostBadge } from '../host/CardHostBadge'
 import { WorktreeTitleInlineRename } from '../identity/WorktreeTitleInlineRename'
 import {
   useWorktreeCardRolledUpUnread,
   useWorktreeCardTitleStatus
 } from '../surface/worktree-card-title-status'
+import { WorktreeCardLineAgent } from '../surface/WorktreeCardLineAgent'
+import { WorktreeCardLineEnd, worktreeLineMark } from '../surface/WorktreeCardLineEnd'
 import { WorktreeCardTitleStatus } from '../surface/worktree-card-title-status-row'
 import { ReviewIcon } from '@/components/github/review-status-icon'
 import { getReviewStatusLabel, STALE_REVIEW_SHIMMER } from '../review/worktree-review-presentation'
@@ -77,30 +81,23 @@ function CardTitle({
   const isWindowMarker = Boolean(card.windowMarkerOwnerKey || card.windowMarkerLabel)
   // Bold and the unread dot are one signal: any unread the card speaks for, its own or a hidden one.
   const rolledUpUnread = useWorktreeCardRolledUpUnread()
+  const unread = card.showUnreadEmphasis || rolledUpUnread
   const titleStatus = useWorktreeCardTitleStatus()
-  const customStatusDot = !isWindowMarker ? (titleStatus?.customStatusDot ?? null) : null
+  const customStatusDot = isWindowMarker ? null : (titleStatus?.customStatusDot ?? null)
+  const quietLine = worktreeLineMark(titleStatus) === null && card.compactLine
   return (
     <>
-      {customStatusDot ? (
-        <span
-          className={cn(
-            'inline-block size-1.5 shrink-0 rounded-full',
-            customStatusDot === 'working' && 'bg-agent-working custom-chat-icon-working',
-            customStatusDot === 'needs' && 'bg-agent-question',
-            customStatusDot === 'done' && 'bg-status-success',
-            customStatusDot === 'idle' && 'bg-muted-foreground/45',
-            customStatusDot === 'none' && 'border border-muted-foreground/35 bg-transparent'
-          )}
-          aria-hidden="true"
-          data-custom-status-dot={customStatusDot}
-        />
-      ) : null}
+      {customStatusDot && <CustomStatusDot status={customStatusDot} />}
       <WorktreeTitleInlineRename
         displayName={card.visibleCardTitle}
+        renameFrom={card.lineTask ? card.worktree.displayName : undefined}
         disabled={card.isDeleting || affiliateListMode}
-        showUnreadEmphasis={!isWindowMarker && (card.showUnreadEmphasis || rolledUpUnread)}
+        showUnreadEmphasis={unread}
         dimReadTitle={!isWindowMarker && props.dimWhenRead === true && !card.isActiveSurface}
-        className="text-[13px] leading-5"
+        className={cn(
+          card.compactLine ? 'text-xs leading-5' : 'text-[13px] leading-5',
+          quietLine && !unread && !card.isActiveSurface && 'text-muted-foreground'
+        )}
         editingClassName="flex-1"
         titleWrapper={props.tooltip === false ? withoutTitleTooltip : undefined}
         onEditingChange={affiliateListMode ? undefined : card.setTitleRenaming}
@@ -115,6 +112,16 @@ function CardTitle({
       )}
     </>
   )
+}
+
+function CardLineAgent({ card }: { card: Card }): React.JSX.Element | null {
+  const status = useWorktreeCardTitleStatus()
+  return status ? <WorktreeCardLineAgent card={card} status={status} /> : null
+}
+
+function CardLineEnd({ card }: { card: Card }): React.JSX.Element | null {
+  const status = useWorktreeCardTitleStatus()
+  return status ? <WorktreeCardLineEnd card={card} status={status} /> : null
 }
 
 function sshControl(props: Readonly<Record<string, unknown>>, card: Card): React.ReactNode {
@@ -137,11 +144,6 @@ function sshControl(props: Readonly<Record<string, unknown>>, card: Card): React
   )
 }
 
-function CardHostBadge({ card, label }: { card: Card; label: string }): React.JSX.Element {
-  const wslDistro = useWslHostDistro(getWorktreeExecutionHostId(card.worktree, card.repo))
-  return wslDistro ? <WslHostMark distro={wslDistro} /> : <WorktreeHostContextBadge label={label} />
-}
-
 function sidebarLabel(text: string, tooltip: unknown): React.ReactNode {
   return (
     <TruncatedSidebarLabel
@@ -155,10 +157,12 @@ function sidebarLabel(text: string, tooltip: unknown): React.ReactNode {
 
 function CardTitlePrSlot({
   card,
-  hasHoverDetails
+  hasHoverDetails,
+  flushEnd
 }: {
   card: Card
   hasHoverDetails: boolean
+  flushEnd: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
   const reviewStale = useWslHostOffForRepo(card.repo)
@@ -181,6 +185,10 @@ function CardTitlePrSlot({
   const staleProps = reviewStale
     ? { ref: observeOffscreenAnimation, onAnimationStart: handleShimmerAnimationStart }
     : undefined
+  const slotClassName = cn(
+    'inline-flex shrink-0 items-center',
+    flushEnd ? '-mr-1.5 min-w-6 justify-center' : 'min-w-4 justify-end'
+  )
   if (reviewItems && !titleReview) {
     return (
       <WorktreeCardReferenceDetailsHover
@@ -192,7 +200,11 @@ function CardTitlePrSlot({
           {...staleProps}
           tabIndex={0}
           data-worktree-title-pr-slot=""
-          className="inline-flex min-w-4 shrink-0 items-center justify-end rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={cn(
+            slotClassName,
+            'rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            flushEnd && '-my-0.5 py-0.5 focus-visible:ring-inset'
+          )}
         >
           <span className={cn('inline-flex items-center', reviewStale && STALE_REVIEW_SHIMMER)}>
             <WorktreeReferenceStack items={reviewItems} details={card.referenceDetails} />
@@ -226,7 +238,7 @@ function CardTitlePrSlot({
       <span
         {...staleProps}
         data-worktree-title-pr-slot=""
-        className="inline-flex min-w-4 shrink-0 items-center justify-end"
+        className={slotClassName}
         onPointerDown={(event) => event.stopPropagation()}
         onKeyDown={(event) => event.stopPropagation()}
         onAuxClick={(event) => event.stopPropagation()}
@@ -249,11 +261,33 @@ function CardTitlePrSlot({
 
 export const CARD_IDENTITY_PARTS = {
   Title: part(['dimWhenRead', 'tooltip'], (props, _children, card) => (
-    <CardTitle props={props} card={card} />
+    <>
+      <CardTitle props={props} card={card} />
+      {card.pinnedFolderGroupName &&
+        !card.titleRenaming &&
+        card.settings?.worktreeCardProjectName !== false && (
+          <Badge variant="projectName" className="max-w-[40%]">
+            <span dir="auto" className="min-w-0 truncate">
+              {card.pinnedFolderGroupName}
+            </span>
+          </Badge>
+        )}
+    </>
   )),
-  TitleStatus: part([], (_props, _children, card) => <WorktreeCardTitleStatus card={card} />),
-  TitlePrSlot: part(['hasHoverDetails'], (props, _children, card) => (
-    <CardTitlePrSlot card={card} hasHoverDetails={props.hasHoverDetails === true} />
+  LineAgent: part([], (_props, _children, card) => <CardLineAgent card={card} />),
+  TitleStatus: part([], (_props, _children, card) =>
+    card.compactLine ? (
+      <CardLineEnd card={card} />
+    ) : (
+      <WorktreeCardTitleStatus moved={Boolean(card.windowMarkerOwnerKey)} />
+    )
+  ),
+  TitlePrSlot: part(['hasHoverDetails', 'flushEnd'], (props, _children, card) => (
+    <CardTitlePrSlot
+      card={card}
+      hasHoverDetails={props.hasHoverDetails === true}
+      flushEnd={props.flushEnd === true}
+    />
   )),
   WindowMarkerIcon: part([], (_props, _children, card) =>
     card.windowMarkerOwnerKey ? (
@@ -269,12 +303,26 @@ export const CARD_IDENTITY_PARTS = {
       />
     ) : null
   ),
+  ProjectNameBadge: part(['hasHoverDetails'], (props, _children, card) =>
+    card.repo ? (
+      <WorktreeCardProjectNameBadge
+        repo={card.repo}
+        card={card}
+        hasHoverDetails={props.hasHoverDetails === true}
+      />
+    ) : null
+  ),
   SshControl: part(['iconOnly'], (props, _children, card) => sshControl(props, card)),
-  RuntimeHostMark: part([], (_props, _children, card) => (
+  RuntimeHostMark: part(['narrowOnly'], (props, _children, card) => (
     <WorktreeCardRuntimeHostMark
       hostId={card.runtimeHostId}
       disconnected={card.isRuntimeDisconnected}
       hostLabel={card.runtimeHostLabel}
+      // A bot's row already shows its own computer, so its lines there mark only trouble.
+      hideWhenConnected={card.runtimeHostId === card.lineOwnerHostId}
+      className={
+        props.narrowOnly === true ? 'hidden @max-[260px]/card-body:inline-flex' : undefined
+      }
     />
   )),
   RenameError: part([], (_props, _children, card) =>
@@ -302,6 +350,9 @@ export const CARD_IDENTITY_PARTS = {
   NotificationsMuted: part([], (_props, _children, card) => (
     <WorktreeCardNotificationsMutedBadge worktreeId={card.worktree.id} />
   )),
+  WslBridgeOffline: part([], (_props, _children, card) => (
+    <WorktreeCardWslBridgeOfflineBadge repo={card.repo} path={card.worktree.path} />
+  )),
   DeleteQuickAction: part([], (_props, _children, card) => (
     <WorktreeCardDeleteQuickAction
       onPointerDown={card.stopQuickActionPointerPropagation}
@@ -317,12 +368,25 @@ export const CARD_IDENTITY_PARTS = {
       />
     ) : null
   ),
-  HostBadge: part(['label'], (props, _children, card) => (
-    <CardHostBadge card={card} label={typeof props.label === 'string' ? props.label : ''} />
+  HostBadge: part(['label', 'dropAtNarrow'], (props, _children, card) => (
+    <CardHostBadge
+      card={card}
+      label={typeof props.label === 'string' ? props.label : ''}
+      dropAtNarrow={props.dropAtNarrow === true}
+    />
   )),
   Branch: part(['tooltip'], (props, _children, card) => sidebarLabel(card.branch, props.tooltip)),
   IdentityLabel: part(['tooltip'], (props, _children, card) =>
-    card.identityDisplay ? sidebarLabel(card.identityDisplay, props.tooltip) : null
+    card.identityDisplay ? (
+      <span
+        data-worktree-card-branch-slot=""
+        className="group/branch @container/branch min-w-0 flex-1 not-first:-ml-1.5"
+      >
+        <span className="block min-w-0 group-not-first/branch:pl-1.5 group-first/branch:@max-[32px]/branch:hidden group-not-first/branch:@max-[38px]/branch:hidden">
+          {sidebarLabel(card.identityDisplay, props.tooltip)}
+        </span>
+      </span>
+    ) : null
   ),
   FolderPath: part([], (_props, _children, { worktree }) => (
     <WorktreeCardFolderPath path={worktree.path} />

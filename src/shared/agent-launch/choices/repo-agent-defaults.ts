@@ -80,10 +80,3 @@ export function applyRepoAgentDefaults<T extends AgentDefaultsSettingsShape>(
     ...(mergedChoices !== undefined ? { agentLaunchChoices: mergedChoices } : {})
   }
 }
-
-export function resolveRepoDefaultAgent(
-  globalDefault: GlobalSettings['defaultTuiAgent'] | undefined,
-  repo: { agentDefaults?: RepoAgentDefaults } | null | undefined
-): GlobalSettings['defaultTuiAgent'] | undefined {
-  return repo?.agentDefaults?.defaultAgent ?? globalDefault
-}

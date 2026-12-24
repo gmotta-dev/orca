@@ -152,7 +152,7 @@ export function openTsLocationInOrca(params: {
   const state = useAppStore.getState()
   const canonicalFilePath = resolveCanonicalTargetFilePath(worktreePath, worktreeId, filePath)
   const relativePath = computeRelativePath(worktreePath, canonicalFilePath)
-  const fileId = state.openFile(
+  const opened = state.openFile(
     {
       filePath: canonicalFilePath,
       relativePath,
@@ -163,26 +163,37 @@ export function openTsLocationInOrca(params: {
     },
     {
       focusEditor: true,
-      suppressActiveRuntimeFallback: runtimeEnvironmentId === null
+      suppressActiveRuntimeFallback: runtimeEnvironmentId === null,
+      requireSelectionForResult: true
     }
   )
 
-  // If the target tab's Monaco instance is already mounted and active, jump immediately so repeated clicks in the same file always land on the exact line.
-  const mountedEditor = getMountedMonacoEditor(fileId)
-  if (mountedEditor && useAppStore.getState().activeFileId === fileId) {
-    useAppStore.getState().setPendingEditorReveal(null)
-    revealInConnectedEditor(mountedEditor, line, column)
-    return
+  const reveal = (fileId: string | undefined): void => {
+    if (!fileId) {
+      return
+    }
+    // If the target tab's Monaco instance is already mounted and active, jump immediately so repeated clicks in the same file always land on the exact line.
+    const mountedEditor = getMountedMonacoEditor(fileId)
+    if (mountedEditor && useAppStore.getState().activeFileId === fileId) {
+      useAppStore.getState().setPendingEditorReveal(null)
+      revealInConnectedEditor(mountedEditor, line, column)
+      return
+    }
+    // Set as soon as fileId is known so onMount sees it before restoreMonacoViewState runs.
+    useAppStore.getState().setPendingEditorReveal({
+      fileId,
+      filePath: canonicalFilePath,
+      line,
+      column,
+      matchLength: 0,
+      lfPosition: true
+    })
   }
-
-  // Set synchronously with fileId (matching upstream monaco-code-navigation) so onMount sees it before restoreMonacoViewState runs.
-  useAppStore.getState().setPendingEditorReveal({
-    fileId,
-    filePath: canonicalFilePath,
-    line,
-    column,
-    matchLength: 0
-  })
+  if (typeof opened === 'string') {
+    reveal(opened)
+  } else {
+    void opened.then(reveal)
+  }
 }
 
 function groupReferencesByFile(

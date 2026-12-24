@@ -74,7 +74,8 @@ function launchSeedOptions(
     owner.target.kind === 'local'
       ? structuredLaunchSeedOptions(
           resumeFrom ? { ...effectiveSettings, agentLaunchChoices: undefined } : effectiveSettings,
-          agent
+          agent,
+          resumeFrom ? 'configured' : 'chat'
         )
       : resumeFrom
         ? undefined

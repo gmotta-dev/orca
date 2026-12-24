@@ -43,7 +43,9 @@ export type AgentLaunchPickerDropdownPick = (
   /** Set when the user named where the agent opens. */
   surface?: AgentPickerSurface,
   /** The user chose the draft's permission in this pane, even one it already showed. */
-  permissionPicked?: boolean
+  permissionPicked?: boolean,
+  /** The user picked a model (row, Enter or search), even the one already shown. */
+  modelPicked?: boolean
 ) => void
 
 export type AgentLaunchPickerDropdownProps = {
@@ -56,8 +58,8 @@ export type AgentLaunchPickerDropdownProps = {
   draftForEntry?: (entry: AgentPickerEntry) => AgentPickerDraft
   draftScope: AgentPickerDraftOwner
   disabled?: boolean
-  /** Live option write in flight: holds picks without disabling focused option controls. */
-  busy?: boolean
+  /** Holds picks while a live option write runs; option rows stay focusable but ignore edits. */
+  optionWriteInFlight?: boolean
   selectAgentOnTab?: boolean
   /** Rail tabs and search agent rows only browse; picking a model commits. */
   browseOnTab?: boolean
@@ -85,6 +87,8 @@ export type AgentLaunchPickerDropdownProps = {
   agentDisabledReason?: (entry: AgentPickerEntry) => string | null
   /** A row under the setup. */
   footer?: ReactNode
+  /** Placeholder rail tiles while the agent list loads. */
+  loadingAgents?: number
 }
 
 /** A form's agent dropdown: the agent rail beside the shared setup card, then where the agent opens. */
@@ -112,35 +116,25 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
   const [matchingAgents, setMatchingAgents] = useState<readonly string[]>([])
   const scrollReveal = useScrollRevealScrollbar()
   const pickerRoot = useRef<HTMLDivElement>(null)
-  const pendingFocusTarget = useRef<'search' | 'effort' | null>(null)
+  const focusEffort = useRef(false)
+  // Why: the keyed pane remounts its search, so a switch made from search focuses the new one.
+  const [focusSearch, setFocusSearch] = useState(false)
   const pane: AgentPickerEntry | undefined =
     entries.find((entry) => entry.agent === paneAgent) ??
     entries.find((entry) => entry.rows.some(agentMenuRowReady)) ??
     entries.find((entry) => entry.surfaces.length > 0) ??
     entries[0]
   useEffect(() => {
-    const target = pendingFocusTarget.current
-    if (!target) {
+    if (!focusEffort.current) {
       return
     }
-    pendingFocusTarget.current = null
-    if (target === 'effort') {
-      const effort = pickerRoot.current?.querySelector<HTMLElement>(
-        '[role="slider"]:not([aria-disabled="true"])'
-      )
-      if (effort) {
-        effort.focus({ preventScroll: true })
-        return
-      }
-      pickerRoot.current
-        ?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
-        ?.focus({ preventScroll: true })
-      return
-    }
-    railPane.searchSlot
-      ?.querySelector<HTMLInputElement>('[cmdk-input]')
-      ?.focus({ preventScroll: true })
-  }, [pane?.agent, railPane.searchSlot])
+    focusEffort.current = false
+    const root = pickerRoot.current
+    const target =
+      root?.querySelector<HTMLElement>('[role="slider"]:not([aria-disabled="true"])') ??
+      root?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+    target?.focus({ preventScroll: true })
+  }, [pane?.agent])
   if (!pane) {
     if (!props.selectAgentOnTab) {
       return null
@@ -184,10 +178,8 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
       </DropdownMenuItem>
     )
   }
-  const showPane = (next: Agent, focusSearch = false, picked?: AgentPickerDraft) => {
-    if (focusSearch && next !== pane.agent && pendingFocusTarget.current !== 'effort') {
-      pendingFocusTarget.current = 'search'
-    }
+  const showPane = (next: Agent, fromSearch: boolean, picked?: AgentPickerDraft) => {
+    setFocusSearch(fromSearch && !focusEffort.current)
     setSearchPick(picked)
     setPaneAgent(next)
     setSwitched(true)
@@ -204,21 +196,28 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
       )
     : listedEntries
   const rail: AgentPickerAgentRailProps = {
-    entries: railEntries,
+    entries: props.loadingAgents ? [] : railEntries,
     pane: terminalPane ? null : pane.agent,
     blankTerminal,
     defaultAgent: props.defaultAgent,
     onSetDefault: props.onSetDefault,
     matchingAgents: isSwitcher && searching ? matchingAgents : undefined,
     agentDisabledReason: props.agentDisabledReason,
+    loadingAgents: props.loadingAgents,
     onSelect: (next) => {
       const nextEntry = entries.find((entry) => entry.agent === next)
       if (nextEntry && props.agentDisabledReason?.(nextEntry)) {
         return
       }
       setTerminalPane(false)
-      showPane(next)
-      if (props.selectAgentOnTab && !props.browseOnTab && next !== agent) {
+      // A rail click keeps focus where it was (the tab's mousedown is prevented).
+      showPane(next, Boolean(railPane.searchSlot?.contains(document.activeElement)))
+      if (
+        props.selectAgentOnTab &&
+        !props.browseOnTab &&
+        next !== agent &&
+        nextEntry?.surfaces.length
+      ) {
         props.onPick(next)
       }
     },
@@ -255,11 +254,9 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
         if (
           isSwitcher &&
           cycleSwitcherZones(event, props.onClose, () => {
-            pendingFocusTarget.current = 'effort'
+            focusEffort.current = true
             requestAnimationFrame(() => {
-              if (pendingFocusTarget.current === 'effort') {
-                pendingFocusTarget.current = null
-              }
+              focusEffort.current = false
             })
           })
         ) {
@@ -307,6 +304,7 @@ export function AgentLaunchPickerDropdown(props: AgentLaunchPickerDropdownProps)
           leadingChoices={leadingChoices}
           initialQuery={switched ? '' : props.initialQuery}
           entry={pane}
+          focusSearch={focusSearch}
           searchPick={searchPick?.agent === pane.agent ? searchPick : undefined}
           onShowAgent={(next, picked) => showPane(next, true, picked)}
           onSearchQueryChange={(query) => {

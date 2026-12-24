@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import type { GitBranchChangeEntry } from '../../shared/git/diff/git-diff-compare-types'
 import type { GitStatusEntry } from '../../shared/git/status/git-status-types'
 import { buildFolderStatusMap, buildStatusMap } from '../../shared/git/status/git-path-decoration'
@@ -12,14 +12,14 @@ export function useFileExplorerGitStatusMaps(
   activeWorktreeId: string | null,
   showGitDecorations: boolean
 ) {
-  const entries = useAppStore((s) =>
+  const entries = useAppStoreKey('gitStatusByWorktree', (byWorktree) =>
     activeWorktreeId && showGitDecorations
-      ? (s.gitStatusByWorktree[activeWorktreeId] ?? NO_GIT_STATUS_ENTRIES)
+      ? (byWorktree[activeWorktreeId] ?? NO_GIT_STATUS_ENTRIES)
       : NO_GIT_STATUS_ENTRIES
   )
-  const branchEntries = useAppStore((s) =>
+  const branchEntries = useAppStoreKey('gitBranchChangesByWorktree', (byWorktree) =>
     activeWorktreeId && showGitDecorations
-      ? (s.gitBranchChangesByWorktree[activeWorktreeId] ?? NO_GIT_BRANCH_CHANGE_ENTRIES)
+      ? (byWorktree[activeWorktreeId] ?? NO_GIT_BRANCH_CHANGE_ENTRIES)
       : NO_GIT_BRANCH_CHANGE_ENTRIES
   )
 

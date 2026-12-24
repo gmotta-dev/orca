@@ -1,6 +1,7 @@
 import type { LayoutSizes } from '../../layout/sidebar-layout'
 import { useCallback, useMemo, useReducer, useRef } from 'react'
 import type React from 'react'
+import { flushSync } from 'react-dom'
 import {
   measureElement as measureVirtualElementSize,
   useVirtualizer
@@ -14,6 +15,15 @@ import {
   getVirtualRowIndex,
   WORKTREE_SIDEBAR_VIRTUAL_ROW_GAP
 } from './virtual-rows'
+import {
+  getLiftableRowKey,
+  useLiftedRowsScroll,
+  type LiftedRows
+} from '@/lib/list-interaction/lifted-virtual-rows'
+import {
+  requestVirtualizedScrollAnchorRecord,
+  supersedeVirtualizedScrollAnchorRestore
+} from '@/lib/list-interaction/virtualized-scrolling/requestVirtualizedScrollAnchorRecord'
 import { getRenderRowKey } from '../listing/render-row'
 import type { LineageRowProjection } from '../listing/lineage-row-projection'
 import type { RenderRow } from '../listing/render-row'
@@ -39,6 +49,8 @@ export function useSidebarRowsVirtualizer<TItemElement extends Element>(
 export function useWorktreeListVirtualizer(args: {
   projection: LineageRowProjection
   renderRows: RenderRow[]
+  /** Rows a multi-card drag has picked up. */
+  lifted: LiftedRows
   firstHeaderIndex: number
   scrollRef: React.RefObject<HTMLDivElement | null>
   scrollOffsetRef: React.MutableRefObject<number>
@@ -48,6 +60,7 @@ export function useWorktreeListVirtualizer(args: {
 }) {
   const {
     renderRows,
+    lifted,
     firstHeaderIndex,
     scrollRef,
     scrollOffsetRef,
@@ -65,6 +78,8 @@ export function useWorktreeListVirtualizer(args: {
     groupPush: null
   })
   const stickyRangeStartIndexRef = useRef(0)
+  const pendingCardResize = useRef(false)
+  const [, commitRowPositions] = useReducer((revision: number) => revision + 1, 0)
 
   const getVirtualItemKey = useCallback(
     (index: number) => {
@@ -72,9 +87,9 @@ export function useWorktreeListVirtualizer(args: {
       if (!row) {
         return `__stale_${index}`
       }
-      return getRenderRowKey(row)
+      return getLiftableRowKey(getRenderRowKey(row), lifted)
     },
-    [renderRows]
+    [lifted, renderRows]
   )
   const getExpectedVirtualRowKey = useCallback(
     (element: Element) => {
@@ -101,6 +116,10 @@ export function useWorktreeListVirtualizer(args: {
       entry: ResizeObserverEntry | undefined,
       instance: Parameters<typeof measureVirtualElementSize<HTMLDivElement>>[2]
     ) => {
+      // A sync scroll correction can mount refs before TanStack delivers the outer resize notification.
+      if (!entry) {
+        pendingCardResize.current = false
+      }
       if (!isCurrentVirtualRowElement(element)) {
         const index = getVirtualRowIndex(element)
         const measured = instance.getVirtualItems().find((item) => item.index === index)
@@ -136,7 +155,12 @@ export function useWorktreeListVirtualizer(args: {
         const box = entry?.borderBoxSize?.[0]
         // Why: Math.round in TanStack's default measureElement rounds fractional card heights down, overlapping rows.
         if (box) {
-          return Math.ceil(box.blockSize)
+          const height = Math.ceil(box.blockSize)
+          const previous = instance.itemSizeCache.get(getRenderRowKey(row))
+          if (previous !== undefined && previous !== height) {
+            pendingCardResize.current = true
+          }
+          return height
         }
         return measureVirtualElementSize(element, entry, instance)
       }
@@ -152,36 +176,47 @@ export function useWorktreeListVirtualizer(args: {
     () => createSidebarSmoothReveal({ marks: args.programmaticScrollMarks, onRetired }),
     [args.programmaticScrollMarks, onRetired]
   )
+  const estimateSize = (index: number): number => {
+    const frame = args.projection.frames[index]
+    const row = renderRows[index]
+    if (sizes && (row?.type === 'item' || row?.type === 'folder-workspace')) {
+      const gap =
+        renderRows[index - 1]?.type === 'header'
+          ? 0
+          : frame.parent === index - 1
+            ? sizes.child
+            : sizes.gap
+      return (frame.parent === null ? sizes.row : sizes.childHeight) + gap
+    }
+    return (
+      estimateRenderRowSize(
+        renderRows,
+        index,
+        firstHeaderIndex,
+        activeStickyRef.current.groupIndex,
+        customCardStyle,
+        sizes
+      ) +
+      (renderRows[index]?.type === 'item' || renderRows[index]?.type === 'folder-workspace'
+        ? frame.before + frame.closing + frame.after
+        : 0)
+    )
+  }
+  const getOwnRowKey = (index: number): string => getRenderRowKey(renderRows[index]!)
   const { virtualizer } = useSidebarRowsVirtualizer<HTMLDivElement>({
     count: renderRows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (index) => {
-      const frame = args.projection.frames[index]
-      const row = renderRows[index]
-      if (sizes && (row?.type === 'item' || row?.type === 'folder-workspace')) {
-        const gap =
-          renderRows[index - 1]?.type === 'header'
-            ? 0
-            : frame.parent === index - 1
-              ? sizes.child
-              : sizes.gap
-        return (frame.parent === null ? sizes.row : sizes.childHeight) + gap
-      }
-      return (
-        estimateRenderRowSize(
-          renderRows,
-          index,
-          firstHeaderIndex,
-          activeStickyRef.current.groupIndex,
-          customCardStyle,
-          sizes
-        ) +
-        (renderRows[index]?.type === 'item' || renderRows[index]?.type === 'folder-workspace'
-          ? frame.before + frame.closing + frame.after
-          : 0)
-      )
-    },
+    estimateSize: (index) => lifted.get(getOwnRowKey(index)) ?? estimateSize(index),
     measureElement: measureCurrentVirtualRowElement,
+    onChange: (_, sync) => {
+      if (pendingCardResize.current) {
+        pendingCardResize.current = false
+        // TanStack already flushes scroll corrections. In-view resizes also need offsets before paint.
+        if (!sync) {
+          flushSync(commitRowPositions)
+        }
+      }
+    },
     // Why: TanStack memoizes rangeExtractor by identity; header indexes must be deps or sticky slots go stale.
     rangeExtractor: useCallback(
       (range: Range) => {
@@ -206,6 +241,16 @@ export function useWorktreeListVirtualizer(args: {
     scrollToFn: smoothReveal.scrollTo,
     observeElementOffset: smoothReveal.observeOffset,
     getItemKey: getVirtualItemKey
+  })
+  useLiftedRowsScroll({
+    lifted,
+    virtualizer,
+    getContent: () =>
+      scrollRef.current?.querySelector<HTMLElement>('[data-worktree-sidebar-content]') ?? null,
+    getRowKey: getOwnRowKey,
+    estimateSize,
+    onScroll: supersedeVirtualizedScrollAnchorRestore,
+    onScrolled: requestVirtualizedScrollAnchorRecord
   })
 
   return {

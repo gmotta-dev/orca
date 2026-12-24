@@ -1,5 +1,6 @@
 import { app, BrowserWindow, screen } from 'electron'
 import { isBackgroundLaunch } from '../../window/activation/foreground-activation-policy'
+import { activeNotificationsById } from './native-notification-lifecycle'
 import { MINI_ORCA_TOAST_HTML } from './mini-orca-toast-html'
 
 export type MiniOrcaToastVariant = 'splash' | 'nudge' | 'surf'
@@ -200,6 +201,12 @@ export function showMiniOrcaDesktopToast(payload: MiniOrcaToastPayload): boolean
 
   pushToRenderer(win, resolved)
   return true
+}
+
+/** Drops the fork's toast for an announcement and hands back the native one, if any. */
+export function takeNativeNotification(id: string) {
+  dismissMiniOrcaDesktopToast(id)
+  return activeNotificationsById.get(id)
 }
 
 export function dismissMiniOrcaDesktopToast(id: string): void {

@@ -207,13 +207,12 @@ export function sanitizeRepoUpdatesForPersistence<
   return sanitized
 }
 
-export function applyRepoOverrideUpdates(
-  repo: Repo,
-  updates: {
-    agentDefaults?: Repo['agentDefaults'] | null
-    hideDefaultBranchWorkspace?: boolean | null
-  }
-): void {
+export type RepoOverrides = {
+  agentDefaults?: Repo['agentDefaults'] | null
+  hideDefaultBranchWorkspace?: boolean | null
+}
+
+export function applyRepoOverrideUpdates(repo: Repo, updates: RepoOverrides): void {
   if ('agentDefaults' in updates) {
     const normalized = normalizeRepoAgentDefaults(updates.agentDefaults)
     if (!normalized) {
@@ -223,10 +222,11 @@ export function applyRepoOverrideUpdates(
       updates.agentDefaults = normalized
     }
   }
-  if ('hideDefaultBranchWorkspace' in updates) {
-    if (typeof updates.hideDefaultBranchWorkspace !== 'boolean') {
-      delete repo.hideDefaultBranchWorkspace
-      delete updates.hideDefaultBranchWorkspace
-    }
+  if (
+    'hideDefaultBranchWorkspace' in updates &&
+    typeof updates.hideDefaultBranchWorkspace !== 'boolean'
+  ) {
+    delete repo.hideDefaultBranchWorkspace
+    delete updates.hideDefaultBranchWorkspace
   }
 }

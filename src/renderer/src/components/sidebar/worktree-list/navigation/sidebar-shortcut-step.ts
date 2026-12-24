@@ -12,7 +12,7 @@ import {
   resolveCycledSidebarStop,
   type SidebarCycleStop
 } from './sidebar-section-keyboard-cycle'
-import { selectProjectsFolded } from './sidebar-keyboard-cycle-state'
+import { selectSidebarProjectsShown } from './sidebar-keyboard-cycle-state'
 import type { resolveCycledWorkspaceRow } from './worktree-keyboard-cycle'
 import type { RenderedWorkspaceRow } from './worktree-sidebar-row-preference'
 
@@ -60,8 +60,7 @@ function resolveSidebarStop(
     ...args,
     botsEntries: args.withBots ? readBotsKeyboardCycleEntries() : [],
     botsFirst: !state.sidebarProjectsFirst,
-    // From the store, not the lazy Bots section: a fold must hold before that section first mounts.
-    projectsShown: !selectProjectsFolded(state),
+    projectsShown: selectSidebarProjectsShown(state),
     skipIdentities
   })
 }
@@ -102,7 +101,10 @@ function toTarget(
     activate: () => {
       if (entry.open()) {
         // Reveal the opened bot even if the virtual list still needs to mount its row.
-        requestScrollToCurrentWorkspaceReveal({ highlight: false })
+        requestScrollToCurrentWorkspaceReveal({
+          highlight: false,
+          keyboardBotEntryKey: entry.entryKey
+        })
         return
       }
       // A row that can't open yet must not swallow the press: the next would land on it again.

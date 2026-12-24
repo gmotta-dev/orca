@@ -8,7 +8,7 @@ export function isProjectGroupIcon(value: string): boolean {
       sanitizeRepoIcon({ type: 'image', source: 'upload', src: value })?.type === 'image')
   )
 }
-export type ProjectGroupCreatedFrom = 'manual' | 'folder-scan' | 'migration'
+export type ProjectGroupCreatedFrom = 'manual' | 'folder-scan' | 'migration' | 'thread-home'
 
 export type ProjectGroup = {
   id: string

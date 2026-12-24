@@ -196,7 +196,10 @@ function Bubble({
 }): React.JSX.Element {
   const t = useTranslate()
   const status = useProjectGroupStatuses(refs)[0]?.status
-  const countLabel = t('customGroup.projects', '{{count}} projects', { count })
+  const countLabel = t('customGroup.projects', '{{count}} projects', {
+    count,
+    defaultValue_one: '{{count}} project'
+  })
   const statusLabel = status && projectGroupStatusLabel(status, t)
   return (
     <button
@@ -227,7 +230,10 @@ function OverflowBubble({
   const t = useTranslate()
   const refs = useMemo(() => hidden.flatMap((entry) => entry.refs), [hidden])
   const status = useProjectGroupStatuses(refs)[0]?.status
-  const label = t('projectGroupRail.more', '{{count}} more groups', { count: hidden.length })
+  const label = t('projectGroupRail.more', '{{count}} more groups', {
+    count: hidden.length,
+    defaultValue_one: '{{count}} more group'
+  })
   return (
     <button
       type="button"

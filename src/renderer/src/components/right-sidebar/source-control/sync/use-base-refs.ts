@@ -1,12 +1,14 @@
+import { useMemo, useState } from 'react'
 import type { HostedReviewInfo } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
 import type { SourceControlWorktreeContext } from '../listing/use-worktree-context'
 import {
-  resolveSourceControlBaseRef,
-  resolveSourceControlCompareBaseRef,
+  reviewSetsSourceControlBaseRef,
+  resolveSourceControlBaseRefs,
   resolveSourceControlPickerBaseRef
 } from '../../../../../../shared/source-control/decisions/source-control-base-ref-resolution'
 import { useWorktreesForRepo } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { findMainWorktreeBranchForRepo } from '../../../../../../custom/renderer/pr-default-base-ref'
+import type { ReviewCompareBase } from './read-branch-compare'
 import { useSourceControlBaseRefDefault } from './use-base-ref-default'
 
 export function useSourceControlBaseRefs({
@@ -15,6 +17,7 @@ export function useSourceControlBaseRefs({
   activeRepoId,
   activeRepoWorktreeBaseRef,
   activeWorktreeBaseRef,
+  activeWorktreeId,
   hostedReview,
   isBranchVisible,
   isFolder,
@@ -26,6 +29,7 @@ export function useSourceControlBaseRefs({
   activeRepoId: string | null
   activeRepoWorktreeBaseRef: string | undefined
   activeWorktreeBaseRef: string | undefined
+  activeWorktreeId: string | null
   hostedReview: HostedReviewInfo | null
   isBranchVisible: boolean
   isFolder: boolean
@@ -45,26 +49,58 @@ export function useSourceControlBaseRefs({
   const repoWorktrees = useWorktreesForRepo(activeRepoId ?? '')
   const mainWorktreeBranch = findMainWorktreeBranchForRepo(repoWorktrees, activeRepoId)
   const baseRefOwnedByWorktree = normalizedWorktreeBaseRef !== null
+  // The review outranks the repo base, so a base picked here must be saved on the worktree to win.
+  const reviewOutranksRepoBase = reviewSetsSourceControlBaseRef({
+    worktreeBaseRef: null,
+    review: hostedReview
+  })
+  const pickedBaseRefSavesToWorktree = baseRefOwnedByWorktree || reviewOutranksRepoBase
   const pinnedBaseRef = normalizedWorktreeBaseRef ?? normalizedRepoBaseRef
 
-  const effectiveBaseRef = resolveSourceControlBaseRef({
-    worktreeBaseRef: normalizedWorktreeBaseRef,
-    reviewBaseRefName: hostedReview?.baseRefName,
-    repoBaseRef: normalizedRepoBaseRef ?? mainWorktreeBranch,
-    defaultBaseRef
-  })
   // Keep comparison separate from the effectiveBaseRef used for PR/rebase targets.
-  const compareBaseRef = resolveSourceControlCompareBaseRef({
-    enabled: settings?.sourceControlCompareAgainstUpstream ?? false,
+  const {
+    effectiveBaseRef,
+    compareBaseRef: preferredCompareBaseRef,
+    savedCompareBaseRef,
+    reviewSetsBaseRef
+  } = resolveSourceControlBaseRefs({
     worktreeBaseRef: normalizedWorktreeBaseRef,
-    repoBaseRef: normalizedRepoBaseRef,
-    upstreamName: remoteStatus?.upstreamName ?? null,
-    fallbackBaseRef: effectiveBaseRef
+    review: hostedReview,
+    repoBaseRef: normalizedRepoBaseRef ?? mainWorktreeBranch,
+    defaultBaseRef,
+    compareAgainstUpstream: settings?.sourceControlCompareAgainstUpstream ?? false,
+    upstreamName: remoteStatus?.upstreamName ?? null
   })
+  // Above the memo below: React Compiler treats a later call as able to change the memo's deps.
   const pickerBaseRef = resolveSourceControlPickerBaseRef({
     pinnedBaseRef,
-    effectiveBaseRef
+    effectiveBaseRef,
+    reviewSetsBaseRef
   })
+  // Set only where the review moves the compare off a saved or default base it can fall back to.
+  const reviewCompareBaseRef =
+    !baseRefOwnedByWorktree && preferredCompareBaseRef !== savedCompareBaseRef
+      ? preferredCompareBaseRef
+      : null
+  const reviewBaseKey = `${activeWorktreeId}\0${reviewCompareBaseRef}`
+  const [missingReviewBaseKey, setMissingReviewBaseKey] = useState<string | null>(null)
+  const reviewCompareBase = useMemo(
+    (): ReviewCompareBase | null =>
+      reviewCompareBaseRef && savedCompareBaseRef
+        ? {
+            ref: reviewCompareBaseRef,
+            standInRef: savedCompareBaseRef,
+            setMissing: (missing) =>
+              setMissingReviewBaseKey((current) =>
+                missing ? reviewBaseKey : current === reviewBaseKey ? null : current
+              )
+          }
+        : null,
+    [reviewBaseKey, reviewCompareBaseRef, savedCompareBaseRef]
+  )
+  // Rebase fetches its base first, so only the compare needs the review's base to exist locally.
+  const compareBaseRef =
+    missingReviewBaseKey === reviewBaseKey ? savedCompareBaseRef : preferredCompareBaseRef
 
   return {
     baseRefOwnedByWorktree,
@@ -73,9 +109,12 @@ export function useSourceControlBaseRefs({
     effectiveBaseRef,
     normalizedRepoBaseRef,
     normalizedWorktreeBaseRef,
+    pickedBaseRefSavesToWorktree,
     pickerBaseRef,
-    pinnedBaseRef
+    pinnedBaseRef,
+    reviewCompareBase,
+    reviewSetsBaseRef,
+    // Clearing a saved base moves nothing while the review would set the base again.
+    canUsePrimaryBaseRef: !(reviewSetsBaseRef && reviewOutranksRepoBase)
   }
 }
-
-export type SourceControlBaseRefs = ReturnType<typeof useSourceControlBaseRefs>

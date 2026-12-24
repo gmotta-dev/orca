@@ -30,7 +30,8 @@ export async function mergePR(
   localGitOptions: LocalGitExecOptions = {},
   updateBaseBranch = false
 ): Promise<
-  { ok: true; baseBranchUpdate?: BaseBranchUpdateOutcome } | { ok: false; error: string }
+  | { ok: true; queued?: boolean; baseBranchUpdate?: BaseBranchUpdateOutcome }
+  | { ok: false; error: string }
 > {
   const { ownerRepo, ghOptions } = await resolveGitHubRepoExecution(
     repoPath,
@@ -104,10 +105,7 @@ export async function mergePR(
     if (expectedHeadSha) {
       args.push('--match-head-commit', expectedHeadSha)
     }
-    await ghExecFileAsync(args, {
-      ...ghOptions,
-      env: { ...process.env, GH_PROMPT_DISABLED: '1' }
-    })
+    await ghExecFileAsync(args, ghOptions)
     if (updateBaseBranch) {
       const baseBranchUpdate = await updateLocalBaseBranchAfterPRMerge({
         repoPath,

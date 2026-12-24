@@ -1,4 +1,5 @@
 import React from 'react'
+import { isSecondaryAppWindow } from '@/lib/workspace/ownership/window-ownership-client'
 import { Layers, Plus, RefreshCw, Palette, Shapes, RotateCcw } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppStore } from '@/store'
@@ -167,9 +168,12 @@ export function ProjectGroupHeaderMenuContent({
       <DropdownMenuItem onSelect={() => onRename(groupId, label, hostId)}>
         {t('auto.components.sidebar.WorktreeList.4d7b73658c', 'Rename group')}
       </DropdownMenuItem>
-      <DropdownMenuItem variant="destructive" onSelect={() => onDelete(groupId, label, hostId)}>
-        {t('auto.components.sidebar.WorktreeList.902115cdbe', 'Delete group')}
-      </DropdownMenuItem>
+      {/* Another window may show only some of the group's projects. */}
+      {!isSecondaryAppWindow() && (
+        <DropdownMenuItem variant="destructive" onSelect={() => onDelete(groupId, label, hostId)}>
+          {t('auto.components.sidebar.WorktreeList.902115cdbe', 'Delete group')}
+        </DropdownMenuItem>
+      )}
     </DropdownMenuContent>
   )
 }

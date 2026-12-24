@@ -2,7 +2,7 @@ import React from 'react'
 import { Layers } from 'lucide-react'
 import { RepoIconGlyph } from '@/components/repo/repo-icon'
 import { appearancesFor } from '@/components/repo/RepoMark'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { repoMarkKey } from '../../../../../../shared/repository/appearance/repo-mark-appearance'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { ProjectGroup } from '../../../../../../shared/project/groups/project-group-types'
@@ -19,7 +19,7 @@ type GroupProps = {
 }
 
 export function GroupMark({ group, projects, solid = false }: GroupProps): React.JSX.Element {
-  const marks = useAppStore((state) => appearancesFor(state.repos))
+  const marks = useAppStoreKey('repos', appearancesFor)
   const first = projects?.[0]
   const badgeColor =
     normalizeRepoBadgeColor(group.color) ??

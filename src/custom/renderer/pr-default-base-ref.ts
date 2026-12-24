@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useWorktreesForRepo } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import type { Worktree } from '../../shared/worktree/types'
 
@@ -68,4 +69,17 @@ export function useProjectDefaultPrBaseRef(
     repoWorktreeBaseRef: repo?.worktreeBaseRef,
     mainWorktreeBranch: findMainWorktreeBranchForRepo(repoWorktrees, repo?.id)
   })
+}
+
+/** The repo as the PR flow should see it: its base falls back to the primary worktree's branch. */
+export function useRepoWithDefaultPrBase<T extends { id: string; worktreeBaseRef?: string }>(
+  repo: T | null,
+  worktreeId: string | null
+): T | null {
+  const worktrees = useWorktreesForRepo(repo?.id ?? '')
+  const baseRef = useProjectDefaultPrBaseRef(
+    repo,
+    worktrees.find((worktree) => worktree.id === worktreeId)
+  )
+  return useMemo(() => repo && { ...repo, worktreeBaseRef: baseRef ?? undefined }, [repo, baseRef])
 }

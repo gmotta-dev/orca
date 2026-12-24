@@ -1,8 +1,7 @@
 import { Suspense, useRef, useState, type RefObject } from 'react'
 import { SquareMousePointer } from 'lucide-react'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
-import { useAppStore } from '@/store'
-import { selectDrawsWorktreeCardCustom } from '@/store/appearance/worktree-card-style'
+import { useCustomCardStyle } from '../../../../../custom/renderer/use-custom-card-style'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -11,7 +10,7 @@ import { useTranslate } from '@/i18n/use-translate'
 const LayoutPanel = lazy(() => import('./LayoutPanel'))
 
 export function SidebarLayoutInspector() {
-  const custom = useAppStore(selectDrawsWorktreeCardCustom)
+  const custom = useCustomCardStyle()
   const t = useTranslate()
   if (!custom) {
     return null

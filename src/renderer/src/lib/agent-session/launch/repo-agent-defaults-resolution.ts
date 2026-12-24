@@ -1,18 +1,16 @@
 import { useMemo } from 'react'
-import { useShallow } from 'zustand/react/shallow'
+import { useShallow } from '@/store/shallow'
 import { getRepoExecutionHostId } from '../../../../../shared/execution-host/execution-host'
-import {
-  applyRepoAgentDefaults,
-  resolveRepoDefaultAgent
-} from '../../../../../shared/agent-launch/choices/repo-agent-defaults'
+import { applyRepoAgentDefaults } from '../../../../../shared/agent-launch/choices/repo-agent-defaults'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import type { Repo } from '../../../../../shared/repository/repo-types'
-import { useAppStateValue } from '@/store/retained-views/app-state-view'
-import { useAppStore } from '@/store/index'
+import { useAppStoreFields, useAppStoreKey } from '@/store/use-app-store-keys'
+import { useWorktreeById } from '@/store/workspaces/selection/use-selected-worktree'
 import type { AppState } from '@/store/types'
 
 export function findRepoForAgentLaunchContext(
-  state: Pick<AppState, 'repos' | 'folderWorkspaces' | 'getKnownWorktreeById'>,
+  state: Pick<AppState, 'repos'> &
+    Partial<Pick<AppState, 'folderWorkspaces' | 'getKnownWorktreeById'>>,
   context: {
     worktreeId?: string | null
     repoId?: string | null
@@ -52,6 +50,20 @@ export function findRepoForAgentLaunchContext(
   return state.repos.find((repo) => repo.path === folder.folderPath)
 }
 
+/** The project's own agent defaults for a workspace or repo, following only the maps it reads. */
+export function useRepoAgentDefaults(context: {
+  worktreeId?: string | null
+  repoId?: string | null
+  executionHostId?: string | null
+}): Repo['agentDefaults'] {
+  const worktree = useWorktreeById(context.repoId ? null : (context.worktreeId ?? null))
+  const repoId = context.repoId ?? worktree?.repoId
+  return useAppStoreFields(
+    ['repos', 'folderWorkspaces'],
+    (state) => findRepoForAgentLaunchContext(state, { ...context, repoId })?.agentDefaults
+  )
+}
+
 export function useRepoAgentMenuSettings<
   T extends Partial<Pick<GlobalSettings, 'defaultTuiAgent' | 'agentLaunchChoices'>>
 >(
@@ -59,23 +71,22 @@ export function useRepoAgentMenuSettings<
   desktopSettings: GlobalSettings | null | undefined,
   context: { worktreeId?: string | null; repoId?: string | null; executionHostId?: string | null }
 ): T | null {
-  const repoAgentDefaults = useAppStateValue(
-    (s) => findRepoForAgentLaunchContext(s, context)?.agentDefaults
-  )
-  useAppStateValue(
-    useShallow((state) => [
-      state.settings?.defaultTuiAgent,
-      state.settings?.disabledTuiAgents,
-      state.settings?.agentDefaultSurface,
-      state.settings?.nativeChatProviders,
-      state.settings?.agentDefaultArgs,
-      state.settings?.agentPermissionDefault,
-      state.settings?.agentPermissionOverrides,
-      state.settings?.nativeChatSessionOptions,
+  const repoAgentDefaults = useRepoAgentDefaults(context)
+  useAppStoreKey(
+    'settings',
+    useShallow((settings) => [
+      settings?.defaultTuiAgent,
+      settings?.disabledTuiAgents,
+      settings?.agentDefaultSurface,
+      settings?.nativeChatProviders,
+      settings?.agentDefaultArgs,
+      settings?.agentPermissionDefault,
+      settings?.agentPermissionOverrides,
+      settings?.nativeChatSessionOptions,
       hostSettings?.agentLaunchChoices === desktopSettings?.agentLaunchChoices
-        ? state.settings?.agentLaunchChoices
+        ? settings?.agentLaunchChoices
         : undefined,
-      state.settings?.nativeChatPermissionMode
+      settings?.nativeChatPermissionMode
     ])
   )
   return useMemo(
@@ -88,18 +99,15 @@ export function useRepoAgentMenuSettings<
   )
 }
 
-export function useEffectiveDefaultTuiAgent(
+/** The project's own default agent, or undefined when it follows the host's. */
+export function useRepoDefaultTuiAgent(
   repoId?: string | null,
   executionHostId?: string | null
-): GlobalSettings['defaultTuiAgent'] {
-  const globalDefault = useAppStore((state) => state.settings?.defaultTuiAgent ?? null)
-  const repoAgentDefaults = useAppStore(
-    (state) => findRepoForAgentLaunchContext(state, { repoId, executionHostId })?.agentDefaults
-  )
-  return (
-    resolveRepoDefaultAgent(
-      globalDefault,
-      repoAgentDefaults ? { agentDefaults: repoAgentDefaults } : undefined
-    ) ?? null
+): GlobalSettings['defaultTuiAgent'] | undefined {
+  return useAppStoreKey(
+    'repos',
+    (repos) =>
+      findRepoForAgentLaunchContext({ repos }, { repoId, executionHostId })?.agentDefaults
+        ?.defaultAgent
   )
 }

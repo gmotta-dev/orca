@@ -2,11 +2,9 @@ import { useId, useMemo, useState } from 'react'
 import type { Repo } from '../../../../../shared/repository/repo-types'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import { isTuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent-config'
-import {
-  DEFAULT_DISABLED_TUI_AGENTS,
-  TUI_AGENT_AUTO_PICK_ORDER,
-  filterEnabledTuiAgents
-} from '../../../../../shared/agent-launch/catalog/tui-agent-selection'
+import { DEFAULT_DISABLED_TUI_AGENTS } from '../../../../../shared/agent-launch/catalog/tui-agent-selection'
+import { ALL_TUI_AGENTS } from '../../../../../shared/agent-launch/catalog/tui-agent-display-names'
+import { listedAgentIds } from '../../../../../shared/agent-launch/picker/agent-launch-picker-listing'
 import type { AgentDedicatedChoices } from '../../../../../shared/agent-launch/choices/agent-launch-choices'
 import {
   normalizeRepoAgentDefaults,
@@ -18,10 +16,10 @@ import { getAgentLabel } from '@/lib/agent-catalog/agent-catalog'
 import { launchModelLabel } from '@/components/agent/agent-launch-model-label'
 import { AgentChoiceControls } from '@/components/agent/launch-settings/AgentChoiceControls'
 import { useAgentSettingsModelCatalog } from '@/components/agent/launch-settings/use-agent-settings-model-catalog'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { translate } from '@/i18n/i18n'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import { translateSearchKeyword } from '../search/settings-search-keywords'
+import { searchKeywords } from '../search/settings-search-keywords'
 import { Button } from '../../ui/button'
 import { Label } from '../../ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../ui/select'
@@ -37,10 +35,13 @@ export function getRepositoryAgentDefaultsSearchEntry(t: Translate = translate) 
       'settings.repositoryAgentDefaults.description',
       'Override the default AI agent, model, and effort for new chats in this project.'
     ),
-    keywords: translateSearchKeyword(
-      'settings.repositoryAgentDefaults.keywords',
-      'agent ai chat default model effort reasoning claude codex gemini antigravity',
-      undefined,
+    keywords: searchKeywords(
+      [
+        [
+          'settings.repositoryAgentDefaults.keywords',
+          'agent ai chat default model effort reasoning claude codex gemini antigravity'
+        ]
+      ],
       t
     )
   }
@@ -118,11 +119,12 @@ export function RepositoryAgentDefaultsSection({
   const t = useTranslate()
   const agentSelectId = useId()
   const [saving, setSaving] = useState(false)
-  const globalDefaultAgent = useAppStore((s) => s.settings?.defaultTuiAgent ?? null)
-  const disabledTuiAgents = useAppStore(
-    (s) => s.settings?.disabledTuiAgents ?? DEFAULT_DISABLED_TUI_AGENTS
+  const globalDefaultAgent = useAppStoreKey('settings', (s) => s?.defaultTuiAgent ?? null)
+  const disabledTuiAgents = useAppStoreKey(
+    'settings',
+    (s) => s?.disabledTuiAgents ?? DEFAULT_DISABLED_TUI_AGENTS
   )
-  const globalAgentChoices = useAppStore((s) => s.settings?.agentLaunchChoices)
+  const globalAgentChoices = useAppStoreKey('settings', (s) => s?.agentLaunchChoices)
   const entry = getRepositoryAgentDefaultsSearchEntry(t)
 
   const repoDefaults = repo.agentDefaults
@@ -131,13 +133,15 @@ export function RepositoryAgentDefaultsSection({
     selectedAgent ??
     (globalDefaultAgent && isTuiAgent(globalDefaultAgent) ? globalDefaultAgent : null)
 
-  const availableAgents = useMemo(() => {
-    const enabled = filterEnabledTuiAgents(TUI_AGENT_AUTO_PICK_ORDER, disabledTuiAgents)
-    if (selectedAgent && !enabled.includes(selectedAgent)) {
-      return [selectedAgent, ...enabled]
-    }
-    return enabled
-  }, [disabledTuiAgents, selectedAgent])
+  const availableAgents = useMemo(
+    () =>
+      listedAgentIds({
+        detected: ALL_TUI_AGENTS,
+        disabled: disabledTuiAgents,
+        kept: selectedAgent
+      }),
+    [disabledTuiAgents, selectedAgent]
+  )
 
   const commitDefaults = async (next: RepoAgentDefaults | undefined): Promise<void> => {
     const normalized = normalizeRepoAgentDefaults(next)

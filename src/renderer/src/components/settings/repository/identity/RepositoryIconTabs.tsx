@@ -5,6 +5,7 @@ import { Button } from '../../../ui/button'
 import { Input } from '../../../ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../../../ui/tabs'
 import { IconLibraryPicker, IconUpload } from '../../../repo/IconLibraryPicker'
+import { useFieldError } from '@/components/ui/field-error'
 import { useTranslate } from '@/i18n/use-translate'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
 import { useRepositoryIconImagePicks } from './use-repository-icon-image-picks'
@@ -39,10 +40,15 @@ export function RepositoryIconTabs({
 }: RepositoryIconTabsProps): React.JSX.Element {
   const t = useTranslate()
   const [website, setWebsite] = useState('')
+  const [invalidWebsite, setInvalidWebsite] = useState(false)
+  const websiteField = useFieldError(
+    invalidWebsite &&
+      t('auto.components.settings.RepositoryIconPicker.acf31559a0', 'Enter a valid website URL.')
+  )
 
   const { applyWebsiteFavicon } = useRepositoryIconImagePicks(onSetIcon)
   const handleUseWebsiteFavicon = (): void => {
-    applyWebsiteFavicon(website)
+    setInvalidWebsite(!applyWebsiteFavicon(website))
   }
 
   return (
@@ -84,8 +90,12 @@ export function RepositoryIconTabs({
         <IconUpload onPick={onSetIcon} />
         <div className="flex gap-2">
           <Input
+            {...websiteField.props}
             value={website}
-            onChange={(event) => setWebsite(event.target.value)}
+            onChange={(event) => {
+              setInvalidWebsite(false)
+              setWebsite(event.target.value)
+            }}
             placeholder={t(
               'auto.components.settings.RepositoryIconPicker.03ca1a4e9b',
               'example.com'
@@ -103,6 +113,7 @@ export function RepositoryIconTabs({
             {t('auto.components.settings.RepositoryIconPicker.cc1286e263', 'Favicon')}
           </Button>
         </div>
+        {websiteField.hint}
       </TabsContent>
 
       <TabsContent value="icon" className="space-y-3">

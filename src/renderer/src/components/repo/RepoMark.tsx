@@ -1,5 +1,5 @@
 import React from 'react'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { cn } from '@/lib/class-names'
 import type { Repo } from '../../../../shared/repository/repo-types'
 import {
@@ -31,7 +31,7 @@ export function appearancesFor(repos: readonly Repo[]): Map<string, RepoMarkAppe
 }
 
 export function useRepoMarkAppearance(repo: RepoMarkRepo): RepoMarkAppearance {
-  const repos = useAppStore((state) => state.repos)
+  const repos = useAppStoreKey('repos')
   return (
     appearancesFor(repos).get(repoMarkKey(repo)) ??
     // A repo not in the catalog yet (e.g. mid-add) resolves on its own.
@@ -44,7 +44,7 @@ export function useRepoMarkAppearance(repo: RepoMarkRepo): RepoMarkAppearance {
 
 /** What Auto would pick for this project right now, so the Auto swatch can preview it. */
 export function useRepoAutoMarkColor(repo: RepoMarkRepo): string {
-  const repos = useAppStore((state) => state.repos)
+  const repos = useAppStoreKey('repos')
   const key = repoMarkKey(repo)
   return React.useMemo(() => {
     const asAuto = repos.map((candidate) =>
@@ -70,6 +70,11 @@ function glyphTileStyle(color: string): React.CSSProperties {
   }
 }
 
+// Why: a hueless tile behind a hueless glyph reads as a muddy box; draw it bare in the text color.
+export function isBareRepoMark(appearance: RepoMarkAppearance): boolean {
+  return appearance.icon.type === 'lucide' && appearance.color === DEFAULT_REPO_BADGE_COLOR
+}
+
 const MARK_SIZES = {
   // Why: emoji glyphs scale with font size (0.9em), so the text size pins them to the icon box.
   sm: { box: 'size-4 rounded-[4px] text-xs', icon: 'size-3.5' },
@@ -90,6 +95,7 @@ export function RepoMarkView({
   const isEmoji = repoIcon.type === 'emoji'
   const isLucide = repoIcon.type === 'lucide'
   const glyphSize = isEmoji ? 'size-full leading-none' : isLucide ? sizes.icon : 'size-full'
+  const bare = isBareRepoMark(appearance)
   return (
     <span
       aria-hidden="true"
@@ -105,7 +111,7 @@ export function RepoMarkView({
     >
       <RepoIconGlyph
         repoIcon={repoIcon}
-        color={appearance.color}
+        color={bare ? undefined : appearance.color}
         className={glyphSize}
         iconClassName={glyphSize}
       />

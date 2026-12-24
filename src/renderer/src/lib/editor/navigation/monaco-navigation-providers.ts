@@ -12,6 +12,11 @@ import {
 import type { DefinitionSearchHost } from './symbol-definition-resolver'
 import { registerNavigationHover } from './monaco-navigation-hover'
 import { resolveSymbolReferences } from './symbol-references-resolver'
+import {
+  flattenDocumentSymbols,
+  nestDocumentSymbols,
+  type CachedDocumentSymbol
+} from './document-symbol-nesting'
 import { findAllDefinitionsInText, isIdentifierAtPosition } from './navigation-worker-client'
 import type { DocumentSymbolKindName } from './tree-sitter-document-queries'
 import { MAX_PARSE_BYTES } from './tree-sitter-runtime'
@@ -44,8 +49,6 @@ export type RegisterExtraProvidersDeps = {
   ) => void
 }
 
-type CachedDocumentSymbol = Monaco.languages.DocumentSymbol & { outlineOnly: boolean }
-
 const docSymbolCache = createTimedLruCache<CachedDocumentSymbol[]>(16, 60_000)
 
 function documentSymbolKey(model: Monaco.editor.ITextModel): string {
@@ -53,7 +56,8 @@ function documentSymbolKey(model: Monaco.editor.ITextModel): string {
 }
 
 export function readCachedSymbols(model: Monaco.editor.ITextModel) {
-  return docSymbolCache.get(documentSymbolKey(model))
+  const symbols = docSymbolCache.get(documentSymbolKey(model))
+  return symbols && flattenDocumentSymbols(symbols)
 }
 
 export const STANDALONE_FILE_HOST: DefinitionSearchHost = {
@@ -137,8 +141,9 @@ export function registerExtraNavigationProviders(
           outlineOnly: item.outlineOnly
         }
       })
-      docSymbolCache.set(cacheKey, symbols)
-      return symbols
+      const roots = nestDocumentSymbols(symbols)
+      docSymbolCache.set(cacheKey, roots)
+      return roots
     }
   })
 

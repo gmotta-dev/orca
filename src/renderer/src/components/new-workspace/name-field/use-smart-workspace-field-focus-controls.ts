@@ -27,6 +27,7 @@ export function useSmartWorkspaceFieldFocusControls({
   const pendingPillFocusRef = useRef(false)
   const suppressOpenOnPillFocusRef = useRef(false)
   const pendingInputFocusRef = useRef(false)
+  const focusToKeepOnAutoSelectRef = useRef<Element | null>(null)
   const tabsListRef = useRef<HTMLDivElement | null>(null)
   const localInputFocusFrameRef = useRef<number | null>(null)
   const deferSourcePopoverUntilInteractionRef = useRef(true)
@@ -55,6 +56,13 @@ export function useSmartWorkspaceFieldFocusControls({
       return
     }
     pendingPillFocusRef.current = false
+    const focusToKeep = focusToKeepOnAutoSelectRef.current
+    focusToKeepOnAutoSelectRef.current = null
+    // Why: a background auto-select must not pull focus from a control the user moved to.
+    if (focusToKeep !== null && focusToKeep === document.activeElement) {
+      suppressOpenOnPillFocusRef.current = false
+      return
+    }
     // Why: input unmounts after row acceptance or Escape; focus the pill without stealing initial modal focus.
     node.focus({ preventScroll: true })
   }, [])
@@ -65,23 +73,22 @@ export function useSmartWorkspaceFieldFocusControls({
     cancelAnimationFrame(localInputFocusFrameRef.current)
     localInputFocusFrameRef.current = null
   }, [localInputFocusFrameRef])
-  const markSourcePopoverUserEngaged = useCallback((): void => {
-    deferSourcePopoverUntilInteractionRef.current = false
-  }, [deferSourcePopoverUntilInteractionRef])
-  const tryOpenSourcePopover = useCallback((): void => {
-    if (disabled || mode === 'text' || deferSourcePopoverUntilInteractionRef.current) {
-      return
-    }
-    setOpen(true)
-  }, [deferSourcePopoverUntilInteractionRef, disabled, mode, setOpen])
+  const openSourcePopover = useCallback(
+    (nextMode = mode): void => {
+      if (!disabled && nextMode !== 'text') {
+        deferSourcePopoverUntilInteractionRef.current = false
+        setOpen(true)
+      }
+    },
+    [disabled, mode]
+  )
   const openSelectedSourceSearch = useCallback((): void => {
     if (disabled || mode === 'text') {
       return
     }
-    deferSourcePopoverUntilInteractionRef.current = false
     pendingInputFocusRef.current = true
-    setOpen(true)
-  }, [disabled, mode])
+    openSourcePopover()
+  }, [disabled, mode, openSourcePopover])
   const closeSelectedSourceSearchToPill = useCallback((): void => {
     if (selectedSource && mode !== 'text') {
       onValueChange('')
@@ -142,6 +149,7 @@ export function useSmartWorkspaceFieldFocusControls({
     selectedSourcePillRef,
     tabsListRef,
     localInputFocusFrameRef,
+    focusToKeepOnAutoSelectRef,
     setSelectedSourceNode,
     requestPillFocusAfterClose,
     consumeSuppressOpenOnPillFocus,
@@ -149,8 +157,7 @@ export function useSmartWorkspaceFieldFocusControls({
     openSelectedSourceSearch,
     closeSelectedSourceSearchToPill,
     cancelLocalInputFocusFrame,
-    markSourcePopoverUserEngaged,
-    tryOpenSourcePopover,
+    openSourcePopover,
     handleSourcePopoverOpenChange,
     handleEmojiPickerOpenChange,
     setInputNode

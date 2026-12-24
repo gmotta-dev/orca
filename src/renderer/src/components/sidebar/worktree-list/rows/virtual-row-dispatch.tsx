@@ -1,15 +1,17 @@
-import { getFolderWorkspaceHostIdentity } from '../../../../../../shared/folder-workspaces/folder-workspace-worktree'
 import type { LayoutSizes } from '../../layout/sidebar-layout'
 import React from 'react'
 import type { VirtualItem } from '@tanstack/react-virtual'
 import { cn } from '@/lib/class-names'
+import { isLiftedRowKey } from '@/lib/list-interaction/lifted-virtual-rows'
 import type {
   WorkspaceStatus,
   WorkspaceStatusDefinition
 } from '../../../../../../shared/worktree/types'
 import '../../workspace-status/presentation/workspace-status'
 import { getWorkspaceStatus } from '../../../../../../shared/workspace/status/workspace-statuses'
-import { renderActiveFamilyBackdrops } from './active-family-backdrops'
+import { isWorkspaceItemRow } from '../listing/renderable-rows'
+import { folderWorkspaceToWorktree } from '../../../../../../shared/folder-workspaces/folder-workspace-worktree'
+import { isActiveSidebarWorkspace } from '../../../../../../shared/sidebar-list/selection/active-workspace'
 import type { WorktreeGroupBy } from '../../../../../../shared/sidebar-list/row-types'
 import { getWorktreeHostIdentity } from '../../../../../../shared/worktree/host-qualified-identity'
 import {
@@ -19,7 +21,7 @@ import {
   type ActiveStickyIndexes
 } from '../viewport/virtual-rows'
 import type { LineageRowProjection } from '../listing/lineage-row-projection'
-import type { RenderRow } from '../listing/render-row'
+import { getRenderRowKey, type RenderRow } from '../listing/render-row'
 import type { ImportedWorktreeCardActionState } from '../listing/imported-worktrees-card-actions'
 import type { NewExternalWorktreesInboxActionState } from '../listing/new-external-worktrees-inbox-actions'
 import type { useHostHeaderDrag } from '../drag/host-header-drag'
@@ -32,7 +34,7 @@ import {
   renderPendingCreationVirtualRow
 } from './notice-rows'
 import { renderWorktreeItemRow, type WorktreeItemRowContext } from './item-row'
-import { getCustomProjectTreeRowInfo } from './custom-project-boxes'
+import { getCustomRowLayout } from './custom-row-layout'
 import { LineageGuides } from './lineage-guides'
 import { renderProjectWindowMarkerVirtualRow } from './ProjectWindowMarkerRow'
 import { renderWorktreeSectionHeaderRow } from './SectionHeader'
@@ -109,11 +111,7 @@ function renderHostHeaderVirtualRow(
         hasHeaderTopSpacing && !isActiveStickyHost && 'pt-1',
         isActiveStickyHost ? 'sticky -top-px' : 'absolute top-0'
       )}
-      {...getStickyHeaderRowProps(
-        isActiveStickyHost,
-        vItem.start,
-        ctx.activeStickyRef.current.hostPush
-      )}
+      {...getStickyHeaderRowProps(vItem, isActiveStickyHost, ctx.activeStickyRef.current.hostPush)}
     >
       <HostSectionHeader
         row={row}
@@ -218,11 +216,9 @@ export function renderWorktreeVirtualRow(
       ? getWorkspaceStatus(row.worktree, ctx.workspaceStatuses)
       : null
   const itemKey = folder ? null : getWorktreeHostIdentity(row.worktree)
-  const guidesInDraggedRange = ctx.hiddenDragRanges.some(
+  const sourceHidden = ctx.hiddenDragRanges.some(
     ({ start, end }) => vItem.index >= start && vItem.index <= end
   )
-  const sourceHidden =
-    itemKey !== null && ctx.worktreeDragState.draggingWorktreeId !== null && guidesInDraggedRange
   const itemPreviewOffset =
     (itemKey
       ? ctx.worktreeDragState.previewOffsetsByWorktreeId.get(
@@ -234,20 +230,9 @@ export function renderWorktreeVirtualRow(
     ({ start, end }) => frame.root >= start && frame.root <= end
   )
 
-  const flat = ctx.customCardStyle && ctx.groupBy === 'repo'
-  const customTreeInfo = flat
-    ? getCustomProjectTreeRowInfo(ctx.renderRows, vItem.index, ctx.projection.frames, ctx.sizes)
-    : null
-  const spacing = ctx.sizes
-  const rowPadding = spacing
-    ? {
-        top: customTreeInfo?.isFirst ? 0 : customTreeInfo?.childFirst ? spacing.child : spacing.gap,
-        bottom: 0
-      }
-    : flat
-      ? { top: customTreeInfo?.isFirst ? 1 : 2, bottom: 2 }
-      : { top: frame.before, bottom: frame.closing + frame.after }
-  const effectiveFrame = customTreeInfo ? { ...frame, left: 0 } : frame
+  const custom = getCustomRowLayout(ctx, row, vItem.index, frame)
+  const { flat, treeInfo } = custom
+  const effectiveFrame = treeInfo ? { ...frame, left: 0 } : frame
   const useFamilySurface = !ctx.customCardStyle && activeFamily && frame.root === vItem.index
 
   return (
@@ -269,7 +254,7 @@ export function renderWorktreeVirtualRow(
       )}
       style={{
         transform: getWorktreeVirtualRowTransform(vItem.start, itemPreviewOffset),
-        marginLeft: flat && !customTreeInfo ? -ctx.projection.frames[frame.root].left : undefined
+        marginLeft: flat && !treeInfo ? -ctx.projection.frames[frame.root].left : undefined
       }}
       onDragOver={
         itemWorkspaceStatus
@@ -286,42 +271,28 @@ export function renderWorktreeVirtualRow(
       <div
         className="relative"
         data-worktree-lineage-row={frame.guides ? '' : undefined}
-        data-custom-group-rail={customTreeInfo && customTreeInfo.depth > 0 ? '' : undefined}
-        style={{ paddingTop: rowPadding.top, paddingBottom: rowPadding.bottom }}
+        data-custom-group-rail={treeInfo && treeInfo.depth > 0 ? '' : undefined}
+        style={{ paddingTop: custom.padding.top, paddingBottom: custom.padding.bottom }}
       >
-        {frame.guides && !customTreeInfo && (
+        {frame.guides && !treeInfo && (
           <LineageGuides
             guides={ctx.customCardStyle ? { ...frame.guides, stem: null } : frame.guides}
-            before={rowPadding.top}
+            before={custom.padding.top}
             height={vItem.size}
-            hidden={guidesInDraggedRange || familyHidden}
+            hidden={sourceHidden || familyHidden}
             rowLeft={flat ? -6 : 0}
           />
         )}
         <div
           className={cn(
             'relative',
-            flat && (customTreeInfo ? 'pr-1.5' : 'px-1.5'),
+            custom.className,
             sourceHidden && 'pointer-events-none opacity-0'
           )}
-          data-layout-child={ctx.customCardStyle && frame.parent !== null ? '' : undefined}
-          data-layout-root={ctx.customCardStyle && frame.parent === null ? '' : undefined}
-          data-layout-parent={
-            ctx.selection?.parents.has(
-              folder
-                ? getFolderWorkspaceHostIdentity(row.folderWorkspace)
-                : getWorktreeHostIdentity(row.worktree)
-            )
-              ? ''
-              : undefined
-          }
-          data-custom-project-tree-row={customTreeInfo ? '' : undefined}
-          data-custom-project-tree-first={customTreeInfo?.isFirst ? '' : undefined}
-          data-custom-project-tree-child-first={customTreeInfo?.childFirst ? '' : undefined}
-          data-custom-project-tree-last={customTreeInfo?.isLast ? '' : undefined}
-          style={customTreeInfo?.style}
+          {...custom.attributes}
+          style={treeInfo?.style}
         >
-          {customTreeInfo?.rails.map((left) => (
+          {treeInfo?.rails.map((left) => (
             <span key={left} aria-hidden="true" data-custom-tree-rail="" style={{ left }} />
           ))}
           {folder
@@ -341,7 +312,91 @@ export function renderWorktreeVirtualRow(
   )
 }
 
-export { renderActiveFamilyBackdrops }
+/** Paint one continuous backdrop per visible active family so virtual row boundaries never show seams. */
+export function renderActiveFamilyBackdrops(
+  ctx: WorktreeVirtualRowContext,
+  virtualItems: readonly VirtualItem[]
+): React.JSX.Element[] | null {
+  if (ctx.customCardStyle || ctx.activeFamilyRoots.size === 0 || virtualItems.length === 0) {
+    return null
+  }
+  const backdrops: React.JSX.Element[] = []
+  for (const root of ctx.activeFamilyRoots) {
+    const rootFrame = ctx.projection.frames[root]
+    const rootRow = ctx.renderRows[root]
+    if (!rootFrame || !rootRow) {
+      continue
+    }
+    let first: VirtualItem | null = null
+    let last: VirtualItem | null = null
+    for (const vItem of virtualItems) {
+      if (vItem.index < root) {
+        continue
+      }
+      if (vItem.index > rootFrame.end) {
+        break
+      }
+      if (!first && !isLiftedRowKey(vItem.key)) {
+        first = vItem
+      }
+      last = vItem
+    }
+    if (!first || !last) {
+      continue
+    }
+    const isClosed = rootFrame.end === root
+    const includesTop = first.index === root
+    const includesBottom = last.index === rootFrame.end
+    const lastFrame = ctx.projection.frames[last.index]
+    const top = first.start
+    const height = Math.max(0, last.end - top - (includesBottom ? lastFrame.after : 0))
+    const familyHidden = ctx.hiddenDragRanges.some(({ start, end }) => root >= start && root <= end)
+    const rootKey = rootRow.type === 'item' ? getWorktreeHostIdentity(rootRow.worktree) : null
+    const rootPreviewOffset =
+      (rootKey
+        ? ctx.worktreeDragState.previewOffsetsByWorktreeId.get(
+            ctx.dragUnitsByRow.get(root)?.identity ?? rootKey
+          )
+        : 0) ?? 0
+    const familyVariant =
+      isWorkspaceItemRow(rootRow) &&
+      isActiveSidebarWorkspace(
+        rootRow.type === 'item'
+          ? rootRow.worktree
+          : folderWorkspaceToWorktree(rootRow.folderWorkspace),
+        {
+          worktreeId: ctx.item.activeWorktreeId,
+          hostId: ctx.item.activeWorkspaceExecutionHostId
+        }
+      )
+        ? ctx.item.getActiveSurfaceVariant(rootRow)
+        : 'primary'
+    backdrops.push(
+      <div
+        key={`family-backdrop:${getRenderRowKey(rootRow)}`}
+        aria-hidden="true"
+        data-worktree-family-segment={familyVariant}
+        data-worktree-card-v2={ctx.newCardStyleV2 ? '' : undefined}
+        data-worktree-family-closed={isClosed ? '' : undefined}
+        className={cn(
+          'pointer-events-none absolute top-0 border-x',
+          familyHidden && 'opacity-0',
+          includesTop && 'rounded-t-lg border-t',
+          includesBottom && 'rounded-b-lg border-b',
+          ctx.worktreeDragState.draggingWorktreeId !== null &&
+            'transition-transform duration-150 ease-out will-change-transform'
+        )}
+        style={{
+          left: rootFrame.left + 4,
+          right: rootFrame.right,
+          height,
+          transform: getWorktreeVirtualRowTransform(top, rootPreviewOffset)
+        }}
+      />
+    )
+  }
+  return backdrops.length > 0 ? backdrops : null
+}
 
 export function renderWorktreeVirtualRows(
   ctx: WorktreeVirtualRowContext,
@@ -353,7 +408,9 @@ export function renderWorktreeVirtualRows(
       {renderActiveFamilyBackdrops(ctx, virtualItems)}
       {virtualItems.map((vItem) => {
         const row = ctx.renderRows[vItem.index]
-        return row ? renderWorktreeVirtualRow(ctx, row, vItem, t) : null
+        return row && !isLiftedRowKey(vItem.key)
+          ? renderWorktreeVirtualRow(ctx, row, vItem, t)
+          : null
       })}
     </>
   )

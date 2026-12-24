@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useAppStore } from '@/store'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { getAgentStatusEpochNow } from '@/lib/agent-status/evidence/agent-status-epoch-clock'
 import type {
   ContextXRaySession,
@@ -41,11 +41,11 @@ export function useOrcaTamagotchiState(analyticsEnabled = true) {
   const lastFeedAtRef = useRef<number>(0)
   const seenDoneTurnsRef = useRef<Set<string>>(new Set())
 
-  const repos = useAppStore((s) => s.repos)
-  const worktreesByRepo = useAppStore((s) => s.worktreesByRepo)
-  const agentStatusByPaneKey = useAppStore((s) => s.agentStatusByPaneKey)
-  const acknowledgedAgentsByPaneKey = useAppStore((s) => s.acknowledgedAgentsByPaneKey)
-  const agentStatusEpoch = useAppStore((s) => s.agentStatusEpoch)
+  const repos = useAppStoreKey('repos')
+  const worktreesByRepo = useAppStoreKey('worktreesByRepo')
+  const agentStatusByPaneKey = useAppStoreKey('agentStatusByPaneKey')
+  const acknowledgedAgentsByPaneKey = useAppStoreKey('acknowledgedAgentsByPaneKey')
+  const agentStatusEpoch = useAppStoreKey('agentStatusEpoch')
 
   const updatePrefs = useCallback((updater: (prev: OrcaTamagotchiPrefs) => OrcaTamagotchiPrefs) => {
     setPrefs((prev) => {

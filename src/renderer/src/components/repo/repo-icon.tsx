@@ -11,12 +11,12 @@ import {
   Folder,
   Gauge,
   Globe,
+  House,
   Layers,
   Package,
   Palette,
   Rocket,
   Server,
-  // `Shapes` is lucide-react's own export name; exempted in config/oxlint-anti-slop.json.
   Shapes,
   Sparkles,
   SquareTerminal,
@@ -143,7 +143,11 @@ export function RepoLucideGlyph({
   className?: string
   color?: string
 }): React.JSX.Element {
-  const Icon = getRepoLucideIconOptions().find((option) => option.name === name)?.icon
+  // The seeded home-folder mark is omitted from the picker.
+  const Icon =
+    name === 'House'
+      ? House
+      : getRepoLucideIconOptions().find((option) => option.name === name)?.icon
   const props = { className, style: color ? { color } : undefined }
   return Icon ? (
     <Icon {...props} />

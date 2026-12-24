@@ -120,7 +120,7 @@ export function CustomWorktreeHoverContent({
     if (repo) {
       card.handleOpenReviewInOrca(event)
     } else if (hoverReview?.url) {
-      card.handleOpenReviewInBrowser(hoverReview.url)
+      card.handleOpenIssueInBrowser(hoverReview.url)
     }
   }
 

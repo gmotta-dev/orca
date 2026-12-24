@@ -8,8 +8,8 @@ import type { DashboardAgentRow } from '@/components/dashboard/rows/dashboard-ag
 import { buildAgentRowLineageTree } from '@/components/dashboard/rows/agent-row-lineage-model'
 import { useAppStore } from '@/store'
 import {
-  useAppStoreKeys2,
-  useAppStoreKeys2When,
+  useAppStoreFields,
+  useAppStoreFieldsWhen,
   useAppStoreKeyWhen
 } from '@/store/use-app-store-keys'
 import type { AppState } from '@/store/types'
@@ -28,7 +28,10 @@ import {
 import { selectAgentRowsUnread } from '../activity/worktree-card-agent-ack-inputs'
 import { useIsWorktreePickingSendTarget } from '../activity/use-worktree-agent-send-targets'
 import { useWorktreeAgentExpansionState } from '../activity/worktree-card-agents-expansion-state'
-import { selectWorktreeActivityStatus } from '../activity/use-worktree-activity-status'
+import {
+  selectWorktreeActivityStatus,
+  subscribeWorktreeActivity
+} from '../activity/use-worktree-activity-status'
 import { useHostScopedWorktreeActivityStatuses } from '../activity/use-worktree-activity-statuses'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 import {
@@ -98,10 +101,7 @@ function createAgentRowsUnreadSelector(agents: readonly DashboardAgentRow[]) {
 export type TitleStatus = {
   v2: boolean
   custom: boolean
-  customHasThreads: boolean
-  customThreadsCollapsed: boolean
   customStatusDot: CustomWorktreeStatusDot | null
-  onToggleCustomThreads?: () => void
   showStatus: boolean
   offline: boolean
   sleeping: boolean
@@ -132,11 +132,10 @@ function useSlotAgentSignals(agents: DashboardAgentRow[]): SlotAgentSignals {
     () => (hasAgents ? createAgentRowsUnreadSelector(agents) : getEmptyUnread),
     [agents, hasAgents]
   )
-  const unread = useAppStoreKeys2When(
+  const unread = useAppStoreFieldsWhen(
     hasAgents,
-    'agentStatusByPaneKey',
-    'acknowledgedAgentsByPaneKey',
-    selectUnread,
+    ['agentStatusByPaneKey', 'acknowledgedAgentsByPaneKey'],
+    (s) => selectUnread(s.agentStatusByPaneKey, s.acknowledgedAgentsByPaneKey),
     EMPTY_UNREAD
   )
   const lineageTree = useMemo(() => buildAgentRowLineageTree(agents), [agents])
@@ -167,6 +166,8 @@ export function WorktreeCardTitleStatusProvider({
     lineageDescendantIdentities
   } = card
   const v2 = card.newCardStyleV2
+  // Open in another window, the row is its title alone in every style: no status lane, no agent lines.
+  const moved = Boolean(card.windowMarkerOwnerKey)
   const agents = card.inlineAgentRows
   const signals = useSlotAgentSignals(agents)
   const sleepingMail = useHasSleepingMail(worktree.id, v2)
@@ -204,21 +205,23 @@ export function WorktreeCardTitleStatusProvider({
     signals.rootCount > 0 &&
     card.agentActivityDisplayMode === 'compact' &&
     (signals.rootCount > 1 || v2)
-  const customHasThreads = custom && showInlineAgentList && signals.rootCount > 0
   const pickingSendTarget = useIsWorktreePickingSendTarget(
     worktree.id,
-    canFoldBehindSummary || customHasThreads
+    canFoldBehindSummary || custom
   )
-  const { compactRootListExpanded, customThreadsCollapsed, toggleCustomThreadsCollapsed } =
-    useWorktreeAgentExpansionState(
-      worktree.id,
-      worktree.hostId,
-      canFoldBehindSummary || customHasThreads
-    )
-  const foldedBehindSummary =
-    (canFoldBehindSummary && !compactRootListExpanded && !pickingSendTarget) ||
-    (customHasThreads && customThreadsCollapsed && !pickingSendTarget)
-  const linesShown = showInlineAgentList && signals.rootCount > 0 && !foldedBehindSummary
+  const { compactRootListExpanded } = useWorktreeAgentExpansionState(
+    worktree.id,
+    worktree.hostId,
+    canFoldBehindSummary
+  )
+  const foldedBehindSummary = canFoldBehindSummary && !compactRootListExpanded && !pickingSendTarget
+  const linesShown =
+    !moved &&
+    (!custom || pickingSendTarget) &&
+    !card.compactLine &&
+    showInlineAgentList &&
+    signals.rootCount > 0 &&
+    !foldedBehindSummary
   const descendants = lineageDescendantIdentities ?? NO_DESCENDANTS
   const hiddenDescendants = lineageCollapsed ? descendants : NO_DESCENDANTS
   const lineage = useLineageSlotSummary(descendants, lineageCollapsed)
@@ -227,10 +230,9 @@ export function WorktreeCardTitleStatusProvider({
     () => composeWorktreeHostIdentity(worktree.hostId, worktree.id),
     [worktree.hostId, worktree.id]
   )
-  const activityAt = useAppStoreKeys2(
-    'worktreeActivityStamps',
-    'folderActivityStamps',
-    (worktreeActivityStamps, folderActivityStamps) =>
+  const activityAt = useAppStoreFields(
+    ['worktreeActivityStamps', 'folderActivityStamps'],
+    ({ worktreeActivityStamps, folderActivityStamps }) =>
       selectWorkspaceLastActivityAt(
         selectActivityStampsFor({ worktreeActivityStamps, folderActivityStamps }, worktree.id),
         worktree,
@@ -304,7 +306,7 @@ export function WorktreeCardTitleStatusProvider({
   // v2 rolls workspace-wide working/monitoring up to the title row's time slot. Direct children's
   // terminal status already rolls up on ChildToggle when it renders; agent rows of every collapsed
   // descendant (collapsedLineage) always roll up here, since the chip only sees direct children.
-  const trackOwnWorktreeStatus = v2 && showStatus
+  const trackOwnWorktreeStatus = (v2 || moved) && showStatus
   const rollUpLineageLiveWork = trackOwnWorktreeStatus && lineageCollapsed
   const rollUpChildLiveWork = rollUpLineageLiveWork && !card.showLineageChildChip
   const activityHostId = getWorktreeExecutionHostId(worktree, card.repo)
@@ -313,7 +315,7 @@ export function WorktreeCardTitleStatusProvider({
     [activityHostId, worktree.id]
   )
   const ownWorktreeStatus = useSyncExternalStore(
-    trackOwnWorktreeStatus ? subscribeAppStore : subscribeToNothing,
+    trackOwnWorktreeStatus ? subscribeWorktreeActivity : subscribeToNothing,
     trackOwnWorktreeStatus ? getOwnWorktreeStatusSnapshot : getInactiveStatus,
     getInactiveStatus
   )
@@ -323,10 +325,14 @@ export function WorktreeCardTitleStatusProvider({
   const lineageStatus = lineageLaneStatus(collapsedLineage)
   let childWorking = false
   let childMonitoring = false
+  let childAttention: TitleStatus['ownAttention'] = null
   for (const childStatus of collapsedChildStatuses.values()) {
-    if (childStatus === 'working') {
+    if (childStatus === 'permission') {
+      childAttention = 'needs'
+    } else if (childStatus === 'failed' && childAttention === null) {
+      childAttention = 'failed'
+    } else if (childStatus === 'working') {
       childWorking = true
-      break
     }
     if (childStatus === 'monitoring') {
       childMonitoring = true
@@ -357,7 +363,7 @@ export function WorktreeCardTitleStatusProvider({
       ? 'needs'
       : ownWorktreeStatus === 'failed' && !signals.allSignals.some((s) => s.kind === 'failed')
         ? 'failed'
-        : null
+        : childAttention
   const value = useMemo<TitleStatus>(
     () => ({
       v2,
@@ -377,17 +383,12 @@ export function WorktreeCardTitleStatusProvider({
       agentRows: agents,
       slotAgentSignals: signals,
       custom,
-      customHasThreads,
-      customThreadsCollapsed,
-      customStatusDot: resolveCustomWorktreeDot(custom, liveWork, ownAttention, unread, agents),
-      onToggleCustomThreads: customHasThreads ? toggleCustomThreadsCollapsed : undefined
+      customStatusDot: resolveCustomWorktreeDot(custom, liveWork, ownAttention, unread, agents)
     }),
     [
       agents,
       at,
       custom,
-      customHasThreads,
-      customThreadsCollapsed,
       exceptions,
       lineageStatus,
       liveWork,
@@ -398,7 +399,6 @@ export function WorktreeCardTitleStatusProvider({
       showStatus,
       signals,
       sleeping,
-      toggleCustomThreadsCollapsed,
       unread,
       v2,
       vmFailure,
@@ -409,12 +409,14 @@ export function WorktreeCardTitleStatusProvider({
 }
 
 /** True while the card holds an unread result: its own, any of its agents' or a collapsed child's. */
-export const useWorktreeCardRolledUpUnread = (): boolean =>
-  useContext(TitleStatusContext)?.unread === true
+export function useWorktreeCardRolledUpUnread(): boolean {
+  return useContext(TitleStatusContext)?.unread === true
+}
 
 /** What collapsed child workspaces claim for the lane, so a running child shows on its parent. */
-export const useWorktreeCardLineageLaneStatus = (): WorktreeStatus | null =>
-  useContext(TitleStatusContext)?.lineageStatus ?? null
+export function useWorktreeCardLineageLaneStatus(): WorktreeStatus | null {
+  return useContext(TitleStatusContext)?.lineageStatus ?? null
+}
 
 /** Reuses the card surface's agent signals (including lineage root rows) when the caller reads the same agent list. */
 export function useWorktreeCardAgentSignals(

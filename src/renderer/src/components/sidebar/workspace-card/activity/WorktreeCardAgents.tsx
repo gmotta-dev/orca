@@ -1,13 +1,13 @@
 import type { BranchContext } from './worktree-agent-branch-context'
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
-import { useAppStore } from '@/store/index'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
-import { agentAttentionTurnAt } from '@/attention/agent-attention-acknowledgement'
+import { appStoreActions } from '@/store/actions'
+import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import DashboardAgentRow from '@/components/dashboard/DashboardAgentRow'
 import { useNow } from '@/lib/window-activity/use-now'
 import { useAgentPresentation, useWorktreeAgentRow } from './useWorktreeAgentRows'
 import { useHostRootKeys } from './use-worktree-agent-host-roots'
 import { KeyedSummary } from './worktree-card-agent-keyed-summary'
+import { isAgentRowUnvisited } from './worktree-card-agent-ack-inputs'
 import type { ExecutionHostId } from '../../../../../../shared/execution-host/execution-host'
 import { useWorktreeAgentDisplay } from './use-worktree-agent-display'
 import { cn } from '@/lib/class-names'
@@ -34,55 +34,80 @@ type Props = {
   executionHostId?: ExecutionHostId
   /** Fold compact agents behind the mark stack in the details row. */
   newCardStyle?: boolean
-  /** Custom boxed card style: collapse via worktree caret, hide per-agent timestamps, clean vertical rail. */
+  /** Custom style: the card shows chat icons instead, so lines appear only while picking a send target. */
   customCardStyle?: boolean
   className?: string
 }
 
-export default React.memo(function WorktreeCardAgents(props: Props) {
-  const { worktreeId, executionHostId } = props
+export default React.memo(function WorktreeCardAgents({
+  worktreeId,
+  executionHostId,
+  newCardStyle = false,
+  customCardStyle = false,
+  className
+}: Props) {
   const allRoots = useAgentPresentation(
     `roots\0${worktreeId}`,
     useCallback((p) => p.display.roots(worktreeId), [worktreeId])
   )
   const roots = useHostRootKeys(worktreeId, executionHostId, allRoots)
   return roots.length ? (
-    <WorktreeCardAgentsGate {...props} roots={roots} hostFiltered={roots !== allRoots} />
+    <WorktreeCardAgentsGate
+      worktreeId={worktreeId}
+      executionHostId={executionHostId}
+      newCardStyle={newCardStyle}
+      customCardStyle={customCardStyle}
+      roots={roots}
+      hostFiltered={roots !== allRoots}
+      className={className}
+    />
   ) : null
 })
 
-const getAppStoreState = (): ReturnType<typeof useAppStore.getState> => useAppStore.getState()
-
-function WorktreeCardAgentsGate(
-  props: Props & { roots: readonly string[]; hostFiltered: boolean }
-) {
-  const { worktreeId, executionHostId, newCardStyle = false, customCardStyle = false } = props
+function WorktreeCardAgentsGate({
+  worktreeId,
+  executionHostId,
+  newCardStyle = false,
+  customCardStyle = false,
+  roots,
+  hostFiltered,
+  className
+}: Props & { roots: readonly string[]; hostFiltered: boolean }) {
   const display = useWorktreeAgentDisplay()
   const compact = display.agentActivityDisplayMode === 'compact'
   const expansion = useWorktreeAgentExpansionState(worktreeId, executionHostId)
   const pickingSendTarget = useIsWorktreePickingSendTarget(
     worktreeId,
-    (newCardStyle && compact) || customCardStyle
+    customCardStyle || (newCardStyle && compact)
   )
-  const folded =
-    (!customCardStyle && newCardStyle && compact && !expansion.compactRootListExpanded) ||
-    customCardStyle
+  const foldedInNewStyle =
+    !pickingSendTarget &&
+    (customCardStyle || (newCardStyle && compact && !expansion.compactRootListExpanded))
   const rootRef = useRef<HTMLDivElement | null>(null)
   const previousExpanded = useRef(expansion.compactRootListExpanded)
   useLayoutEffect(() => {
     const wasExpanded = previousExpanded.current
     previousExpanded.current = expansion.compactRootListExpanded
     if (!wasExpanded && expansion.compactRootListExpanded && compact) {
+      // Defer reveal one frame to avoid synchronous sidebar layout during the opening animation.
       const handle = requestAnimationFrame(() => revealCompactAgentCard(rootRef.current))
       return () => cancelAnimationFrame(handle)
     }
     return undefined
   }, [compact, expansion.compactRootListExpanded])
-  if (folded && !pickingSendTarget) {
+  if (foldedInNewStyle) {
     return null
   }
   return (
-    <WorktreeCardAgentsBody {...props} display={display} expansion={expansion} rootRef={rootRef} />
+    <WorktreeCardAgentsBody
+      worktreeId={worktreeId}
+      executionHostId={executionHostId}
+      {...{ newCardStyle, customCardStyle, display, expansion }}
+      rootRef={rootRef}
+      roots={roots}
+      hostFiltered={hostFiltered}
+      className={className}
+    />
   )
 }
 
@@ -107,7 +132,7 @@ function WorktreeCardAgentsBody({
   const t = useTranslate()
   const focusedPaneKey = useFocusedAgentPaneKey(worktreeId)
   const onActivate = useWorktreeAgentActivation(worktreeId, executionHostId)
-  const { dropAgentStatus: onDismiss, sendPromptToSidebarAgentTarget: send } = getAppStoreState()
+  const { dropAgentStatus: onDismiss, sendPromptToSidebarAgentTarget: send } = appStoreActions
   const targets = useWorktreeAgentSendTargets(worktreeId)
   const onSend = useCallback(
     (key: string) => {
@@ -117,13 +142,12 @@ function WorktreeCardAgentsBody({
   )
   const { toggleLineageParent: toggleLineage, toggleIdleChildGroup: toggleIdle } = expansion
   const compact = display.agentActivityDisplayMode === 'compact'
-  const now = useNow(30_000)
+  const now = useNow(30_000, !compact)
   const context = useMemo(
     () => ({
       worktreeId,
       agentActivityDisplayMode: display.agentActivityDisplayMode,
       showAgentModels: display.showAgentModels,
-      hideTime: false,
       expansion,
       focusedPaneKey,
       onActivate,
@@ -149,7 +173,7 @@ function WorktreeCardAgentsBody({
       now
     ]
   )
-  const summary = !customCardStyle && !newCardStyle && compact && roots.length > 1 && !targets
+  const summary = !newCardStyle && compact && roots.length > 1 && !targets
   return (
     <div
       ref={rootRef}
@@ -253,7 +277,7 @@ const AgentBranch = React.memo(function AgentBranch({
       [context.focusedPaneKey, paneKey]
     )
   )
-  const acknowledgedAt = useAppStoreKey('acknowledgedAgentsByPaneKey', (map) => map[paneKey] ?? 0)
+  const acknowledgedAt = useAppStoreEntry('acknowledgedAgentsByPaneKey', paneKey) ?? 0
   const t = useTranslate()
   if (!row) {
     return null
@@ -274,9 +298,7 @@ const AgentBranch = React.memo(function AgentBranch({
   const common = {
     agent: row,
     showModel: context.showAgentModels,
-    hideTime: context.hideTime,
-    now: context.now,
-    isUnvisited: row.rowSource === 'live' && acknowledgedAt < agentAttentionTurnAt(row.entry),
+    isUnvisited: isAgentRowUnvisited(row, acknowledgedAt),
     onActivate: context.onActivate,
     childAgentCount: hasChildren ? children.keys.length : undefined,
     childAgentsExpanded: expanded,
@@ -312,6 +334,7 @@ const AgentBranch = React.memo(function AgentBranch({
       ) : (
         <DashboardAgentRow
           {...common}
+          now={context.now}
           onDismiss={context.onDismiss}
           stateDotSize="sm"
           hideExpand

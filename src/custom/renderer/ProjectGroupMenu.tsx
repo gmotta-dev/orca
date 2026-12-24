@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { lazyWithRetry } from '@/app-shell/startup/lazy-with-retry'
-import { handleCreateFolderWorkspace } from '@/components/sidebar/worktree-list/listing/worktree-list-actions'
+import { appStoreActions } from '@/store/actions'
 import type { ProjectGroupDialogs } from '@/components/sidebar/worktree-list/rows/use-project-group-dialogs'
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { getRepoExecutionHostId } from '../../shared/execution-host/execution-host'
@@ -63,7 +63,15 @@ export function ProjectGroupMenu({
               hostId={getRepoExecutionHostId(group)}
               label={group.name}
               projectGroup={group}
-              onCreateWorkspace={group.parentPath ? handleCreateFolderWorkspace : undefined}
+              onCreateWorkspace={
+                group.parentPath
+                  ? (target) =>
+                      appStoreActions.openModal('new-workspace-composer', {
+                        initialProjectGroupId: target.id,
+                        telemetrySource: 'sidebar'
+                      })
+                  : undefined
+              }
               onRefreshProjectGroup={(target) => void actions.handleRefreshProjectGroup(target)}
               onRename={actions.handleRenameProjectGroup}
               onDelete={actions.handleDeleteProjectGroup}

@@ -1,9 +1,10 @@
-import React, { useRef, useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import React, { useCallback, useRef, useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import Editor from '@monaco-editor/react'
 import type { editor, IRange } from 'monaco-editor'
 import type { MarkdownDocument } from '../../../../../shared/file-listing/file-document'
 import { firstOpenFileById } from '@/store/slices/editor/tabs/workspace-editor-files'
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
 import '@/lib/editor/monaco/monaco-setup'
 import { monacoTypographyOptions } from '@/lib/editor/appearance/editor-typography'
 import { useEditorTypography } from '@/lib/editor/appearance/use-editor-typography'
@@ -22,7 +23,7 @@ import {
 import { getMonacoAutoHeightForContent, isMonacoAutoHeightCapped } from './monaco-auto-height'
 import { monacoFindOptions } from './monaco-find-options'
 import { MONACO_CARD_INSET_CLASS, MONACO_TOP_PADDING } from './monaco-surface-insets'
-import { buildEditorUnicodeHighlightOptions } from './editor-unicode-highlight-options'
+import { useEditorUnicodeHighlightOptions } from './editor-unicode-highlight-options'
 import { useMonacoRevealScheduler } from './use-monaco-reveal-scheduler'
 import { modelRevealPosition } from './monaco-reveal-range'
 import type { MonacoContentSyncMode } from '../model-lifetime/buffer-text/monaco-content-sync'
@@ -33,6 +34,8 @@ import { useMonacoGitBlame } from '../blame/use-monaco-git-blame'
 import { useMonacoEditorMount } from './use-monaco-editor-mount'
 import { useCustomTsEditor } from '../../../../../custom/renderer/ts-diagnostics-sync'
 import { snapshotMonacoViewState } from './monaco-view-state-persistence'
+import { useEditorAutoFocusOwnerRef } from '../commands/editor-command-owner-context'
+import { useMountedEditorPendingFocus } from '../commands/pending-editor-focus-request'
 import { MonacoMarkdownAnnotationOverlay } from '../markdown-source-tools/monaco/MonacoMarkdownAnnotationOverlay'
 import { usePluginSyntaxLanguage } from './use-plugin-syntax-language'
 import {
@@ -119,15 +122,16 @@ export default function MonacoEditor({
     readOnly && liveTail ? 'read-only-live-tail' : 'undoable'
   const contentSyncModeRef = useRef<MonacoContentSyncMode>(contentSyncMode)
 
-  const editorWordWrap = useAppStore((s) => s.settings?.editorWordWrap)
-  const editorLineNumbers = useAppStore((s) => s.settings?.editorLineNumbers ?? 'relative')
-  const minimapEnabled = useAppStore((s) => resolveFileEditorMinimapEnabled(s.settings))
-  const inlineBlameEnabled = useAppStore((s) => s.settings?.editorInlineBlame === true)
-  const selectionClipboard = useAppStore(
-    (s) => s.settings?.primarySelectionMiddleClickPaste ?? isLinuxUserAgent()
+  const unicodeHighlight = useEditorUnicodeHighlightOptions(language)
+  const editorWordWrap = useAppStoreKey('settings', (s) => s?.editorWordWrap)
+  const editorLineNumbers = useAppStoreKey('settings', (s) => s?.editorLineNumbers ?? 'relative')
+  const minimapEnabled = useAppStoreKey('settings', resolveFileEditorMinimapEnabled)
+  const inlineBlameEnabled = useAppStoreKey('settings', (s) => s?.editorInlineBlame === true)
+  const selectionClipboard = useAppStoreKey(
+    'settings',
+    (settings) => settings?.primarySelectionMiddleClickPaste ?? isLinuxUserAgent()
   )
-  const setPendingEditorReveal = appStoreActions.setPendingEditorReveal
-  const setEditorCursorLine = appStoreActions.setEditorCursorLine
+  const { setPendingEditorReveal, setEditorCursorLine } = appStoreActions
   const typography = useEditorTypography()
   const typographyOptions = useMemo(() => monacoTypographyOptions(typography), [typography])
   // Mirrors Monaco's automatic spacing closely enough to size before mount.
@@ -144,14 +148,7 @@ export default function MonacoEditor({
     () => toEditorModelUri(filePath, modelOwnerKey),
     [filePath, modelOwnerKey]
   )
-  useCustomTsEditor({
-    editorInstance: mountedEditor,
-    modelUri,
-    fileId,
-    filePath,
-    relativePath,
-    worktreeId
-  })
+  useCustomTsEditor({ mountedEditor, modelUri, worktreeId, fileId, filePath, relativePath })
   useEditorModelRekeyCarry(fileId, modelUri)
   useUnownedEditorModelDisposal(modelUri, modelOwnerKey === unownedModelOwnerKey)
   useNewModelLineEnding(mountedEditor, modelUri, fileId, language)
@@ -205,6 +202,19 @@ export default function MonacoEditor({
     markdownAnnotationsEnabled
   })
 
+  const autoFocusOwnerRef = useEditorAutoFocusOwnerRef()
+  const focusMountedEditor = useCallback(() => {
+    editorRef.current?.focus()
+  }, [])
+  useMountedEditorPendingFocus({
+    mounted: mountedEditor !== null && !passiveMirror,
+    fileId,
+    worktreeId,
+    viewStateId,
+    autoFocusOwnerRef,
+    focus: focusMountedEditor
+  })
+
   // Layout cleanup precedes the wrapper’s editor disposal, keeping final scroll readable.
   useLayoutEffect(() => {
     return () => {
@@ -213,13 +223,20 @@ export default function MonacoEditor({
         clearTimeout(scrollThrottleTimerRef.current)
         scrollThrottleTimerRef.current = null
       }
-      snapshotMonacoViewState(editorRef, viewStateKey)
+      snapshotMonacoViewState(editorRef, viewStateKey, fileId, viewStateId)
       cancelScheduledReveal()
       clearTransientRevealHighlight()
       unregisterFileSearchSelectionRef.current?.()
       unregisterFileSearchSelectionRef.current = null
     }
-  }, [cancelScheduledReveal, clearTransientRevealHighlight, modelUri, viewStateKey])
+  }, [
+    cancelScheduledReveal,
+    clearTransientRevealHighlight,
+    fileId,
+    modelUri,
+    viewStateId,
+    viewStateKey
+  ])
 
   useMonacoGitBlame({
     mountedEditor,
@@ -325,7 +342,7 @@ export default function MonacoEditor({
       lineNumbers: editorLineNumbers,
       renderLineHighlight: 'line' as const,
       automaticLayout: true,
-      unicodeHighlight: buildEditorUnicodeHighlightOptions(language),
+      unicodeHighlight,
       tabSize: 2,
       readOnly,
       linkedEditing: !readOnly,
@@ -347,7 +364,7 @@ export default function MonacoEditor({
       autoHeightUsesInternalScroll,
       editorLineNumbers,
       editorWordWrap,
-      language,
+      unicodeHighlight,
       minimapEnabled,
       readOnly,
       selectionClipboard,
@@ -358,6 +375,7 @@ export default function MonacoEditor({
   return (
     <div
       ref={editorContainerRef}
+      data-editor-monaco-surface={autoHeight ? undefined : 'true'}
       className={
         autoHeight
           ? 'relative'
