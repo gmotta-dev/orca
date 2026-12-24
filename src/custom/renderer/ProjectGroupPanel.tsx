@@ -3,9 +3,15 @@ import { LayoutGrid } from 'lucide-react'
 import { GroupMark } from '@/components/sidebar/worktree-list/rows/custom-group-appearance'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
+import { normalizeRepoBadgeColor } from '../../shared/repository/appearance/repo-badge-color'
 import { useProjectGroupStatuses, type ProjectGroupEntry } from './project-group-entries'
 import { ProjectGroupMenu, type ProjectGroupMenuActions } from './ProjectGroupMenu'
 import { ProjectGroupStatusMark, projectGroupStatusLabel } from './ProjectGroupStatusMark'
+
+const projectGroupColor = ({ group, projects }: ProjectGroupEntry): string =>
+  normalizeRepoBadgeColor(group.color) ??
+  normalizeRepoBadgeColor(projects[0]?.badgeColor) ??
+  'var(--muted-foreground)'
 
 const ROW_CLASS =
   'flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring'
@@ -58,26 +64,19 @@ export function ProjectGroupPanel({
   )
 }
 
-function PanelRow({
+/** A group's mark, name, project count and what its workspaces are doing. */
+function GroupSummary({
   entry: { group, projects, count, refs },
-  active,
-  onClick
+  solid
 }: {
   entry: ProjectGroupEntry
-  active: boolean
-  onClick: () => void
+  solid: boolean
 }): React.JSX.Element {
   const t = useTranslate()
   const statuses = useProjectGroupStatuses(refs)
   return (
-    <button
-      type="button"
-      aria-pressed={active}
-      data-project-group-row={group.id}
-      className={cn(ROW_CLASS, active && 'bg-accent')}
-      onClick={onClick}
-    >
-      <GroupMark group={group} projects={projects} solid={active} />
+    <>
+      <GroupMark group={group} projects={projects} solid={solid} />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[13px] font-medium leading-4">{group.name}</span>
         <span className="block truncate text-[11px] leading-4 text-muted-foreground">
@@ -102,6 +101,43 @@ function PanelRow({
           ))}
         </span>
       )}
+    </>
+  )
+}
+
+/** Names the group a hover menu shows, washed in the group's color. */
+export function ProjectGroupTitle({ entry }: { entry: ProjectGroupEntry }): React.JSX.Element {
+  const tint = projectGroupColor(entry)
+  return (
+    <div
+      className="flex shrink-0 items-center gap-2.5 border-b border-border px-3 py-2.5"
+      style={{
+        background: `linear-gradient(to right, color-mix(in srgb, ${tint} 16%, transparent), color-mix(in srgb, ${tint} 4%, transparent))`
+      }}
+    >
+      <GroupSummary entry={entry} solid />
+    </div>
+  )
+}
+
+function PanelRow({
+  entry,
+  active,
+  onClick
+}: {
+  entry: ProjectGroupEntry
+  active: boolean
+  onClick: () => void
+}): React.JSX.Element {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      data-project-group-row={entry.group.id}
+      className={cn(ROW_CLASS, active && 'bg-accent')}
+      onClick={onClick}
+    >
+      <GroupSummary entry={entry} solid={active} />
     </button>
   )
 }

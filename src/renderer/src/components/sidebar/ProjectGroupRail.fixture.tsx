@@ -13,6 +13,7 @@ import { acceptedAgentStatuses } from '@/store/slices/agent-status/status-owners
 import { makeStructuredChatTab } from '@/store/slices/tabs/tab-group.test-fixture'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
+import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import { ProjectGroupRail } from '../../../../custom/renderer/ProjectGroupRail'
 
 const noop = (): void => undefined
@@ -160,12 +161,14 @@ export const menu = defineFixture({
 })
 
 const manyStore = { ...store, projectGroups: manyGroups, repos: reposOf(manyGroups) }
-const hover = (frame: HTMLElement): Promise<void> => {
-  frame
-    .querySelector('[data-project-group-bubble]')
-    ?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
-  return new Promise((resolve) => setTimeout(resolve, 500))
-}
+const hover =
+  (selector: string) =>
+  (frame: HTMLElement): Promise<void> => {
+    frame
+      .querySelector(selector)
+      ?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }))
+    return new Promise((resolve) => setTimeout(resolve, 500))
+  }
 export const many = defineFixture({
   width: 280,
   store: manyStore,
@@ -175,5 +178,42 @@ export const panel = defineFixture({
   width: 280,
   store: manyStore,
   render: () => <Rail initial="b" />,
-  interact: hover
+  interact: hover('[aria-expanded]:not([aria-haspopup="menu"], [data-project-group-bubble])')
+})
+
+const treeRepos: Repo[] = ['storefront', 'billing-api'].map((name) => ({
+  id: name,
+  path: `/repos/${name}`,
+  displayName: name,
+  badgeColor: '#3b82f6',
+  addedAt: 0,
+  projectGroupId: 'b'
+}))
+const worktree = (repoId: string, name: string, minutesAgo: number) =>
+  makeWorktree({
+    id: `${repoId}::/work/${name}`,
+    repoId,
+    path: `/work/${name}`,
+    displayName: name,
+    branch: `refs/heads/${name}`,
+    lastActivityAt: Date.now() - minutesAgo * 60_000
+  })
+/** Projects is the group worked in last, so its bubble comes first; every project shows open. */
+export const tree = defineFixture({
+  width: 280,
+  store: {
+    ...store,
+    repos: [...reposOf(projectGroups).filter(({ id }) => id !== 'b'), ...treeRepos],
+    worktreesByRepo: {
+      storefront: [
+        worktree('storefront', 'checkout-redesign', -5),
+        worktree('storefront', 'fix-cart-total', 40)
+      ],
+      'billing-api': [worktree('billing-api', 'invoice-export', 90)]
+    },
+    collapsedGroups: new Set(['repo:storefront']),
+    activeWorktreeId: 'storefront::/work/fix-cart-total'
+  },
+  render: () => <Rail initial={null} />,
+  interact: hover('[data-project-group-bubble="b"]')
 })

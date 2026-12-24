@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { GroupMark } from '@/components/sidebar/worktree-list/rows/custom-group-appearance'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
 import { useTranslate } from '@/i18n/use-translate'
+import { cn } from '@/lib/class-names'
 import type { ExecutionHostId } from '../../shared/execution-host/execution-host'
 import { fitProjectGroupRail } from '../shared/project-group-rail-fit'
 import {
@@ -11,7 +12,8 @@ import {
   type ProjectGroupEntry
 } from './project-group-entries'
 import { ProjectGroupMenu, type ProjectGroupMenuActions } from './ProjectGroupMenu'
-import { ProjectGroupPanel } from './ProjectGroupPanel'
+import { ProjectGroupPanel, ProjectGroupTitle } from './ProjectGroupPanel'
+import { ProjectGroupTree } from './ProjectGroupTree'
 import {
   ProjectGroupCornerBadge,
   projectGroupBadgeCutout,
@@ -22,7 +24,10 @@ import { useProjectsHeaderStore } from './projects-header-store'
 const BUBBLE = 30
 const GAP = 6
 const OPEN_DELAY_MS = 150
+const SWITCH_DELAY_MS = 80
 const CLOSE_DELAY_MS = 300
+const ALL_GROUPS = ''
+const CARD_IN_USE = '[data-worktree-card-menu-open], input:focus'
 const BUBBLE_SIZE = {
   '--sl-mark-size': `${BUBBLE}px`,
   '--sl-glyph-size': '17px',
@@ -66,6 +71,8 @@ function useWidth(ref: React.RefObject<HTMLElement | null>): number {
 /** Opens on a resting pointer; stays while the pointer, or a menu opened from it, is in use. */
 function useHoverPanel() {
   const [open, setOpen] = useState(false)
+  // Kept after closing, so the exit animation still draws what was open.
+  const [target, setTarget] = useState(ALL_GROUPS)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const held = useRef(false)
   const content = useRef<HTMLDivElement>(null)
@@ -75,37 +82,65 @@ function useHoverPanel() {
     cancel()
     setOpen(next)
   }
-  const later = (next: boolean, delay: number): void => {
+  const show = (next: string): void => {
+    cancel()
+    setTarget(next)
+    setOpen(true)
+  }
+  const closeLater = (): void => {
     cancel()
     timer.current = setTimeout(() => {
       // A menu can close with the pointer still resting on the panel, which fires no enter event.
-      if (next || (!held.current && !content.current?.matches(':hover'))) {
-        setOpen(next)
+      const panel = content.current
+      if (!held.current && !panel?.matches(':hover') && !panel?.querySelector(CARD_IN_USE)) {
+        setOpen(false)
       }
-    }, delay)
+    }, CLOSE_DELAY_MS)
   }
   return {
     open,
+    target,
     content,
+    show,
     change,
     cancel,
-    enter: (event: React.PointerEvent) => {
+    enter: (event: React.PointerEvent, next: string) => {
       if (event.pointerType === 'mouse') {
-        later(true, OPEN_DELAY_MS)
+        cancel()
+        timer.current = setTimeout(() => show(next), open ? SWITCH_DELAY_MS : OPEN_DELAY_MS)
       }
     },
-    leave: () => later(false, CLOSE_DELAY_MS),
+    leave: closeLater,
     hold: (next: boolean) => {
       held.current = next
       if (!next) {
-        later(false, CLOSE_DELAY_MS)
+        closeLater()
       }
     }
   }
 }
 
+/** The order holds while a panel is open, so a bubble never moves from under the pointer. */
+function useSteadyOrder(
+  entries: readonly ProjectGroupEntry[],
+  hold: boolean
+): readonly ProjectGroupEntry[] {
+  const [settled, setSettled] = useState(entries)
+  if (!hold && settled !== entries) {
+    setSettled(entries)
+  }
+  return useMemo(() => {
+    if (!hold) {
+      return entries
+    }
+    const ranks = new Map(settled.map((entry, index) => [entry.group.id, index]))
+    const rank = (entry: ProjectGroupEntry): number => ranks.get(entry.group.id) ?? ranks.size
+    return [...entries].sort((left, right) => rank(left) - rank(right))
+  }, [entries, hold, settled])
+}
+
 function Rail({
-  entries,
+  entries: recentEntries,
   activeGroupId,
   onSelect,
   actions
@@ -113,6 +148,8 @@ function Rail({
   const t = useTranslate()
   const rail = useRef<HTMLDivElement>(null)
   const panel = useHoverPanel()
+  const entries = useSteadyOrder(recentEntries, panel.open)
+  const target = entries.find((entry) => entry.group.id === panel.target)
   const capacity = Math.floor((useWidth(rail) + GAP) / (BUBBLE + GAP))
   const active = entries.find((entry) => entry.group.id === activeGroupId)
   const { shown, hidden } = useMemo(
@@ -127,7 +164,6 @@ function Rail({
           <div
             className="flex shrink-0 items-center"
             style={BUBBLE_SIZE}
-            onPointerEnter={panel.enter}
             onPointerLeave={panel.leave}
           >
             {shown.map((entry) => (
@@ -140,6 +176,7 @@ function Rail({
                 <Bubble
                   entry={entry}
                   active={entry === active}
+                  onPointerEnter={(event) => panel.enter(event, entry.group.id)}
                   onClick={() => onSelect(entry === active ? null : entry.group.id)}
                 />
               </ProjectGroupMenu>
@@ -147,8 +184,9 @@ function Rail({
             {hidden.length > 0 && (
               <OverflowBubble
                 hidden={hidden}
-                open={panel.open}
-                onClick={() => panel.change(true)}
+                open={panel.open && !target}
+                onPointerEnter={(event) => panel.enter(event, ALL_GROUPS)}
+                onClick={() => panel.show(ALL_GROUPS)}
               />
             )}
           </div>
@@ -157,12 +195,15 @@ function Rail({
       <PopoverContent
         ref={panel.content}
         tone="menu"
-        side="right"
-        align="start"
-        sideOffset={12}
+        side="bottom"
+        align="end"
+        sideOffset={8}
         collisionPadding={8}
-        aria-label={title}
-        className="scrollbar-sleek flex max-h-(--radix-popover-content-available-height) w-72 max-w-[calc(100vw-16px)] flex-col gap-0.5 overflow-y-auto p-1.5"
+        aria-label={target?.group.name ?? title}
+        className={cn(
+          'flex max-h-(--radix-popover-content-available-height) w-80 max-w-[calc(100vw-16px)] flex-col',
+          target ? 'p-0' : 'scrollbar-sleek gap-0.5 overflow-y-auto p-1.5'
+        )}
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
         onInteractOutside={(event) => {
@@ -173,13 +214,24 @@ function Rail({
         onPointerEnter={panel.cancel}
         onPointerLeave={panel.leave}
       >
-        <ProjectGroupPanel
-          entries={entries}
-          activeGroupId={activeGroupId}
-          onSelect={onSelect}
-          onMenuOpenChange={panel.hold}
-          actions={actions}
-        />
+        {target ? (
+          <>
+            <ProjectGroupTitle entry={target} />
+            <ProjectGroupTree
+              key={target.group.id}
+              entry={target}
+              onOpenWorkspace={() => panel.change(false)}
+            />
+          </>
+        ) : (
+          <ProjectGroupPanel
+            entries={entries}
+            activeGroupId={activeGroupId}
+            onSelect={onSelect}
+            onMenuOpenChange={panel.hold}
+            actions={actions}
+          />
+        )}
       </PopoverContent>
     </Popover>
   )
@@ -188,10 +240,12 @@ function Rail({
 function Bubble({
   entry: { group, projects, count, refs },
   active,
+  onPointerEnter,
   onClick
 }: {
   entry: ProjectGroupEntry
   active: boolean
+  onPointerEnter: (event: React.PointerEvent) => void
   onClick: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -208,6 +262,7 @@ function Bubble({
       aria-label={[group.name, countLabel, statusLabel].filter(Boolean).join(', ')}
       data-project-group-bubble={group.id}
       className={BUBBLE_CLASS}
+      onPointerEnter={onPointerEnter}
       onClick={onClick}
     >
       <span className="block" style={projectGroupBadgeCutout(status)}>
@@ -221,10 +276,12 @@ function Bubble({
 function OverflowBubble({
   hidden,
   open,
+  onPointerEnter,
   onClick
 }: {
   hidden: readonly ProjectGroupEntry[]
   open: boolean
+  onPointerEnter: (event: React.PointerEvent) => void
   onClick: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -240,6 +297,7 @@ function OverflowBubble({
       aria-expanded={open}
       aria-label={[label, status && projectGroupStatusLabel(status, t)].filter(Boolean).join(', ')}
       className={BUBBLE_CLASS}
+      onPointerEnter={onPointerEnter}
       onClick={onClick}
     >
       <span

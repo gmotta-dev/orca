@@ -58,16 +58,12 @@ export function useProjectGroupRailShown(): boolean {
 }
 
 /** The state the list renders from, for shortcut targets computed while it is unmounted. */
-export function withProjectGroupScope(state: AppState): AppState {
+export function withProjectGroupScope(
+  state: AppState,
+  groupId = useProjectGroupScopeStore.getState().activeGroupId
+): AppState {
   return selectProjectGroupRailShown(state)
-    ? {
-        ...state,
-        ...narrowToProjectGroup(
-          state,
-          state.repos,
-          useProjectGroupScopeStore.getState().activeGroupId
-        )
-      }
+    ? { ...state, ...narrowToProjectGroup(state, state.repos, groupId) }
     : state
 }
 

@@ -146,13 +146,14 @@ function computeUnmountedVisibleWorktrees(
 function computeUnmountedWorkspaceRows(
   rawState: ReturnType<typeof useAppStore.getState>,
   collapsedGroups?: Set<string>,
-  onlyHeldHere = false
+  onlyHeldHere = false,
+  projectGroupId?: string
 ): HostSectionRow[] {
   const projectScope = currentWindowProjectScope()
   if (projectScope?.kind === 'pending') {
     return []
   }
-  const state = projectScope ? rawState : withProjectGroupScope(rawState)
+  const state = projectScope ? rawState : withProjectGroupScope(rawState, projectGroupId)
   const thisWindowKey = projectScope?.windowKey ?? currentWindowKey()
   const actsAsMain = canHidePoppedOut({ effectiveWindowKey: thisWindowKey })
   const hidePoppedOut = (onlyHeldHere || state.hidePoppedOutWorkspaces === true) && actsAsMain
@@ -206,6 +207,16 @@ function computeUnmountedWorkspaceRows(
     hasFilters,
     hidePoppedOut
   })
+}
+
+/** One project group's rows by project, whichever group and grouping the sidebar shows. */
+export function computeProjectGroupSidebarRows(
+  projectGroupId: string,
+  collapsedGroups: Set<string>,
+  current: Partial<ReturnType<typeof useAppStore.getState>>
+): HostSectionRow[] {
+  const state = { ...useAppStore.getState(), ...current, groupBy: 'repo' as const }
+  return computeUnmountedWorkspaceRows(state, collapsedGroups, false, projectGroupId)
 }
 
 /** `onlyHeldHere` leaves out what main lists but other windows hold. */

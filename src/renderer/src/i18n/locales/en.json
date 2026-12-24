@@ -90,6 +90,7 @@
   "projectsHeaderMenu": { "label": "Projects menu" },
   "projectGroupRail": {
     "all": "All projects",
+    "empty": "No workspaces in this group",
     "more_one": "{{count}} more group",
     "more_other": "{{count}} more groups",
     "title": "Groups",

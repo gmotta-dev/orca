@@ -34,9 +34,10 @@ export type ProjectGroupEntry = {
   projects: readonly Repo[]
   count: number
   refs: readonly WorkspaceRef[]
+  lastActivityAt: number
 }
 
-/** Groups on visible hosts, each with the projects and workspaces of its whole subtree. */
+/** Groups on visible hosts with their whole subtree, the one last worked in first. */
 export function useProjectGroupEntries(defaultHostId: ExecutionHostId): ProjectGroupEntry[] {
   const allGroups = useAppStore((s) => s.projectGroups)
   const repos = useAppStore((s) => s.repos)
@@ -50,7 +51,7 @@ export function useProjectGroupEntries(defaultHostId: ExecutionHostId): ProjectG
       getVisibleSidebarHostIdSet(visibleHostIds, hostScope),
       defaultHostId
     )
-    return orderProjectGroups(groups).map((group) => {
+    const entries = orderProjectGroups(groups).map((group) => {
       const groupIds = getProjectGroupSubtreeIds(groups, group.id)
       const projects = repos.filter(
         (repo) =>
@@ -60,11 +61,13 @@ export function useProjectGroupEntries(defaultHostId: ExecutionHostId): ProjectG
       )
       const repoById = new Map(projects.map((repo) => [repo.id, repo]))
       const refs: WorkspaceRef[] = []
+      let lastActivityAt = 0
       for (const worktree of worktrees) {
         const repo = repoById.get(worktree.repoId)
         if (repo && !worktree.isArchived) {
           const hostId = getWorktreeExecutionHostId(worktree, repo, defaultHostId)
           refs.push({ worktreeId: worktree.id, hostId, unread: worktree.isUnread })
+          lastActivityAt = Math.max(lastActivityAt, worktree.lastActivityAt)
         }
       }
       for (const folder of folders) {
@@ -72,10 +75,13 @@ export function useProjectGroupEntries(defaultHostId: ExecutionHostId): ProjectG
         if (groupIds.has(folder.projectGroupId) && !workspace.isArchived) {
           const hostId = getFolderWorkspaceWorktreeHostId(folder)
           refs.push({ worktreeId: workspace.id, hostId, unread: workspace.isUnread })
+          lastActivityAt = Math.max(lastActivityAt, workspace.lastActivityAt)
         }
       }
-      return { group, projects, count: repoById.size, refs }
+      return { group, projects, count: repoById.size, refs, lastActivityAt }
     })
+    // Stable, so a group and its busy child tie with the parent first.
+    return entries.sort((left, right) => right.lastActivityAt - left.lastActivityAt)
   }, [allGroups, defaultHostId, folders, hostScope, repos, visibleHostIds, worktrees])
 }
 
