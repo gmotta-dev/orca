@@ -121,6 +121,8 @@ docs/**
 !docs/mobile-terminal-shortcut-bar.md
 !docs/connectors/
 !docs/connectors/**
+!docs/custom/
+!docs/custom/**
 
 .stably/*
 !.stably/docs/

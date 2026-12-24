@@ -1,0 +1,68 @@
+# Plug-in Points in Upstream Orca Files
+
+Upstream files touched by this fork. Check this list when syncing with upstream, and update it whenever a hook is added, moved or removed.
+
+## Dependencies, Build & Agent Rules
+
+- `README.md` — replaced by the fork README. Always keep ours on conflict; see [Upstream Sync](./upstream-sync.md#conflict-resolution-policy-upstream-first).
+- `AGENTS.md` — adds the **Custom Fork Documentation** rule requiring the root `README.md` and `docs/custom/` to stay updated.
+- `package.json` (`monaco-vim`, `custom:deploy` script)
+- `.gitignore` (`dist-next/`, `dist-staging/`, and the `docs/custom/` allowlist entry)
+- `config/electron-builder.config.cjs` — excludes `dist*` directories from packaging.
+- `config/build-plugins/main-chunk-budget-guard.ts` — raises `orca-profiles/profile-index-store` static closure budget by +20 KB for custom repo/settings fields.
+- `config/tsconfig.node.json`, `config/tsconfig.web.json`, `config/tsconfig.tc.web.json` (`src/custom/*` includes)
+
+## Main / Preload
+
+- `src/main/ipc/register-core-handlers/register-core-handlers.ts` and `lazy-rare-ipc-handlers.ts` — registers `editor-ts-navigation` and Context X-Ray / pet IPC handlers.
+- `src/main/github/client/merge/merge-pr.ts` and `src/main/ipc/source-control/github-pr-mutation-handlers.ts` — optional `updateBaseBranch` fast-forward after PR merge.
+- `src/main/updater/lifecycle/updater-setup.ts` — disables official auto-updater so upstream releases never overwrite this custom build.
+- `src/main/browser/cookies/sources/browser-cookie-source-profiles.ts` — Helium browser cookie detection on Windows.
+- `src/main/dock/unread-badge.ts` and `src/main/ipc/notifications/native-notification-delivery.ts`, `notifications.ts` — Windows taskbar badge and Mini Orca toast delivery.
+- `src/main/ipc/repos/repo-update-handler.ts`, `src/main/persistence/tracking-repos/repo-*.ts`, `src/main/runtime/session-tabs/chat/structured-session-create-support.ts`, `src/main/runtime/client/settings/runtime-client-settings*.ts`, `src/main/runtime/construction/runtime-store-contract.ts` — per-project default AI settings and custom card style persistence.
+- `src/preload/api-types.ts`, `src/preload/index.ts`, `src/preload/api/pets/pet-*.ts`, `src/preload/api/projects/repository-api.ts`, `src/preload/api/github/gh-bridge-pull-requests-and-work-items.ts`, `github-pull-request-api.ts` — exposes `window.api.tsNav`, pet/X-Ray, repo default AI, and `mergePR` `updateBaseBranch` IPC bridges.
+
+## Editor & File Explorer
+
+- `src/renderer/src/lib/editor/monaco/monaco-setup.ts`, `src/renderer/src/lib/editor/navigation/monaco-code-navigation.ts`, `monaco-navigation-providers.ts`, `monaco-navigation-hover.ts`, `src/renderer/src/components/editor/monaco/MonacoEditor.tsx`, `attach-vim.ts`, `monaco-editor-input-bindings.ts` — wires hybrid `tsNav` (preventing duplicate TS/JS providers alongside upstream ripgrep + tree-sitter navigation), `attachCustomVimExtras` (LazyVim mappings + dead keys on upstream Vim mode), relative `lineNumbers`, and **Find All References (Sidebar)**.
+- `src/renderer/src/store/slices/editor/tabs/editor-open-target-group.ts` — tab focus fix when opening editor files.
+- `src/renderer/src/components/right-sidebar/file-explorer/panel/FileExplorer.tsx`, `FileExplorerToolbar.tsx`, `FileExplorerRow.tsx`, `tree/use-file-explorer-tree-pane-state.ts` — mounts `<TsReferencesPanel />`, `<TsProblemsPanel />`, `<UnsavedFilesSection />`, TS check button, error/warning highlights, and merges branch-compare git decorations (`A`/`M`/`R`/`C`) with uncommitted status so File Explorer stays consistent with Source Control.
+- `src/renderer/src/components/editor/panel/header/EditorPanelHeader.tsx`, `rich-markdown/code-blocks/RichMarkdownCodeBlock.tsx`, `markdown-preview/render-tree/CodeBlockCopyButton.tsx` — Markdown reading width toggle and per-block word wrap control.
+
+## App Shell, Layout & Quick Open
+
+- `src/renderer/index.html`, `src/renderer/src/App.tsx`, `src/renderer/src/app-shell/chrome/TitlebarLeftControls.tsx`, `src/renderer/src/attention/unread/UnreadDockBadgeSync.tsx` — **Orca Custom** title/badge and Windows taskbar unread sync.
+- `src/renderer/src/components/tab-group/TabGroupSplitNodeTree.tsx`, `retained-pane/RetainedPaneHost.tsx`, `browser-pane/assemble-chrome/BrowserPaneOverlayLayer.tsx`, `emulator-pane/EmulatorPaneOverlayLayer.tsx` — collapsible left split pane (`Ctrl+Alt+X`) and global custom shortcut registration (`Shift+Alt+M`, `Ctrl+Shift+G` focus).
+- `src/shared/quick-open/quick-open-path-search.ts`, `src/renderer/src/components/file-actions/quick-open/quick-open-history-ranking.ts` — separator-free filename match scoring and score-aware history ranking in Quick Open (`Ctrl+P`).
+- `src/renderer/src/assets/main.css` — imports `custom-markdown-overrides.css` and defines depth-aware project dividers, custom boxed project-card, curved project and child workspace branch connectors, working chat icon pulse, and tightened radius styles.
+
+## Source Control & Pull Requests
+
+- `src/renderer/src/components/right-sidebar/source-control/panel/panel-ready.tsx`, `header-toolbar.tsx`, `header-review-actions.tsx`, `listing/uncommitted-entry-row.tsx`, `listing/branch-entry-row.tsx`, `listing/tree-directory-rows.tsx`, `sync/use-base-refs.ts`, `review/use-action-model.ts`, `review/use-action-dispatch.ts`, `review/use-create-pr-intent-run.ts`, `review/create-pr-intent-flow.ts` — keyboard arrow/Enter navigation, direct header Pull button, project-default PR base resolution, deduplicated header Create PR button, and `CreatePrBasePopover` target-branch confirmation.
+- `src/shared/source-control/hosted-review/hosted-review-github.ts`, `src/renderer/src/components/right-sidebar/hosted-review/creation/use-create-pull-request-base-ref-discovery.ts`, `src/renderer/src/components/right-sidebar/checks-panel/presentation/active-content.tsx`, `checks-panel/refresh/use-checks-panel-git-status-effects.tsx`, `checks-panel/review-actions/use-checks-panel-composer-state.tsx` — forwards `pr.baseRefName`, aligns Checks tab PR composer with project-default base resolution, and renders `<ChecksPanelReviewBranchFlow />` (`head → base`) in the open PR header.
+- `src/renderer/src/components/right-sidebar/hosted-review/provider-actions/HostedReviewActions.tsx`, `use-hosted-review-actions.ts`, `hosted-review-github-actions.ts`, `src/renderer/src/components/github-item-dialog/land-pull-request/pr-actions-merge-menu.tsx`, `pr-actions-panel.tsx` — **Merge & update branch** dropdown option and toast feedback.
+
+## Sidebar
+
+- `src/renderer/src/components/sidebar/chrome/sidebar-header-actions.tsx` mounts the Custom inspector from `sidebar/layout/`. Its store validates JSON against the field list, and `use-sidebar-design.ts` scopes CSS variables in `src/renderer/src/assets/main.css` to the active list.
+- `src/renderer/src/components/sidebar/worktree-list/` connects the editor to `rows/{SectionHeader,custom-project-boxes,virtual-row-dispatch,active-family-backdrops}.tsx`, `viewport/{VirtualizedWorktreeViewport,use-virtualizer,use-row-measurement,virtual-rows,virtual-row-context}.ts*` and `navigation/worktree-sidebar-reveal.ts` for targeting, row and branch placement, sticky headers, selection ancestor/project highlighting and scroll clearance.
+- `src/renderer/src/components/sidebar/workspace-card/{identity/WorktreeLineageToggle.tsx,template/build-workspace-card-facts.ts,template/card-identity-parts.tsx,template/card-activity-parts.tsx}` place the Custom child toggle beside the workspace title.
+- `src/renderer/src/components/sidebar/worktree-list/rows/{SectionHeader,SectionMark,ProjectHeaderActions,custom-group-appearance,custom-project-boxes,virtual-row-dispatch,ProjectGroupHeaderMenuContent,project-group-header-actions,repo-header-project-actions,section-header-row-context}.tsx`, `src/renderer/src/components/sidebar/worktree-list/listing/{WorktreeList,worktree-list-actions}.tsx`, `src/renderer/src/components/sidebar/worktree-list/viewport/{VirtualizedWorktreeViewport,viewport-props,use-row-measurement,use-virtualizer,virtual-row-context,virtual-rows}.ts*`, `src/renderer/src/components/repo/{RepoMark,repo-icon,IconLibraryPicker,LucideLibrary}.tsx`, `src/renderer/src/components/settings/repository/identity/{RepositoryIconPicker,RepositoryIconTabs}.tsx` and `src/renderer/src/i18n/{locales/en,locales/pt,en-runtime-required}.json` handle nested child branches, ancestor rails, outlined neutral pill headers, circular tinted marks, rounded worktree selection and virtual spacing, group marks/appearance menus, full Lucide library, and 128×128 PNG uploads.
+- `src/renderer/src/components/sidebar/chrome/{SidebarNav,SidebarHorizontalNav,SidebarTaskNavButton}.tsx`, `src/renderer/src/components/sidebar/SidebarBotsSplit.tsx`, and `src/renderer/src/components/bots/{BotRail,BotSidebarEntryRow,SidebarBotsSection,BotGroupRow,lazy-bot-dialogs}.tsx` handle the horizontal nav bar and Bot Rail popover in Custom style.
+- `src/shared/sidebar-list/{sidebar-row-plan,feed/plan-sidebar-feed-rows,sections/project-group-sections}.ts` (`flattenProjectGroups`), `src/renderer/src/components/sidebar/worktree-list/{listing/WorktreeList,listing/EmptyState,listing/sidebar-list-model,listing/use-main-list-model,listing/use-window-list-model,listing/use-section-rows,listing/visible-worktrees,listing/rendered-sidebar-worktree-order,drag/use-header-drag,navigation/folder-reveal,rows/ProjectGroupDialogs,rows/ProjectGroupHeaderMenuContent}.ts*` and `src/renderer/src/i18n/locales/{en,pt}.json` (`projectGroupRail`, `projectsHeaderMenu`) scope the list to the active group, drop group headers, mount `<ProjectGroupRail />` and keep shortcuts and drag order in line with the visible rows.
+- `src/renderer/src/components/sidebar/{SidebarSectionHeader,chrome/SidebarHeader,layout/SidebarLayoutInspector,project-admission/menu/AddProjectMenuOpenContent}.tsx` swap the Projects header buttons for `<ProjectsHeaderMenu />` and the group bubbles, and let the layout editor and Add project content open from that menu. `SidebarSectionHeader` takes `actionsFill` so the bubbles get the free width and a gap below.
+- `src/renderer/src/components/sidebar/{index.tsx,worktree-list/navigation/{sidebar-keyboard-cycle-state,sidebar-shortcut-step}.ts}` read `selectProjectsFolded`, which is always false in Custom style.
+- `src/renderer/src/components/sidebar/worktree-list/rows/custom-group-appearance.tsx` (`GroupMark` `solid`), `src/shared/repository/appearance/repo-badge-color.ts` (`inkOnRepoColor`) and `src/renderer/src/components/sidebar/worktree-list/rows/ProjectWindowMarkerRow.tsx` (`summarize` argument of `createProjectAggregateCountsSelector`) draw the filled bubble and count group statuses.
+- `src/shared/sidebar-list/{row-types,sections/project-group-tree,sections/project-group-sections,catalog/project-section-catalog-schema}.ts` carries group member colors and icon settings even when collapsed. `src/shared/project/groups/{project-group-types,project-groups}.ts`, `src/shared/rpc-contract/projects/repo-params.ts`, `src/main/ipc/repos/project-group-ipc-arg-schemas.ts`, `src/main/persistence/tracking-repos/project-group-operations.ts` and `src/renderer/src/store/project-groups/project-group-update-persistence.ts` validate and persist group appearance.
+- `src/renderer/src/components/sidebar/index.tsx`, `chrome/sidebar-header-actions.tsx`, `sidebar-section-fold.tsx`, `workspace-card/*`, `worktree-list/*`, `src/renderer/src/store/appearance/worktree-card-style.ts` — Custom boxed project-card sidebar style, clean child lineage tree, full-width children toggle, and `<SidebarOrcaDock />`.
+
+## Native Chat & Agent Picker
+
+- `src/renderer/src/components/native-chat/composer/submit/{use-native-chat-structured-composer-transport,use-native-chat-pty-composer-send,native-chat-prompt-activity}.ts` records prompt activity using the sending tab and host, then settles Recent ordering immediately. `src/renderer/src/lib/native-chat-prompt-event.ts` connects sends to the focus-preserving jump in `src/renderer/src/components/sidebar/worktree-list/viewport/use-scroll-to-top.ts`.
+- `src/renderer/src/components/native-chat/pane/actions/NativeChatPaneHeader.tsx`, `messages/actions/NativeChatRowActionsProvider.tsx`, `messages/rows/NativeChatAssistantMessageRow.tsx`, `messages/reasoning/NativeChatTurnActivityLine.tsx` — per-chat / per-round Context X-Ray modals and playful activity status lines.
+- `src/renderer/src/components/agent/AgentLaunchPickerDropdown.tsx`, `AgentPickerAgentRail.tsx`, `AgentLaunchPickerPane.tsx`, `AgentLaunchSetupPanel.tsx`, `AgentLaunchSetupFooter.tsx`, `agent-launch-setup-state.ts`, `src/renderer/src/components/native-chat/session/options/controls/NativeChatSessionOptionPickerTrigger.tsx`, `NativeChatHarnessSwitcherPopover.tsx`, `NativeChatSessionOptionPickers.tsx` — `Shift+Alt+M` trigger marker, `Tab`/`Shift+Tab` zone cycling (Models ↔ Brands ↔ Effort), brand-rail arrow preview, non-blurring busy option writes on the effort slider, and effort preservation across model switches.
+
+## Workspace Creation & Settings
+
+- `src/renderer/src/components/new-workspace/*`, `src/renderer/src/hooks/composer-state/*`, `src/renderer/src/hooks/useComposerState.ts`, `src/shared/new-workspace/*` — separate workspace name field, auto-slugified branch names, and per-project default AI resolution.
+- `src/renderer/src/components/settings/editor/GeneralEditorSettingsSection.tsx`, `settings/repository/*`, `src/shared/settings/global-settings-types.ts`, `default-global-settings.ts`, `src/shared/repository/repo-types.ts`, `src/shared/rpc-contract/*` — custom editor, sidebar card style, and per-project default AI settings.

@@ -1,6 +1,6 @@
 # Custom Fork Documentation
 
-- Whenever you add, change, or remove a custom fork feature, shortcut, setting, or upstream plug-in point, you **MUST** update [`src/custom/README.md`](./src/custom/README.md) (both **Custom Features** and **Plug-in Points in Upstream Orca Files**) in the same task before finishing.
+- Whenever you add, change, or remove a custom fork feature, shortcut, setting, or upstream plug-in point, you **MUST** update the matching page in [`docs/custom/features/`](./docs/custom/features) and [`docs/custom/upstream-plugin-points.md`](./docs/custom/upstream-plugin-points.md) in the same task before finishing. Keep the root [`README.md`](./README.md) a short index: touch it only when a feature area, main shortcut or docs page changes.
 
 # Never steal focus
 

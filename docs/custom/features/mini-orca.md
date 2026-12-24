@@ -1,5 +1,13 @@
 # Mini Orca — Personal Companion & AI Workflow Profiler
 
+## Overview
+
+- **How it works:** Adds a live **Mini Orca** pet dock in the sidebar with aquarium effects, XP/mood progression, and project/workflow diagnostics; per-chat and per-round **Context X-Ray** modals on native chat headers and assistant replies (with Antigravity/Claude/Codex transcript parsing, path attribution, **Most repeated commands & files (2×+)** frequency ranking, and a one-click **Copy for AI** structured audit prompt button in all three X-Ray views); playful native-chat activity lines; and custom Windows Mini Orca toast notifications + Windows taskbar unread badge.
+- **Key files:**
+  - `src/main/ipc/pets/context-xray-*.ts`, `src/main/ipc/pets/pet.ts`, `src/shared/pets/orca-tamagotchi-types.ts`.
+  - `src/main/ipc/notifications/mini-orca-toast-window.ts`, `mini-orca-toast-html.ts`, `src/main/dock/windows-taskbar-badge.ts`.
+  - `src/renderer/src/components/orca-tamagotchi/*`, `src/renderer/src/components/native-chat/pane/actions/NativeChatOrca*.tsx`, `src/renderer/src/components/native-chat/messages/actions/NativeChatTurnOrca*.tsx`, `native-chat-playful-status.ts`.
+
 ## Why This Exists
 
 Mini Orca started as a fun, personalized Tamagotchi mascot docked at the bottom of Orca's left sidebar — and evolved into a **local AI workflow profiler** for optimizing how AI agents (Claude Code, Codex, and Antigravity / Gemini) operate across personal projects.
