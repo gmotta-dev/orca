@@ -17,7 +17,7 @@ describe.each([false, true])('Codex recovery with full access blocked=%s', (bloc
       },
       'codex',
       providerSession,
-      null
+      {}
     )
     const recover = (mode?: 'ask' | 'auto') =>
       buildAgentResumeStartupPlan({
