@@ -1,6 +1,4 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import path from 'node:path'
 import type {
   TsNavCompletionDetailResult,
@@ -9,6 +7,9 @@ import type {
   TsNavDiagnostic,
   TsNavLocation
 } from '../shared/ts-navigation-types'
+import { resolveTsServerScript } from './ts-workspace-resolver'
+
+export { resolveTsServerScript } from './ts-workspace-resolver'
 
 export type TsServerSpan = {
   file: string
@@ -197,9 +198,10 @@ export function drainTsServerFrames(buffer: Buffer, onMessage: (rawJson: string)
 
 export function spawnTsServerChild(
   worktreePath: string,
-  hintFilePath?: string
+  hintFilePath?: string,
+  explicitTsServerScript?: string
 ): ChildProcessWithoutNullStreams {
-  const tsServerScript = resolveTsServerScript(worktreePath, hintFilePath)
+  const tsServerScript = explicitTsServerScript ?? resolveTsServerScript(worktreePath, hintFilePath)
   if (!tsServerScript) {
     throw new Error('TypeScript language server (tsserver.js) could not be located')
   }
@@ -209,83 +211,4 @@ export function spawnTsServerChild(
     stdio: ['pipe', 'pipe', 'pipe'],
     windowsHide: true
   })
-}
-
-function findTsServerWalkingUp(startDir: string): string | null {
-  let currentDir = path.resolve(startDir)
-  for (let depth = 0; depth < 8; depth += 1) {
-    const candidate = path.join(currentDir, 'node_modules', 'typescript', 'lib', 'tsserver.js')
-    if (existsSync(candidate)) {
-      return candidate
-    }
-    const parentDir = path.dirname(currentDir)
-    if (parentDir === currentDir) {
-      break
-    }
-    currentDir = parentDir
-  }
-  return null
-}
-
-export function resolveTsServerScript(worktreePath: string, hintFilePath?: string): string | null {
-  // 1. Walk up from the active file's directory first (handles monorepos like apps/web/node_modules/typescript).
-  if (hintFilePath) {
-    const fromFile = findTsServerWalkingUp(path.dirname(hintFilePath))
-    if (fromFile) {
-      return fromFile
-    }
-  }
-
-  // 2. Walk up from the worktree root.
-  const fromRoot = findTsServerWalkingUp(worktreePath)
-  if (fromRoot) {
-    return fromRoot
-  }
-
-  // 3. Scan immediate child folders of worktree root (e.g. frontend/, web/, mobile/).
-  try {
-    for (const entry of readdirSync(path.resolve(worktreePath), { withFileTypes: true })) {
-      if (!entry.isDirectory() || entry.name.startsWith('.') || entry.name === 'node_modules') {
-        continue
-      }
-      const candidate = path.join(
-        worktreePath,
-        entry.name,
-        'node_modules',
-        'typescript',
-        'lib',
-        'tsserver.js'
-      )
-      if (existsSync(candidate)) {
-        return candidate
-      }
-    }
-  } catch {
-    // Ignore unreadable directories.
-  }
-
-  // 4. Fallback to bundled typescript-api (available in dev) or global npm typescript.
-  try {
-    const req = createRequire(import.meta.url)
-    return req.resolve('typescript-api/lib/tsserver.js')
-  } catch {
-    // Fall through to global npm lookup.
-  }
-
-  const appData = process.env.APPDATA
-  if (appData) {
-    const globalCandidate = path.join(
-      appData,
-      'npm',
-      'node_modules',
-      'typescript',
-      'lib',
-      'tsserver.js'
-    )
-    if (existsSync(globalCandidate)) {
-      return globalCandidate
-    }
-  }
-
-  return null
 }
