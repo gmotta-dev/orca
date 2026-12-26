@@ -1,5 +1,5 @@
 import type { GitHubImageIntake } from '@/components/github/use-github-image-uploads'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ChevronDown,
   GitMerge,
@@ -89,6 +89,8 @@ export type CreateHostedReviewComposerProps = {
   onCancelGenerate: () => void
   onPrimaryAction: (stacked: boolean) => void
   onDropdownAction?: (kind: DropdownActionKind) => void
+  labelsField?: React.ReactNode
+  onStackedChange?: (stacked: boolean) => void
 }
 
 export function CreateHostedReviewComposer({
@@ -127,7 +129,9 @@ export function CreateHostedReviewComposer({
   onGenerate,
   onCancelGenerate,
   onPrimaryAction,
-  onDropdownAction
+  onDropdownAction,
+  labelsField,
+  onStackedChange
 }: CreateHostedReviewComposerProps): React.JSX.Element {
   const t = useTranslate()
   const copy = localizedHostedReviewCopy(resolveSupportedHostedReviewCopyProvider(provider), t)
@@ -149,6 +153,9 @@ export function CreateHostedReviewComposer({
   const setStacked = (enabled: boolean): void => {
     setStackSelection({ key: stackSelectionKey ?? '', enabled })
   }
+  useEffect(() => {
+    onStackedChange?.(effectiveStacked)
+  }, [effectiveStacked, onStackedChange])
   const strippedBranch = normalizeHostedReviewHeadRef(branch)
   const baseSameAsBranch = hostedReviewBaseMatchesHead(base, branch)
   const createDisabled =
@@ -292,6 +299,7 @@ export function CreateHostedReviewComposer({
           normalizedBase={normalizedBase}
           strippedBranch={strippedBranch}
           baseSameAsBranch={baseSameAsBranch}
+          labelsField={labelsField}
         />
 
         <div className={RIGHT_SIDEBAR_SPLIT_ACTION_ROW_CLASS}>

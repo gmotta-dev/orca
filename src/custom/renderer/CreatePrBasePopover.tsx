@@ -3,7 +3,6 @@ import { ArrowRight, GitPullRequestArrow } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { CreateFromPicker } from '@/components/repo/CreateFromPicker'
-import { useRepoMap } from '@/store/repos/use-repository-catalog'
 import { useWorktreesForRepo } from '@/store/slices/worktrees/listing/use-worktree-catalog'
 import { appStoreActions } from '@/store/actions'
 import { getRepoExecutionHostId } from '../../shared/execution-host/execution-host'
@@ -14,62 +13,90 @@ import {
 } from '../../shared/source-control/hosted-review/hosted-review-refs'
 import type { PrimaryAction } from '@/components/right-sidebar/source-control/review/source-control-primary-action-types'
 import { PrimaryActionTooltip } from '@/components/right-sidebar/source-control/review/source-control-primary-action-tooltip'
+import type { HostedReviewProvider } from '../../shared/source-control/hosted-review/hosted-review-contracts'
+import type { Repo } from '../../shared/repository/repo-types'
+import { PrLabelsField } from './PrLabelsField'
+import { usePrStacked } from './pr-create-options-store'
 import { toast } from 'sonner'
 
-type CreatePrBasePopoverProps = {
-  action: PrimaryAction
-  repoId: string
+export type CreatePrPopoverProps = {
+  scope: string
+  repo: Repo
+  provider: HostedReviewProvider
   headBranch: string
   defaultBaseRef: string | null
-  onConfirm: (baseRef: string) => void
+  /** The PR form below, when shown: the popover edits its base and submits its fields. */
+  composer: {
+    base: string
+    setBase: (base: string) => void
+    repoDefaultBase: string | null
+    blocked: boolean
+  } | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onConfirm: (choice: { baseRef: string; stacked: boolean }) => void
 }
 
-/**
- * Confirmation popover for the Source Control header Create PR button so unattended
- * PR creation always shows and lets the user pick the target base branch first.
- */
+/** The header Create PR button: always confirms the target branch and labels before creating. */
 export function CreatePrBasePopover({
   action,
-  repoId,
+  scope,
+  repo,
+  provider,
   headBranch,
   defaultBaseRef,
+  composer,
+  open,
+  onOpenChange,
   onConfirm
-}: CreatePrBasePopoverProps): React.JSX.Element {
-  const [open, setOpen] = useState(false)
-  const [selectedBase, setSelectedBase] = useState<string>(defaultBaseRef ?? '')
-  const repoMap = useRepoMap()
-  const repo = repoMap.get(repoId)
+}: CreatePrPopoverProps & { action: PrimaryAction }): React.JSX.Element {
+  const [pickedBase, setPickedBase] = useState<string | null>(null)
+  const repoId = repo.id
+  const repoMap = useMemo(() => new Map([[repo.id, repo]]), [repo])
   const repoWorktrees = useWorktreesForRepo(repoId)
   const updateRepo = appStoreActions.updateRepo
+  const composerStacked = usePrStacked(scope)
+  const stacked = composer !== null && composerStacked
 
-  useEffect(() => {
-    if (open) {
-      setSelectedBase(defaultBaseRef ?? '')
+  // The open flag outlives this button, so a hidden popover must not reopen by itself later.
+  useEffect(() => () => onOpenChange(false), [onOpenChange])
+
+  const handleOpenChange = (next: boolean): void => {
+    if (!next) {
+      setPickedBase(null)
     }
-  }, [open, defaultBaseRef])
+    onOpenChange(next)
+  }
+  const selectedBase = composer ? composer.base : (pickedBase ?? defaultBaseRef ?? '')
+  const effectiveSelected = selectedBase.trim()
+  const strippedHead = normalizeHostedReviewHeadRef(headBranch)
+  const baseLabel = effectiveSelected ? hostedReviewBaseLabel(effectiveSelected) : ''
+  const baseSameAsHead = Boolean(
+    effectiveSelected && hostedReviewBaseMatchesHead(effectiveSelected, headBranch)
+  )
+  const confirmDisabled =
+    action.disabled || !effectiveSelected || baseSameAsHead || composer?.blocked === true
 
-  const effectiveSelected = selectedBase.trim() || defaultBaseRef?.trim() || ''
-  const strippedHead = useMemo(() => normalizeHostedReviewHeadRef(headBranch), [headBranch])
-  const baseLabel = useMemo(
-    () => (effectiveSelected ? hostedReviewBaseLabel(effectiveSelected) : ''),
-    [effectiveSelected]
-  )
-  const baseSameAsHead = useMemo(
-    () => Boolean(effectiveSelected && hostedReviewBaseMatchesHead(effectiveSelected, headBranch)),
-    [effectiveSelected, headBranch]
-  )
-  const confirmDisabled = action.disabled || !effectiveSelected || baseSameAsHead
+  const handleBaseChange = (next: string): void => {
+    // The picker reports its "project default" row as an empty value.
+    const base = next || repo.worktreeBaseRef || composer?.repoDefaultBase || defaultBaseRef || ''
+    if (composer) {
+      composer.setBase(base)
+    } else {
+      setPickedBase(base)
+    }
+  }
 
   const handleConfirm = (): void => {
     if (confirmDisabled) {
       return
     }
-    setOpen(false)
-    onConfirm(effectiveSelected)
+    setPickedBase(null)
+    onConfirm({ baseRef: effectiveSelected, stacked })
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open && !action.disabled} onOpenChange={handleOpenChange}>
       <PrimaryActionTooltip action={action} side="bottom">
         <span className="inline-flex shrink-0">
           <PopoverTrigger asChild>
@@ -84,7 +111,13 @@ export function CreatePrBasePopover({
           </PopoverTrigger>
         </span>
       </PrimaryActionTooltip>
-      <PopoverContent align="end" sideOffset={6} className="w-72 p-3 space-y-3">
+      <PopoverContent
+        align="end"
+        sideOffset={6}
+        className="w-72 p-3 space-y-3"
+        // A closing menu returns focus to its trigger and would dismiss the popover it just opened.
+        onFocusOutside={(event) => event.preventDefault()}
+      >
         <div className="space-y-1">
           <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
             <GitPullRequestArrow className="size-3.5 text-muted-foreground shrink-0" />
@@ -115,13 +148,13 @@ export function CreatePrBasePopover({
             worktrees={repoWorktrees}
             value={selectedBase}
             compact
-            triggerClassName="w-full justify-between"
-            onValueChange={(nextBase) => setSelectedBase(nextBase)}
+            triggerClassName="w-full max-w-none justify-between"
+            onValueChange={handleBaseChange}
             onSetDefault={async (nextBase) => {
               const updated = await updateRepo(
                 repoId,
                 { worktreeBaseRef: nextBase },
-                repo ? { hostId: getRepoExecutionHostId(repo) } : undefined
+                { hostId: getRepoExecutionHostId(repo) }
               )
               if (!updated) {
                 toast.error('Could not update the project default branch. Try again.')
@@ -135,8 +168,20 @@ export function CreatePrBasePopover({
           ) : null}
         </div>
 
+        {provider === 'github' ? <PrLabelsField repo={repo} branch={headBranch} /> : null}
+
+        {composer ? (
+          <p className="text-[11px] text-muted-foreground">
+            {composer.blocked
+              ? 'Finish the title and image uploads in the form below first.'
+              : stacked
+                ? 'Uses the title, description and stack chosen in the form below.'
+                : 'Uses the title and description from the form below.'}
+          </p>
+        ) : null}
+
         <div className="flex items-center justify-end gap-1.5 pt-0.5">
-          <Button type="button" variant="ghost" size="xs" onClick={() => setOpen(false)}>
+          <Button type="button" variant="ghost" size="xs" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
           <Button

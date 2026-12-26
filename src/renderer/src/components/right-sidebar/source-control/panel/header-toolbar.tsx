@@ -11,6 +11,7 @@ import {
   CreatePrHeaderButton,
   SuppressedGitHubPRToolbar
 } from './header-review-actions'
+import type { CreatePrPopoverProps } from '../../../../../../custom/renderer/CreatePrBasePopover'
 import { SourceControlBranchContextRow } from './branch-context-row'
 import {
   SourceControlHeaderOverflowMenu,
@@ -29,10 +30,8 @@ import {
 type SourceControlHeaderToolbarProps = SourceControlFileFilterProps & {
   visibleCreatePrHeaderAction: PrimaryAction | null
   hostedReview: HostedReviewInfo | null
-  onCreatePrHeaderClick: (baseRef?: string) => void
-  createPrRepoId?: string | null
-  createPrHeadBranch?: string
-  createPrDefaultBaseRef?: string | null
+  onCreatePrHeaderClick: () => void
+  createPrPopover?: CreatePrPopoverProps | null
   onOpenHostedReviewInChecks: () => void
   suppressedGitHubPRNumber: number | null
   onRelinkSuppressedGitHubPR: () => void
@@ -58,9 +57,7 @@ export function SourceControlHeaderToolbar({
   visibleCreatePrHeaderAction,
   hostedReview,
   onCreatePrHeaderClick,
-  createPrRepoId,
-  createPrHeadBranch,
-  createPrDefaultBaseRef,
+  createPrPopover,
   onOpenHostedReviewInChecks,
   suppressedGitHubPRNumber,
   onRelinkSuppressedGitHubPR,
@@ -94,9 +91,7 @@ export function SourceControlHeaderToolbar({
     <CreatePrHeaderButton
       action={visibleCreatePrHeaderAction}
       onClick={onCreatePrHeaderClick}
-      repoId={createPrRepoId}
-      headBranch={createPrHeadBranch}
-      defaultBaseRef={createPrDefaultBaseRef}
+      popover={createPrPopover}
     />
   ) : null
 

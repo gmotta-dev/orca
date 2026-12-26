@@ -84,6 +84,14 @@ export function useSourceControlCreatePrIntentReview({
         composerBaseRef: prBase
       }).trim()
       const baseBranch = stripBaseRef(base)
+      // Eligibility swaps a base missing on the remote for the default; never retarget an explicit pick.
+      if (token.explicitBaseRef && token.baseRef && stripBaseRef(token.baseRef) !== baseBranch) {
+        setCreatePrIntentNotice(operationStore, {
+          tone: 'destructive',
+          message: `Base branch "${stripBaseRef(token.baseRef)}" is not on the remote. Push it or choose another base.`
+        })
+        return false
+      }
       if (!baseBranch || hostedReviewBaseMatchesHead(base, token.branch)) {
         setCreatePrIntentNotice(operationStore, {
           tone: 'destructive',

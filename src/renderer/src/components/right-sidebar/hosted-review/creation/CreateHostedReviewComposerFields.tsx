@@ -47,6 +47,7 @@ type CreateHostedReviewComposerFieldsProps = {
   normalizedBase: string
   strippedBranch: string
   baseSameAsBranch: boolean
+  labelsField?: React.ReactNode
 }
 
 export function CreateHostedReviewComposerFields({
@@ -77,7 +78,8 @@ export function CreateHostedReviewComposerFields({
   generating,
   normalizedBase,
   strippedBranch,
-  baseSameAsBranch
+  baseSameAsBranch,
+  labelsField
 }: CreateHostedReviewComposerFieldsProps): React.JSX.Element {
   const t = useTranslate()
   // Own editing state here so stack options step aside while base results would overlap them.
@@ -162,6 +164,8 @@ export function CreateHostedReviewComposerFields({
         strippedBranch={strippedBranch}
         baseSameAsBranch={baseSameAsBranch}
       />
+
+      {labelsField}
 
       <div className="space-y-2.5">
         {stackParentReview && !baseEditing ? (

@@ -8,7 +8,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { useTranslate } from '@/i18n/use-translate'
 import { PrimaryActionTooltip } from '../review/source-control-primary-action-tooltip'
 import { HostedReviewHeaderLink } from '../review/hosted-review-header-chrome'
-import { CreatePrBasePopover } from '../../../../../../custom/renderer/CreatePrBasePopover'
+import {
+  CreatePrBasePopover,
+  type CreatePrPopoverProps
+} from '../../../../../../custom/renderer/CreatePrBasePopover'
 
 export function HostedReviewToolbarLink({
   review,
@@ -30,26 +33,14 @@ export function HostedReviewToolbarLink({
 export function CreatePrHeaderButton({
   action,
   onClick,
-  repoId,
-  headBranch,
-  defaultBaseRef
+  popover
 }: {
   action: PrimaryAction
-  onClick: (baseRef?: string) => void
-  repoId?: string | null
-  headBranch?: string
-  defaultBaseRef?: string | null
+  onClick: () => void
+  popover?: CreatePrPopoverProps | null
 }): React.JSX.Element {
-  if (action.kind === 'create_pr_intent' && repoId) {
-    return (
-      <CreatePrBasePopover
-        action={action}
-        repoId={repoId}
-        headBranch={headBranch ?? ''}
-        defaultBaseRef={defaultBaseRef ?? null}
-        onConfirm={(baseRef) => onClick(baseRef)}
-      />
-    )
+  if (popover) {
+    return <CreatePrBasePopover key={popover.scope} action={action} {...popover} />
   }
   return (
     <PrimaryActionTooltip action={action} side="bottom">

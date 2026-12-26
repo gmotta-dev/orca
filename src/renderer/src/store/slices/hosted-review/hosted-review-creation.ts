@@ -17,6 +17,7 @@ import {
   findHostedReviewRepoByPath,
   hostedReviewRepoOwnerTarget
 } from './hosted-review-cache-state'
+import { withPrLabels } from '../../../../../custom/renderer/pr-label-creation'
 
 async function callHostedReviewCreation<T>(
   target: Extract<RuntimeClientTarget, { kind: 'environment' }>,
@@ -47,7 +48,7 @@ async function callHostedReviewCreation<T>(
 export function createHostedReviewCreation(
   get: () => AppState
 ): Pick<HostedReviewSlice, 'createHostedReview' | 'createStackedHostedReview'> {
-  return {
+  return withPrLabels(get, {
     createHostedReview: async (repoPath, input) => {
       const repo = findHostedReviewRepoByPath(
         get().repos,
@@ -115,5 +116,5 @@ export function createHostedReviewCreation(
         ...hostedReviewInput
       })
     }
-  }
+  })
 }

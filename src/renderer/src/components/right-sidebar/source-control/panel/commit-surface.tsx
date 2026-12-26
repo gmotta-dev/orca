@@ -1,6 +1,12 @@
+import { useCallback } from 'react'
 import { useStore } from 'zustand'
 import { githubCreationImageUploadAddress } from '@/components/github/github-creation-image-upload-address'
 import { CreateHostedReviewComposer } from '../../hosted-review/creation/CreateHostedReviewComposer'
+import { PrLabelsField } from '../../../../../../custom/renderer/PrLabelsField'
+import {
+  prCreateScope,
+  setPrStacked
+} from '../../../../../../custom/renderer/pr-create-options-store'
 import { CommitArea } from '../commit/commit-area'
 import { localizedDivergedTwinsNextStep } from '../review/source-control-primary-action'
 import type { SourceControlPanelReadyProps } from './panel-props'
@@ -85,6 +91,11 @@ export function SourceControlCommitSurface({
     operationView
   } = model
   const commitMessage = useStore(operationView, (s) => s.draft)
+  const prScope = prCreateScope(activeRepo, branchName)
+  const handleStackedChange = useCallback(
+    (stacked: boolean) => setPrStacked(prScope, stacked),
+    [prScope]
+  )
   const upstreamName = remoteStatusForActions?.upstreamName
   const divergedTwinsNotice = divergedTwinsNextStep
     ? localizedDivergedTwinsNextStep(divergedTwinsNextStep, upstreamName)
@@ -142,6 +153,16 @@ export function SourceControlCommitSurface({
         onPrimaryAction={(stacked) => {
           void handleCreatePullRequest(stacked)
         }}
+        labelsField={
+          hostedReviewCreateProvider === 'github' ? (
+            <PrLabelsField
+              repo={activeRepo}
+              branch={branchName}
+              disabled={isCreatingPr || prGenerating}
+            />
+          ) : null
+        }
+        onStackedChange={handleStackedChange}
         onDropdownAction={handleActionInvoke}
       />
     )

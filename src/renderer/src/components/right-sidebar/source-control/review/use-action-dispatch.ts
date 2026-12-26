@@ -1,5 +1,5 @@
 import type React from 'react'
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import type { DropdownActionKind } from '../../../../../../shared/source-control/dropdown/source-control-dropdown-item-types'
 import type { SourceControlCommitAction } from '../commit/use-commit-action'
 import { handleSourceControlCommitShortcut } from '../commit/commit-shortcut'
@@ -11,6 +11,8 @@ import type { SourceControlActionModel } from './use-action-model'
 import type { SourceControlHostedReviewCreation } from './use-hosted-review-creation'
 import type { CreatePrIntentRunOptions } from './use-create-pr-intent-run'
 import type { HostedReviewCreationEligibility } from '../../../../../../shared/source-control/hosted-review/hosted-review-contracts'
+
+export type CreatePrHeaderChoice = { baseRef: string; stacked: boolean }
 
 /** Share the in-flight guard across primary/dropdown/header actions and the commit shortcut. */
 export function useSourceControlActionDispatch({
@@ -46,6 +48,27 @@ export function useSourceControlActionDispatch({
   runCreatePrIntent: (options?: CreatePrIntentRunOptions) => Promise<void>
   runRemoteAction: SourceControlCommitFlows['runRemoteAction']
 }) {
+  const [createPrPopover, setCreatePrPopover] = useState<{
+    runOptions?: CreatePrIntentRunOptions
+  } | null>(null)
+  const setCreatePrPopoverOpen = useCallback(
+    (open: boolean): void => setCreatePrPopover(open ? {} : null),
+    []
+  )
+  const headerOffersIntent =
+    createPrHeaderAction?.kind === 'create_pr_intent' && !createPrHeaderAction.disabled
+  // Menu and commit-button creates confirm base and labels in the same header popover.
+  const chooseThenCreatePr = useCallback(
+    (runOptions?: CreatePrIntentRunOptions): void => {
+      if (headerOffersIntent) {
+        setCreatePrPopover({ runOptions })
+        return
+      }
+      void runCreatePrIntent(runOptions)
+    },
+    [headerOffersIntent, runCreatePrIntent]
+  )
+
   const handleActionInvoke = useCallback(
     (kind: DropdownActionKind): void => {
       if (prGenerating || isCreatingPr || isCreatePrIntentInFlight) {
@@ -74,13 +97,13 @@ export function useSourceControlActionDispatch({
           // Unpushed commits only need a plain push, so push and then create instead of refusing.
           // Never escalate to Force Push if the branch was rewritten after the menu rendered.
           if (hostedReviewCreation?.blockedReason === 'needs_push') {
-            void runCreatePrIntent({ allowForcePush: false })
+            chooseThenCreatePr({ allowForcePush: false })
             return
           }
           void handleCreatePullRequest()
           return
         case 'push_create_pr':
-          void runCreatePrIntent()
+          chooseThenCreatePr()
           return
         case 'push':
         case 'force_push':
@@ -103,7 +126,7 @@ export function useSourceControlActionDispatch({
       isCreatingPr,
       isCreatePrIntentInFlight,
       prGenerating,
-      runCreatePrIntent,
+      chooseThenCreatePr,
       runCompoundCommitAction,
       runRemoteAction
     ]
@@ -127,14 +150,14 @@ export function useSourceControlActionDispatch({
         handleActionInvoke(primaryAction.kind)
         return
       case 'create_pr_intent':
-        void runCreatePrIntent()
+        chooseThenCreatePr()
     }
   }, [
     handleActionInvoke,
     handleStageAllPrimary,
     primaryAction.kind,
     primaryAction.requiresForceWithLease,
-    runCreatePrIntent
+    chooseThenCreatePr
   ])
 
   const handleSourceControlKeyDown = useCallback(
@@ -145,22 +168,29 @@ export function useSourceControlActionDispatch({
   )
 
   const handleCreatePrHeaderClick = useCallback(
-    (baseRef?: string): void => {
+    (choice?: CreatePrHeaderChoice): void => {
+      const runOptions = createPrPopover?.runOptions
+      setCreatePrPopover(null)
       if (!createPrHeaderAction || createPrHeaderAction.disabled) {
         return
       }
       if (createPrHeaderAction.kind === 'create_pr') {
-        void handleCreatePullRequest()
+        void handleCreatePullRequest(choice?.stacked === true)
         return
       }
       if (createPrHeaderAction.kind === 'create_pr_intent') {
-        void runCreatePrIntent(baseRef ? { baseRef } : undefined)
+        void runCreatePrIntent({
+          ...runOptions,
+          ...(choice?.baseRef ? { baseRef: choice.baseRef } : {})
+        })
       }
     },
-    [createPrHeaderAction, handleCreatePullRequest, runCreatePrIntent]
+    [createPrHeaderAction, createPrPopover, handleCreatePullRequest, runCreatePrIntent]
   )
 
   return {
+    createPrPopoverOpen: createPrPopover !== null,
+    setCreatePrPopoverOpen,
     handleActionInvoke,
     handleCreatePrHeaderClick,
     handlePrimaryClick,

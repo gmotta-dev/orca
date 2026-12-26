@@ -20,6 +20,7 @@ import { isEmbeddedSourceControlCard, useSourceControlScope } from './worktree-s
 import { SourceControlViewModeToggle } from './view-mode-toggle'
 import { SourceControlOperationRow } from './panel-operation-row'
 import { ProjectSecretsMissingBanner } from './ProjectSecretsMissingBanner'
+import { prCreateScope } from '../../../../../../custom/renderer/pr-create-options-store'
 import {
   handleSourceControlListKeyDown,
   SOURCE_CONTROL_PANEL_ATTR
@@ -114,6 +115,29 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
     onFilterExpandedChange: setFilterExpanded
   }
 
+  // A blocked Create PR keeps its plain button, whose click explains the blocker.
+  const createPrPopover =
+    directCreatePrAction || visibleCreatePrHeaderAction?.kind === 'create_pr_intent'
+      ? {
+          scope: prCreateScope(props.activeRepo, branchName),
+          repo: props.activeRepo,
+          provider: model.hostedReviewCreateProvider,
+          headBranch: branchName,
+          defaultBaseRef: model.effectiveBaseRef,
+          composer: directCreatePrAction
+            ? {
+                base: model.prBase,
+                setBase: model.setPrBase,
+                repoDefaultBase: model.prRepoDefaultBaseRef,
+                blocked: model.prImageUploadPending || model.prTitle.trim().length === 0
+              }
+            : null,
+          open: model.createPrPopoverOpen,
+          onOpenChange: model.setCreatePrPopoverOpen,
+          onConfirm: handleCreatePrHeaderClick
+        }
+      : null
+
   // Sits under the commit composer, so it renders inside the scrolling content.
   const fileListHeader = isGitHistoryVisible ? (
     <SourceControlChangeScopeBar
@@ -168,13 +192,10 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
             ) : undefined
           }
           {...filter}
-          // The full PR composer below already has its own Create PR.
-          visibleCreatePrHeaderAction={directCreatePrAction ? null : visibleCreatePrHeaderAction}
+          visibleCreatePrHeaderAction={visibleCreatePrHeaderAction}
           hostedReview={hostedReview}
-          onCreatePrHeaderClick={handleCreatePrHeaderClick}
-          createPrRepoId={props.activeRepo.id}
-          createPrHeadBranch={branchName}
-          createPrDefaultBaseRef={model.effectiveBaseRef}
+          onCreatePrHeaderClick={() => handleCreatePrHeaderClick()}
+          createPrPopover={createPrPopover}
           onOpenHostedReviewInChecks={openHostedReviewInChecks}
           suppressedGitHubPRNumber={
             suppressedGitHubPRState?.status === 'matched' ? suppressedGitHubPRState.number : null

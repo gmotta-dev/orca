@@ -3,6 +3,7 @@ import React from 'react'
 import { Button } from '@/components/ui/button'
 import { DetachedHeadBadge } from '@/components/source-control/DetachedHeadBadge'
 import { CreateHostedReviewComposer } from '../../hosted-review/creation/CreateHostedReviewComposer'
+import { ChecksPrLabelsField } from '../../../../../../custom/renderer/PrLabelsField'
 import {
   getChecksPanelReviewState,
   checksPanelDivergedTwins,
@@ -335,6 +336,7 @@ export function ChecksPanelEmptyContent({
               onGenerate={() => void handleGeneratePullRequestFields()}
               onCancelGenerate={handleCancelGeneratePullRequestFields}
               onPrimaryAction={(stacked) => void handleCreatePullRequest(stacked)}
+              labelsField={<ChecksPrLabelsField model={model} branch={branch} />}
             />
           </div>
         ) : null}
