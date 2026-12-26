@@ -34,6 +34,7 @@ const REQUEST_TIMEOUT_MS = 45_000
 
 export class TsServerProcess {
   private readonly worktreePath: string
+  private readonly tsServerScript?: string
   private child: ChildProcessWithoutNullStreams | null = null
   private seq = 0
   private pending = new Map<number, PendingRequest>()
@@ -42,8 +43,9 @@ export class TsServerProcess {
   private lastUsedAt = Date.now()
   private disposed = false
 
-  constructor(worktreePath: string) {
+  constructor(worktreePath: string, tsServerScript?: string) {
     this.worktreePath = path.resolve(worktreePath)
+    this.tsServerScript = tsServerScript
   }
 
   getLastUsedAt(): number {
@@ -56,7 +58,7 @@ export class TsServerProcess {
       return this.child
     }
 
-    const child = spawnTsServerChild(this.worktreePath, hintFilePath)
+    const child = spawnTsServerChild(this.worktreePath, hintFilePath, this.tsServerScript)
     this.child = child
     this.stdoutBuffer = Buffer.alloc(0)
     this.syncedContent.clear()
@@ -175,8 +177,8 @@ export class TsServerProcess {
       this.lastUsedAt = Date.now()
       return
     }
-    this.syncedContent.set(normalized, content)
     this.sendNotification('open', buildTsOpenArgs(this.worktreePath, filePath, content), filePath)
+    this.syncedContent.set(normalized, content)
   }
 
   closeFile(filePath: string): void {

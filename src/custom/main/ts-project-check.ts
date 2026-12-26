@@ -1,12 +1,12 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process'
 import { existsSync, readdirSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import path from 'node:path'
 import type {
   TsProjectCheckError,
   TsProjectCheckParams,
   TsProjectCheckResult
 } from '../shared/ts-navigation-types'
+import { resolveTscBin } from './ts-workspace-resolver'
 
 const CHECK_TIMEOUT_MS = 60_000
 const MAX_ERRORS = 500
@@ -29,28 +29,6 @@ const activeChecksByRoot = new Map<string, ChildProcessWithoutNullStreams[]>()
 
 const TSC_PAREN_RE = /^(.+)\((\d+),(\d+)\):\s+(error|warning)\s+(TS\d+):\s+(.+)$/
 const TSC_COLON_RE = /^(.+):(\d+):(\d+)\s+-\s+(error|warning)\s+(TS\d+):\s+(.+)$/
-
-function resolveTscBin(startDir: string): string | null {
-  let currentDir = path.resolve(startDir)
-  for (let depth = 0; depth < 6; depth += 1) {
-    const candidate = path.join(currentDir, 'node_modules', 'typescript', 'bin', 'tsc')
-    if (existsSync(candidate)) {
-      return candidate
-    }
-    const parentDir = path.dirname(currentDir)
-    if (parentDir === currentDir) {
-      break
-    }
-    currentDir = parentDir
-  }
-
-  try {
-    const req = createRequire(import.meta.url)
-    return req.resolve('typescript-api/bin/tsc')
-  } catch {
-    return null
-  }
-}
 
 function findTsConfigPaths(root: string): string[] {
   const rootConfig = path.join(root, 'tsconfig.json')

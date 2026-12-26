@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import type {
   TsNavCloseFileParams,
@@ -13,43 +14,116 @@ import type {
   TsNavSyncFileParams
 } from '../shared/ts-navigation-types'
 import { TsServerProcess } from './ts-server-process'
+import { resolveCanonicalTsServerPath, resolveTsServerScript } from './ts-workspace-resolver'
 
-const MAX_ACTIVE_SERVERS = 3
+const MAX_ACTIVE_SERVERS = 4
+const SCRIPT_CACHE_TTL_MS = 5_000
+const MAX_SCRIPT_CACHE_ENTRIES = 200
 
-function normalizeWorktreeKey(worktreePath: string): string {
-  const resolved = path.resolve(worktreePath)
+type ServerEntry = {
+  worktreeKey: string
+  scriptPath: string
+  process: TsServerProcess
+}
+
+type ScriptCacheEntry = {
+  scriptPath: string | null
+  canonicalKey: string | null
+  expiresAt: number
+}
+
+function normalizePathKey(targetPath: string): string {
+  const resolved = path.resolve(targetPath)
   return process.platform === 'win32' ? resolved.toLowerCase() : resolved
 }
 
-export class TsNavigationManager {
-  private readonly servers = new Map<string, TsServerProcess>()
+export type TsServerProcessFactory = (
+  worktreePath: string,
+  tsServerScript: string
+) => TsServerProcess
 
-  private getOrCreateServer(worktreePath: string): TsServerProcess {
-    const key = normalizeWorktreeKey(worktreePath)
-    const existing = this.servers.get(key)
-    if (existing) {
-      return existing
+export class TsNavigationManager {
+  private readonly servers = new Map<string, ServerEntry>()
+  private readonly scriptCache = new Map<string, ScriptCacheEntry>()
+  private readonly createServerProcess: TsServerProcessFactory
+
+  constructor(createServerProcess?: TsServerProcessFactory) {
+    this.createServerProcess =
+      createServerProcess ?? ((worktreePath, script) => new TsServerProcess(worktreePath, script))
+  }
+
+  private resolveServerScriptCached(
+    worktreePath: string,
+    filePath: string
+  ): { scriptPath: string; canonicalKey: string } | null {
+    const worktreeKey = normalizePathKey(worktreePath)
+    const dirKey = normalizePathKey(path.dirname(path.resolve(filePath)))
+    const cacheKey = `${worktreeKey}::${dirKey}`
+    const now = Date.now()
+    const cached = this.scriptCache.get(cacheKey)
+    if (
+      cached &&
+      now < cached.expiresAt &&
+      (cached.scriptPath === null || existsSync(cached.scriptPath))
+    ) {
+      return cached.scriptPath && cached.canonicalKey
+        ? { scriptPath: cached.scriptPath, canonicalKey: cached.canonicalKey }
+        : null
     }
 
-    // Evict least-recently-used server when exceeding cap to bound memory across worktrees.
+    const scriptPath = resolveTsServerScript(worktreePath, filePath)
+    const canonicalKey = scriptPath
+      ? normalizePathKey(resolveCanonicalTsServerPath(scriptPath))
+      : null
+
+    if (this.scriptCache.size >= MAX_SCRIPT_CACHE_ENTRIES) {
+      this.scriptCache.clear()
+    }
+    this.scriptCache.set(cacheKey, {
+      scriptPath,
+      canonicalKey,
+      expiresAt: now + SCRIPT_CACHE_TTL_MS
+    })
+
+    return scriptPath && canonicalKey ? { scriptPath, canonicalKey } : null
+  }
+
+  private getOrCreateServer(worktreePath: string, filePath: string): TsServerProcess | null {
+    const resolved = this.resolveServerScriptCached(worktreePath, filePath)
+    if (!resolved) {
+      return null
+    }
+
+    const worktreeKey = normalizePathKey(worktreePath)
+    const key = `${worktreeKey}::${resolved.canonicalKey}`
+    const existing = this.servers.get(key)
+    if (existing) {
+      return existing.process
+    }
+
+    // Evict least-recently-used server when exceeding cap to bound memory across worktrees/versions.
     if (this.servers.size >= MAX_ACTIVE_SERVERS) {
       let oldestKey: string | null = null
       let oldestTime = Number.POSITIVE_INFINITY
-      for (const [candidateKey, server] of this.servers.entries()) {
-        const lastUsed = server.getLastUsedAt()
+      for (const [candidateKey, entry] of this.servers.entries()) {
+        const lastUsed = entry.process.getLastUsedAt()
         if (lastUsed < oldestTime) {
           oldestTime = lastUsed
           oldestKey = candidateKey
         }
       }
       if (oldestKey !== null) {
-        this.servers.get(oldestKey)?.dispose()
+        this.servers.get(oldestKey)?.process.dispose()
         this.servers.delete(oldestKey)
       }
     }
 
-    const created = new TsServerProcess(worktreePath)
-    this.servers.set(key, created)
+    const created = this.createServerProcess(worktreePath, resolved.scriptPath)
+    this.servers.set(key, {
+      worktreeKey,
+      scriptPath: resolved.scriptPath,
+      process: created
+    })
     return created
   }
 
@@ -57,15 +131,29 @@ export class TsNavigationManager {
     if (!params.worktreePath || !params.filePath) {
       return
     }
-    this.getOrCreateServer(params.worktreePath).syncFile(params.filePath, params.content)
+    const server = this.getOrCreateServer(params.worktreePath, params.filePath)
+    if (!server) {
+      return
+    }
+    const worktreeKey = normalizePathKey(params.worktreePath)
+    for (const entry of this.servers.values()) {
+      if (entry.worktreeKey === worktreeKey && entry.process !== server) {
+        entry.process.closeFile(params.filePath)
+      }
+    }
+    server.syncFile(params.filePath, params.content)
   }
 
   closeFile(params: TsNavCloseFileParams): void {
     if (!params.worktreePath || !params.filePath) {
       return
     }
-    const key = normalizeWorktreeKey(params.worktreePath)
-    this.servers.get(key)?.closeFile(params.filePath)
+    const worktreeKey = normalizePathKey(params.worktreePath)
+    for (const entry of this.servers.values()) {
+      if (entry.worktreeKey === worktreeKey) {
+        entry.process.closeFile(params.filePath)
+      }
+    }
   }
 
   async getDefinition(params: TsNavPositionParams): Promise<TsNavDefinitionResult> {
@@ -73,7 +161,8 @@ export class TsNavigationManager {
       return { locations: [] }
     }
     try {
-      return await this.getOrCreateServer(params.worktreePath).getDefinition(params)
+      const server = this.getOrCreateServer(params.worktreePath, params.filePath)
+      return server ? await server.getDefinition(params) : { locations: [] }
     } catch {
       return { locations: [] }
     }
@@ -84,7 +173,8 @@ export class TsNavigationManager {
       return { locations: [] }
     }
     try {
-      return await this.getOrCreateServer(params.worktreePath).getReferences(params)
+      const server = this.getOrCreateServer(params.worktreePath, params.filePath)
+      return server ? await server.getReferences(params) : { locations: [] }
     } catch {
       return { locations: [] }
     }
@@ -95,7 +185,8 @@ export class TsNavigationManager {
       return null
     }
     try {
-      return await this.getOrCreateServer(params.worktreePath).getHover(params)
+      const server = this.getOrCreateServer(params.worktreePath, params.filePath)
+      return server ? await server.getHover(params) : null
     } catch {
       return null
     }
@@ -106,7 +197,8 @@ export class TsNavigationManager {
       return { items: [], isIncomplete: false }
     }
     try {
-      return await this.getOrCreateServer(params.worktreePath).getCompletions(params)
+      const server = this.getOrCreateServer(params.worktreePath, params.filePath)
+      return server ? await server.getCompletions(params) : { items: [], isIncomplete: false }
     } catch {
       return { items: [], isIncomplete: false }
     }
@@ -119,7 +211,8 @@ export class TsNavigationManager {
       return null
     }
     try {
-      return await this.getOrCreateServer(params.worktreePath).getCompletionDetail(params)
+      const server = this.getOrCreateServer(params.worktreePath, params.filePath)
+      return server ? await server.getCompletionDetail(params) : null
     } catch {
       return null
     }
@@ -130,19 +223,20 @@ export class TsNavigationManager {
       return { diagnostics: [] }
     }
     try {
-      return await this.getOrCreateServer(params.worktreePath).getDiagnostics(
-        params.filePath,
-        params.content
-      )
+      const server = this.getOrCreateServer(params.worktreePath, params.filePath)
+      return server
+        ? await server.getDiagnostics(params.filePath, params.content)
+        : { diagnostics: [] }
     } catch {
       return { diagnostics: [] }
     }
   }
 
   disposeAll(): void {
-    for (const server of this.servers.values()) {
-      server.dispose()
+    for (const entry of this.servers.values()) {
+      entry.process.dispose()
     }
     this.servers.clear()
+    this.scriptCache.clear()
   }
 }
