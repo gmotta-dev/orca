@@ -27,6 +27,18 @@ import { FolderMenuContext, FolderGlyph, folderTint } from './BotFolderMenu'
 import { BOT_ROW_END_CLASS_NAME, BotRowText } from './BotRowText'
 import { BOT_SIDEBAR_ROW_CLASS_NAME } from './BotSidebarRow'
 import type { BotSidebarSelectionEntry as Entry } from './use-bot-sidebar-selection'
+import type { Bot } from '../../../../shared/bot-types'
+import { BotCluster } from '../../../../custom/renderer/BotCluster'
+import type { BotMark } from '../../../../custom/renderer/bot-marks'
+
+/** Custom's rail: the folder draws its bots' faces and opens a menu instead of unfolding. */
+export type BotFolderCluster = {
+  bots: readonly Bot[]
+  mark: BotMark | null
+  working: number
+  open: boolean
+  onOpen: () => void
+}
 
 function FolderActions({ row, context = false }: { row: FolderRow<Entry>; context?: boolean }) {
   const t = useTranslate()
@@ -98,18 +110,30 @@ function FolderSize({ members }: { members: Entry[] }) {
 function FoldedLine({
   members,
   permissions,
+  cluster,
   onReview
 }: {
   members: Entry[]
+  cluster?: BotFolderCluster
   permissions: ReadonlySet<string>
   onReview: (review: FolderReview) => void
 }) {
   const t = useTranslate()
   const { count, waiting } = useFolderAttention(members, permissions)
   if (!count) {
-    return <FolderSize members={members} />
+    return (
+      <>
+        {cluster && cluster.working > 0 && (
+          <span className="shrink-0 whitespace-pre">
+            {t('bots.folders.working', '{{count}} working', { count: cluster.working })}
+            {' · '}
+          </span>
+        )}
+        <FolderSize members={members} />
+      </>
+    )
   }
-  return (
+  const ask = (
     <button
       type="button"
       className="min-w-0 cursor-pointer truncate rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
@@ -123,6 +147,15 @@ function FoldedLine({
         : t('bots.folders.many', '{{count}} need you', { count })}
     </button>
   )
+  return cluster ? (
+    <>
+      {ask}
+      <span className="shrink-0 whitespace-pre">{' · '}</span>
+      <FolderSize members={members} />
+    </>
+  ) : (
+    ask
+  )
 }
 
 export function BotFolderRow({
@@ -132,7 +165,8 @@ export function BotFolderRow({
   onPointerDown,
   dragging,
   filtered,
-  showFilterHint = true
+  showFilterHint = true,
+  cluster
 }: {
   row: FolderRow<Entry>
   permissions: ReadonlySet<string>
@@ -141,6 +175,7 @@ export function BotFolderRow({
   dragging: boolean
   filtered: boolean
   showFilterHint?: boolean
+  cluster?: BotFolderCluster
 }) {
   const t = useTranslate()
   const menu = useContext(FolderMenuContext)
@@ -156,32 +191,38 @@ export function BotFolderRow({
             className={cn(
               BOT_SIDEBAR_ROW_CLASS_NAME,
               BOT_ROW_END_CLASS_NAME.card,
-              'worktree-sidebar-card-hover'
+              'worktree-sidebar-card-hover',
+              cluster?.open && 'bg-worktree-sidebar-accent'
             )}
             data-bot-folder-header=""
+            data-bot-cluster={cluster ? row.id : undefined}
             data-project-group-header-drag-handle={onPointerDown ? '' : undefined}
             onPointerDown={onPointerDown}
-            onClick={() => toggleBotFolder(folder)}
+            onClick={cluster ? cluster.onOpen : () => toggleBotFolder(folder)}
           >
-            <span
-              className={cn(
-                'mr-2 flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md',
-                !(typeof folder.icon !== 'string' && folder.icon.type === 'image') &&
-                  'bg-foreground/[0.06]'
-              )}
-              style={typeof folder.icon === 'string' ? folderTint(folder.color) : undefined}
-            >
-              <FolderGlyph
-                folder={folder}
-                className={
-                  typeof folder.icon === 'string'
-                    ? undefined
-                    : folder.icon.type === 'emoji'
-                      ? 'size-5 text-lg'
-                      : 'size-8 text-sm'
-                }
-              />
-            </span>
+            {cluster && cluster.bots.length > 0 ? (
+              <BotCluster bots={cluster.bots} mark={cluster.mark} className="mr-2 size-8" />
+            ) : (
+              <span
+                className={cn(
+                  'mr-2 flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-md',
+                  !(typeof folder.icon !== 'string' && folder.icon.type === 'image') &&
+                    'bg-foreground/[0.06]'
+                )}
+                style={typeof folder.icon === 'string' ? folderTint(folder.color) : undefined}
+              >
+                <FolderGlyph
+                  folder={folder}
+                  className={
+                    typeof folder.icon === 'string'
+                      ? undefined
+                      : folder.icon.type === 'emoji'
+                        ? 'size-5 text-lg'
+                        : 'size-8 text-sm'
+                  }
+                />
+              </span>
+            )}
             <BotRowText
               fold={{ open: !folder.folded }}
               secondLine={
@@ -199,7 +240,12 @@ export function BotFolderRow({
                     )}
                   >
                     {folder.folded ? (
-                      <FoldedLine members={members} permissions={permissions} onReview={onReview} />
+                      <FoldedLine
+                        members={members}
+                        permissions={permissions}
+                        cluster={cluster}
+                        onReview={onReview}
+                      />
                     ) : (
                       <FolderSize members={members} />
                     )}
@@ -239,7 +285,8 @@ export function BotFolderRow({
                   // A read bot's grey, and an unread one's weight.
                   unread ? 'font-semibold text-foreground' : 'font-normal text-foreground/80'
                 )}
-                aria-expanded={!folder.folded}
+                aria-haspopup={cluster && 'dialog'}
+                aria-expanded={cluster ? cluster.open : !folder.folded}
               >
                 {folder.name}
                 {unread && <span className="sr-only">{t('bots.chats.unread', 'Unread')}</span>}

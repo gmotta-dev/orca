@@ -152,7 +152,8 @@ export function createOpenCombinedDiff(
       const intent = editorPlacementIntent(get, placementId)
       const groupId = resolveEditorOpenTargetGroupId(get(), placementId, options?.targetGroupId)
       set((s) => {
-        const branchEntriesSnapshot = s.gitBranchChangesByWorktree[worktreeId] ?? []
+        const branchEntriesSnapshot =
+          options?.branchEntries ?? s.gitBranchChangesByWorktree[worktreeId] ?? []
         intent.register(id)
         const existing = s.openFiles.find((f) => f.id === id)
         if (existing) {

@@ -76,6 +76,8 @@ export type BotSidebarRowProps = {
   fold?: BotRowFold | null
   /** What the hover card shows, rendered only while it is open. */
   hoverDetails: (keyboardFocus: boolean) => React.ReactNode
+  /** Off where hovering the row opens a menu instead. */
+  hoverCard?: boolean
   /** Optional top-of-menu items (e.g. window actions) rendered before Rename. */
   menuHeader?: React.ReactNode
   /** Rename and Mark Read/Unread lead the menu; these follow. */
@@ -148,6 +150,7 @@ export function BotSidebarRow({
   mark,
   fold = null,
   hoverDetails,
+  hoverCard = true,
   menuHeader = null,
   menuItems,
   menuFooter,
@@ -243,8 +246,8 @@ export function BotSidebarRow({
               The trigger runs to the row's end, so the card always opens past the sidebar's edge as a
               workspace row's does. */}
           <ActivityThreadHoverCardRoot
-            open={hoverOpen && !renaming}
-            enabled={!renaming}
+            open={hoverOpen && hoverCard && !renaming}
+            enabled={hoverCard && !renaming}
             onOpenChange={setHoverOpen}
             closeDelay={120}
             trigger={

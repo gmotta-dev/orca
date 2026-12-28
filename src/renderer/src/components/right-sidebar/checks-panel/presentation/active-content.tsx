@@ -2,7 +2,6 @@ import React from 'react'
 import { DetachedHeadBadge } from '@/components/source-control/DetachedHeadBadge'
 import HostedReviewActions from '../../hosted-review/provider-actions/HostedReviewActions'
 import { GitHubPRStackMap } from '../../hosted-review/provider-actions/GitHubPRStackMap'
-import { ChecksPanelUpdatedAtMetadata } from './checks-panel-updated-at-metadata'
 import { resolveChecksPanelHostedReviewModifierDestination } from '../review-actions/checks-panel-hosted-review-click-routing'
 import { clearPendingPRCommentAiAck } from '../comments/pr-comments-ai-launch-ack'
 import {
@@ -10,7 +9,7 @@ import {
   isBrokenCheck
 } from '../../../../../../shared/source-control/checks/pr-checks-fix-prompt'
 import { PRTriageStrip } from './triage-strip'
-import { ConflictingFilesSection, MergeConflictNotice } from './conflict-summary'
+import { MergeConflictNotice } from './conflict-summary'
 import { ChecksList } from './checks-list'
 import { PRCommentsList } from '../comments/comments-list'
 import { openAnnotationLocation } from '@/components/editor/check-details/actions/check-annotation-open'
@@ -20,6 +19,10 @@ import { ChecksPanelAgentActionDialog } from './agent-action-dialog'
 import { prCommentImageUploadAddresses } from '../comments/pr-comment-image-upload-addresses'
 import { ChecksPanelReviewHeader } from './review-header'
 import { ChecksPanelReviewBranchFlow } from '../../../../../../custom/renderer/ChecksPanelReviewBranchFlow'
+import { PrChangesSections } from '../../../../../../custom/renderer/PrChangesSections'
+import { PrLabelsRow } from '../../../../../../custom/renderer/PrLabelsRow'
+import { PrMergeStatus } from '../../../../../../custom/renderer/PrMergeStatus'
+import { usePrOverview } from '../../../../../../custom/renderer/use-pr-overview'
 import { ChecksPanelReviewTitle } from './review-title'
 import { SummaryOnlyHostedReviewChecks } from './summary-only-review-section'
 
@@ -104,6 +107,7 @@ export function ChecksPanelActiveContent({
     titleSaving,
     setTitleDraft
   } = model
+  const overview = usePrOverview(model)
   if (!activeReview) {
     return null
   }
@@ -111,9 +115,10 @@ export function ChecksPanelActiveContent({
   const reviewShortLabel = activeReview.provider === 'gitlab' ? 'MR' : 'PR'
   // A failed GitLab parent leads even when its partial job list passes; failed jobs keep their Fix.
   const shouldShowReviewTriageStrip =
-    activeConflictReview !== null ||
     (gitLabPipelineCheck !== null && isBrokenCheck(gitLabPipelineCheck)) ||
     getBrokenChecks(checks).length > 0
+  const isUnmergedReview = activeReview.state === 'open' || activeReview.state === 'draft'
+  const baseBranch = activeReview.baseRefName ?? pr?.baseRefName ?? null
   const hostedReviewModifierHintDestination = resolveChecksPanelHostedReviewModifierDestination(
     settings,
     Boolean(activeWorktreeId)
@@ -142,7 +147,7 @@ export function ChecksPanelActiveContent({
           {refreshError}
         </div>
       ) : null}
-      <div className="px-3 py-3 border-b border-border space-y-2.5">
+      <div className="px-3 pt-3 pb-3.5 border-b border-border space-y-2">
         <ChecksPanelReviewHeader
           review={activeReview}
           isRefreshing={isRefreshing}
@@ -154,21 +159,6 @@ export function ChecksPanelActiveContent({
           onUnlinkReview={handleUnlinkReview}
           onLinkAnotherReview={handleLinkAnotherReview}
         />
-
-        <ChecksPanelReviewBranchFlow
-          headBranch={activeWorktree?.branch}
-          baseBranch={activeReview.baseRefName ?? pr?.baseRefName ?? null}
-        />
-
-        {detachedHeadDisplay && <DetachedHeadBadge display={detachedHeadDisplay} side="bottom" />}
-
-        {activeReview.provider === 'github' && pr?.stack ? (
-          <GitHubPRStackMap
-            stack={pr.stack}
-            currentPRNumber={pr.number}
-            onOpenPullRequest={handleOpenStackPR}
-          />
-        ) : null}
 
         <ChecksPanelReviewTitle
           title={activeReview.title}
@@ -184,26 +174,68 @@ export function ChecksPanelActiveContent({
           onCancel={handleCancelEdit}
         />
 
-        {activeReview.updatedAt && (
-          <ChecksPanelUpdatedAtMetadata
-            reviewShortLabel={reviewShortLabel}
-            updatedAt={activeReview.updatedAt}
+        <ChecksPanelReviewBranchFlow headBranch={activeWorktree?.branch} baseBranch={baseBranch} />
+
+        {detachedHeadDisplay && <DetachedHeadBadge display={detachedHeadDisplay} side="bottom" />}
+
+        {activeReview.provider === 'github' && pr?.stack ? (
+          <GitHubPRStackMap
+            stack={pr.stack}
+            currentPRNumber={pr.number}
+            onOpenPullRequest={handleOpenStackPR}
           />
-        )}
-        {activeReview && activeWorktree && repo && (
+        ) : null}
+
+        {activeReview.provider === 'github' && repo ? (
+          <PrLabelsRow
+            key={activeReview.url}
+            repo={repo}
+            review={activeReview}
+            paused={isRefreshing}
+          />
+        ) : null}
+      </div>
+
+      {activeWorktree && repo && (
+        <div className="space-y-2 border-b border-border px-3 py-3 empty:hidden">
+          {isUnmergedReview && isDetailedReviewProvider ? (
+            <PrMergeStatus
+              mergeability={overview.mergeability}
+              baseBranch={baseBranch ?? 'the base branch'}
+              conflictSummary={activeConflictReview?.conflictSummary}
+              behind={overview.changes?.read?.commits?.behind ?? 0}
+              sync={overview.changes?.sync ?? null}
+              resolve={
+                sourceControlAiActionsVisible
+                  ? {
+                      disabled: isResolvingConflictsWithAI || Boolean(aiActionDisabledReason),
+                      disabledReason: aiActionDisabledReason,
+                      onResolve: () => void handleResolveConflictsWithAI()
+                    }
+                  : undefined
+              }
+              syncBusy={overview.syncBusy}
+              syncDisabled={overview.syncBusy !== null || model.isRemoteOperationActive}
+              onPush={overview.push}
+              onPull={overview.pull}
+              onOpenSourceControl={overview.openSourceControl}
+            />
+          ) : null}
           <HostedReviewActions
             review={activeReview}
             githubPR={pr}
             repo={repo}
             worktree={activeWorktree}
+            checkingConflicts={overview.mergeability === 'checking'}
             onRefreshReview={refreshHostedReviewAfterMutation}
           />
-        )}
-      </div>
+        </div>
+      )}
 
       {isDetailedReviewProvider && shouldShowReviewTriageStrip && sourceControlAiActionsVisible && (
         <PRTriageStrip
-          review={activeConflictReview ?? activeReview}
+          // PrMergeStatus owns conflicts, so this strip only reports broken checks.
+          review={{ ...activeReview, mergeable: 'UNKNOWN' }}
           reviewKind={reviewShortLabel}
           checks={checks}
           pipelineCheck={gitLabPipelineCheck}
@@ -218,15 +250,20 @@ export function ChecksPanelActiveContent({
         />
       )}
       {activeConflictReview && (
-        <>
-          {/* The triage strip owns Resolve; these sections only provide conflict information. */}
-          <ConflictingFilesSection pr={activeConflictReview} />
-          <MergeConflictNotice
-            pr={activeConflictReview}
-            isRefreshingConflictDetails={isRefreshing || conflictDetailsRefreshing}
-          />
-        </>
+        <MergeConflictNotice
+          pr={activeConflictReview}
+          isRefreshingConflictDetails={isRefreshing || conflictDetailsRefreshing}
+        />
       )}
+      {isUnmergedReview && overview.changes ? (
+        <PrChangesSections
+          reviewKey={activeReview.url}
+          changes={overview.changes}
+          onOpenFile={overview.openFile}
+          onOpenAllFiles={overview.openAllFiles}
+          onOpenCommit={(commit) => void overview.openCommit(commit)}
+        />
+      ) : null}
       {!isDetailedReviewProvider ? (
         <SummaryOnlyHostedReviewChecks review={activeReview} />
       ) : (
@@ -238,6 +275,7 @@ export function ChecksPanelActiveContent({
             coldChecks ||
             (checksError && !manualRefreshError)) && (
             <ChecksList
+              panelSection
               checks={checks}
               pipelineCheck={gitLabPipelineCheck}
               checksError={manualRefreshError ? null : checksError}

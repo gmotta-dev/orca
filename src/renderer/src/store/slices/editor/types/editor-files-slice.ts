@@ -268,7 +268,8 @@ export type EditorFilesSlice = {
     worktreePath: string,
     compare: GitBranchCompareSummary,
     alternate?: CombinedDiffAlternate,
-    options?: EditorOpenTargetOptions
+    /** `branchEntries`: the compare's own files, when the caller did not read them through the store. */
+    options?: EditorOpenTargetOptions & { branchEntries?: GitBranchChangeEntry[] }
   ) => void
   openCommitAllDiffs: (
     worktreeId: string,

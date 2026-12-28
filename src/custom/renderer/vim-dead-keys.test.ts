@@ -97,4 +97,26 @@ describe('VimDeadKeyState', () => {
       type: 'passthrough'
     })
   })
+
+  it('hands the armed OS buffer to the next editor without losing the leader or leaking accents', () => {
+    const previous = new VimDeadKeyState()
+    previous.handleKeyDown(keyEvent({ key: 'Dead', code: 'Backquote' }), true)
+    const tail = previous.takePendingTail()
+    expect(tail).toBe('`')
+
+    const leader = new VimDeadKeyState(tail)
+    expect(leader.handleKeyDown(keyEvent({ key: '`', code: 'Space' }), true)).toEqual({
+      type: 'passthrough'
+    })
+    expect(leader.handleKeyDown(keyEvent({ key: 'Dead', code: 'Backquote' }), true)).toEqual({
+      type: 'dispatch',
+      chars: ['`']
+    })
+
+    const insert = new VimDeadKeyState(tail)
+    expect(insert.handleKeyDown(keyEvent({ key: 'ì', code: 'KeyI' }), true)).toEqual({
+      type: 'dispatch',
+      chars: ['i']
+    })
+  })
 })

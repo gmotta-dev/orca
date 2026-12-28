@@ -32,7 +32,9 @@ export function useBotSidebarList(
   botWorkspaceId: string | null,
   activeWorkspaceId: string | null,
   tabScoped: boolean,
-  foldersEnabled: boolean
+  foldersEnabled: boolean,
+  /** Custom's rail opens folders in a menu, never in the list. */
+  foldAll = false
 ) {
   // Compute home & worker statuses once and share across sorting and folded preview.
   const ownershipIndex = useWindowOwnershipIndex()
@@ -59,10 +61,12 @@ export function useBotSidebarList(
   const factById = new Map<string, (typeof savedFacts)[number]>()
   const sharedLayout = useBotFolders(foldersEnabled)
   const ownFolds = useAppStoreKey('collapsedGroups', (s) => (isSecondaryAppWindow() ? s : null))
-  const layout = useMemo(
-    () => (ownFolds ? folderLayoutHere(sharedLayout, savedEntries, ownFolds) : sharedLayout),
-    [ownFolds, sharedLayout, savedEntries]
-  )
+  const layout = useMemo(() => {
+    const here = ownFolds ? folderLayoutHere(sharedLayout, savedEntries, ownFolds) : sharedLayout
+    return foldAll
+      ? { ...here, folders: here.folders.map((folder) => ({ ...folder, folded: true })) }
+      : here
+  }, [ownFolds, sharedLayout, savedEntries, foldAll])
   const hidesPoppedOut =
     useAppStoreKey('botSidebarView', (s) => s.hidePoppedOutBots) && canHidePoppedOut()
   const shownLayout = useMemo(

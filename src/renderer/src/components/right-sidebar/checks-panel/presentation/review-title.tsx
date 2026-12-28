@@ -68,11 +68,11 @@ export function ChecksPanelReviewTitle({
         className="group/title flex items-start gap-1.5 cursor-pointer -mx-1 px-1 py-0.5 rounded hover:bg-accent/40 transition-colors"
         onClick={onStartEdit}
       >
-        <span className="text-[12px] text-foreground leading-snug flex-1">{title}</span>
+        <span className="flex-1 text-sm leading-snug font-semibold text-foreground">{title}</span>
         <Pencil className="size-3 text-muted-foreground/40 can-hover:opacity-0 group-hover/title:opacity-100 transition-opacity shrink-0 mt-0.5" />
       </div>
     )
   ) : (
-    <div className="text-[12px] text-foreground leading-snug">{title}</div>
+    <div className="text-sm leading-snug font-semibold text-foreground">{title}</div>
   )
 }

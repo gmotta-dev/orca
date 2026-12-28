@@ -42,10 +42,23 @@ function uncomposeDeadTail(key: string): string {
 
 export class VimDeadKeyState {
   /** Tracks the OS dead-key buffer armed by an immediately-dispatched Normal-mode dead key. */
-  private pendingTailChar: string | null = null
+  private pendingTailChar: string | null
+  /** A tail inherited from the previous tab's editor: Space there starts a new leader sequence. */
+  private keepsSpace: boolean
+
+  constructor(inheritedTailChar: string | null = null) {
+    this.pendingTailChar = inheritedTailChar
+    this.keepsSpace = inheritedTailChar !== null
+  }
 
   reset(): void {
     this.pendingTailChar = null
+  }
+
+  takePendingTail(): string | null {
+    const tailChar = this.pendingTailChar
+    this.pendingTailChar = null
+    return tailChar
   }
 
   handleKeyDown(event: VimDeadKeyEvent, isNormalOrVisualMode: boolean): DeadKeyAction {
@@ -70,6 +83,7 @@ export class VimDeadKeyState {
       }
       // If the OS dead-key buffer was already armed from a prior dead key, this second press disarms it.
       this.pendingTailChar = this.pendingTailChar === null ? resolved : null
+      this.keepsSpace = false
       return { type: 'dispatch', chars: [resolved] }
     }
 
@@ -78,7 +92,13 @@ export class VimDeadKeyState {
     }
 
     const tailChar = this.pendingTailChar
+    const keepsSpace = this.keepsSpace
     this.pendingTailChar = null
+    this.keepsSpace = false
+
+    if (keepsSpace && event.code === 'Space') {
+      return { type: 'passthrough' }
+    }
 
     // US-Intl muscle memory: pressing Space right after a dead key (e.g. `ct'` + Space) must not double-fire or insert a stray quote.
     if (event.code === 'Space' || event.key === tailChar) {

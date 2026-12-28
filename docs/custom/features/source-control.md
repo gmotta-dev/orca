@@ -34,3 +34,21 @@ Merging, pulling, and choosing the PR base branch.
   - `renderer/pr-create-options-store.ts` — per-branch label and stack selection.
   - `renderer/pr-label-creation.ts` — wraps the store's review creation to apply labels.
   - `renderer/pr-label-apply.ts` — adds the labels to the created PR.
+
+## Pull Request Panel (Checks Tab)
+
+- **How it works:** the open PR's panel is one header, one merge block and folding sections.
+  - **Header:** `#22 Open · updated 5 minutes ago` (exact time on hover), the title, `head → base`, and the PR's labels. `+ Label` opens the same searchable list as PR creation and adds or removes a label right away; a failed edit is undone with a toast. GitHub only.
+  - **Merge status:** sits above the merge button for GitHub and GitLab and says whether the PR conflicts with its base (with the conflicting files and **Resolve**), how many commits it is behind the last fetched base, and whether local and PR commits differ. Unpushed commits offer **Push**, unpulled ones **Pull**, and a diverged branch **Review** in Source Control.
+  - **Checking for conflicts:** while GitHub has not decided, direct merge stays disabled and Orca asks again after 2.5, 5 and 10 seconds. If GitHub still has no answer the row says the status is unavailable and the merge button follows upstream's rules again.
+  - **Files:** the PR's changed files with line counts. A row opens that file's diff and the header icon opens all of them. Unfolded by default up to 10 files; lists the first 200.
+  - **Commits:** up to the latest 100, unpushed ones marked. A row opens the commit's diff.
+  - **Checks and Comments:** Checks stays folded until a check fails or is cancelled. A fold the user changes is kept until Orca restarts for Files and Commits.
+  - Files and Commits come from local Git (`origin/<base>`, or the project base branch's remote), so they cost no API calls and work on remote hosts. They describe the local branch: unpushed commits are included and labelled, and a base that was never fetched shows a notice instead. They are hidden once the PR is merged or closed.
+  - Not covered: the mobile app and the folder-workspace PR list.
+- **Files in `src/custom/`:**
+  - `renderer/use-pr-overview.ts` — the panel's data and actions, built from the upstream panel model.
+  - `renderer/use-pr-changes.ts`, `renderer/pr-local-sync.ts` — files and commits from Git, and the local/PR commit difference.
+  - `renderer/use-pr-mergeability.ts` — rechecks an undecided conflict status.
+  - `renderer/PrMergeStatus.tsx`, `renderer/PrChangesSections.tsx`, `renderer/PrPanelSection.tsx`, `renderer/PrStateLine.tsx`, `renderer/PrLabelsRow.tsx` — the UI.
+  - `renderer/PrLabelPicker.tsx`, `renderer/pr-label-apply.ts` — label list and updates, shared with PR creation.

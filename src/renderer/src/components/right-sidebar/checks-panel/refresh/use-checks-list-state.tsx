@@ -35,6 +35,8 @@ export type ChecksListProps = {
   detailsStickySurface?: CheckDetailsStickySurface
   getGitLabProjectRef?: () => GitLabProjectRef | null
   githubRepository?: GitHubRepositoryIdentity | null
+  /** Shown as a titled panel section that stays folded until a check breaks. */
+  panelSection?: boolean
 }
 
 /** `wakeWslDistro`: the user's own click or Retry, which may start a stopped WSL distro. */
@@ -48,12 +50,30 @@ export function useChecksListState({
   onLoadCheckDetails,
   worktreeId: worktreeIdOverride,
   getGitLabProjectRef,
-  githubRepository
+  githubRepository,
+  panelSection = false
 }: ChecksListProps) {
   const activeWorktree = useActiveWorktree()
   const resolvedWorktreeId = worktreeIdOverride ?? activeWorktree?.id ?? null
   const patchOpenCheckRunDetails = appStoreActions.patchOpenCheckRunDetails
-  const [checksExpanded, setChecksExpanded] = useState(true)
+  // Share the pill's classifier for skipped passes and completed-without-verdict unresolved checks.
+  const {
+    passed: passingCount,
+    failed: inclusiveFailingCount,
+    cancelled: cancelledCount = 0,
+    pending: pendingCount,
+    neutral: neutralCount
+  } = summarizeProviderChecks(checks)
+  const failingCount = inclusiveFailingCount - cancelledCount
+  const [expandedChoice, setExpandedChoice] = useState<{ key: string; expanded: boolean } | null>(
+    null
+  )
+  const checksExpanded =
+    expandedChoice?.key === checkDetailsContextKey
+      ? expandedChoice.expanded
+      : !panelSection || inclusiveFailingCount > 0
+  const setChecksExpanded = (update: (expanded: boolean) => boolean): void =>
+    setExpandedChoice({ key: checkDetailsContextKey, expanded: update(checksExpanded) })
   const [expandedCheckKeys, setExpandedCheckKeys] = useState<Set<string>>(new Set())
   const [detailsByCheckKey, setDetailsByCheckKey] = useState<Record<string, CheckDetailsLoadState>>(
     {}
@@ -74,16 +94,6 @@ export function useChecksListState({
       })),
     [checkDetailsContextKey, sorted]
   )
-  // Share the pill's classifier for skipped passes and completed-without-verdict unresolved checks.
-  const {
-    passed: passingCount,
-    failed: inclusiveFailingCount,
-    cancelled: cancelledCount = 0,
-    pending: pendingCount,
-    neutral: neutralCount
-  } = summarizeProviderChecks(checks)
-  const failingCount = inclusiveFailingCount - cancelledCount
-
   // Reconcile during render so each checks poll commits once instead of twice.
   const [reconciledFor, setReconciledFor] = useState<{
     rows: typeof rows

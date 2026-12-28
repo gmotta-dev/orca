@@ -19,7 +19,8 @@ import {
   resolveSupportedHostedReviewCopyProvider
 } from '@/i18n/hosted-review-localized-copy'
 import { useTranslate } from '@/i18n/use-translate'
-import { PullRequestIcon, prStateColor } from './check-presentation'
+import { PullRequestIcon } from './check-presentation'
+import { PrStateLine, prStateIconColor } from '../../../../../../custom/renderer/PrStateLine'
 import { HostedReviewUnlinkMenuItem } from '@/components/source-control/HostedReviewUnlinkMenuItem'
 
 type ChecksPanelReviewHeaderProps = {
@@ -71,24 +72,16 @@ export function ChecksPanelReviewHeader({
 
   return (
     <div className="flex items-center gap-2">
-      <ReviewIcon className="size-4 text-muted-foreground shrink-0" />
+      <ReviewIcon className={cn('size-3.5 shrink-0', prStateIconColor(review.state))} />
       <button
         type="button"
-        className="rounded px-0.5 text-[12px] font-semibold text-foreground underline decoration-border underline-offset-2 hover:text-foreground hover:decoration-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className="rounded text-xs font-semibold text-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         title={title}
         onClick={onOpenReview}
       >
         {reviewNumberLabel}
       </button>
-      <span
-        className={cn(
-          'text-[9px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded border',
-          prStateColor(review.state)
-        )}
-      >
-        {review.state}
-      </span>
-      <div className="flex-1" />
+      <PrStateLine state={review.state} updatedAt={review.updatedAt} />
       <button
         className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-default disabled:opacity-50"
         title={t('auto.components.right.sidebar.ChecksPanel.7f4489f370', 'Refresh')}

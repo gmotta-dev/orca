@@ -1,30 +1,46 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronRight, MessageCircle, Users } from 'lucide-react'
-import { toast } from 'sonner'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronRight, Users } from 'lucide-react'
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover'
-import { Button } from '@/components/ui/button'
 import { useTranslate } from '@/i18n/use-translate'
-import { openBotWorkspace } from '@/lib/bot-catalog'
-import { openBotGroup } from '@/lib/bot-group-catalog'
 import type { Bot } from '../../../../shared/bot-types'
 import type { BotGroup } from '../../../../shared/bots/bot-group'
-import { botGroupFaces } from '../../../../shared/bots/bot-group-face-layout'
-import { botGroupMemberBots } from '../../../../shared/bots/bot-group-roster'
-import type { BotPreviewSignal } from '../../../../shared/bots/bot-collapsed-preview'
-import { BotGroupFaces } from './BotGroupFaces'
+import {
+  BotCluster,
+  BotMarkedPicture,
+  clusterBots,
+  useBotMarkedName
+} from '../../../../custom/renderer/BotCluster'
+import { BotClusterMenu, type BotClusterEntry } from '../../../../custom/renderer/BotClusterMenu'
+import { topBotMark, type BotMarks } from '../../../../custom/renderer/bot-marks'
 import { BotAvatar } from './avatars/BotAvatar'
-import { botErrorMessage } from './bot-presentation'
-import { botSidebarEntryKey, type getHostKeyedBotSidebarEntries } from './bot-sidebar-entry-keys'
+import { BotFolderProvider } from './BotFolderProvider'
+import { openBotFromSidebar } from './BotRow'
+import type { FolderRow } from './bot-sidebar-folders'
+import type { BotSidebarSelectionEntry as Entry } from './use-bot-sidebar-selection'
 
-export type BotPanel = 'hover' | 'pinned' | BotGroup | null
+const OPEN_DELAY_MS = 150
+// Counted from the pointer's last move, so crossing other faces on the way to a menu keeps it.
+const SWITCH_REST_MS = 120
+const CLOSE_DELAY_MS = 300
+
+export type BotPanel = 'hover' | 'pinned' | null
+/** The open menu of a folder or group chat, beside the rail or the panel it was opened from. */
+export type BotFlyout = {
+  key: string
+  from: 'rail' | 'panel'
+  pinned: boolean
+  renameId?: string
+} | null
 
 export function useBotRailPanel(onOpened: () => void) {
   const [panel, setPanel] = useState<BotPanel>(null)
+  const [flyout, setFlyout] = useState<BotFlyout>(null)
   const onOpenBot = useCallback(() => {
     setPanel(null)
+    setFlyout(null)
     onOpened()
   }, [onOpened])
-  return { panel, setPanel, onOpenBot }
+  return { panel, setPanel, flyout, setFlyout, onOpenBot }
 }
 
 function moveFocus(e: React.KeyboardEvent<HTMLDivElement>): void {
@@ -46,67 +62,230 @@ function moveFocus(e: React.KeyboardEvent<HTMLDivElement>): void {
   buttons[(index + (e.key === 'ArrowDown' ? 1 : -1) + buttons.length) % buttons.length].focus()
 }
 
+function clusterKeyAt(target: EventTarget): string | null {
+  return target instanceof Element
+    ? (target.closest<HTMLElement>('[data-bot-cluster]')?.dataset.botCluster ?? null)
+    : null
+}
+
+type FlyoutProps = {
+  flyout: NonNullable<BotFlyout>
+  edge: React.RefObject<HTMLElement | null>
+  entry: BotClusterEntry
+  children: React.ReactNode
+  onClose: () => void
+  onPointerEnter: () => void
+  onPointerLeave: () => void
+  onPin: () => void
+}
+
+function ClusterFlyout({
+  flyout,
+  edge,
+  entry,
+  children,
+  onClose,
+  onPointerEnter,
+  onPointerLeave,
+  onPin
+}: FlyoutProps): React.JSX.Element {
+  // Level with the row, but always clear of the whole panel or rail.
+  const anchor = useMemo(
+    () => ({
+      current: {
+        getBoundingClientRect: () => {
+          const outer = edge.current?.getBoundingClientRect() ?? new DOMRect()
+          const row = edge.current
+            ?.querySelector(`[data-bot-cluster="${CSS.escape(flyout.key)}"]`)
+            ?.getBoundingClientRect()
+          const { top, height } = row ?? outer
+          return new DOMRect(outer.left, top, outer.width, height)
+        }
+      }
+    }),
+    [edge, flyout.key]
+  )
+  return (
+    <Popover open onOpenChange={(open) => !open && onClose()}>
+      <PopoverAnchor virtualRef={anchor} />
+      <PopoverContent
+        tone="menu"
+        side="right"
+        align="start"
+        sideOffset={flyout.from === 'rail' ? 12 : 6}
+        alignOffset={-5}
+        collisionPadding={8}
+        aria-label={entry.kind === 'folder' ? entry.folder.name : entry.group.name}
+        onOpenAutoFocus={(e) => {
+          if (!flyout.pinned || flyout.renameId) {
+            e.preventDefault()
+          }
+        }}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+        onEscapeKeyDown={(e) => {
+          // Cancels a rename first; the next Escape closes the menu.
+          if (e.target instanceof HTMLInputElement) {
+            e.preventDefault()
+          }
+        }}
+        onInteractOutside={(e) => {
+          if (e.target instanceof Element && clusterKeyAt(e.target)) {
+            e.preventDefault()
+          }
+        }}
+        onPointerEnter={onPointerEnter}
+        onPointerLeave={onPointerLeave}
+        // Portal events bubble through React to the panel's own hover tracking.
+        onPointerMove={(e) => e.stopPropagation()}
+        onPointerDownCapture={onPin}
+        onFocusCapture={onPin}
+        onKeyDown={moveFocus}
+        className="scrollbar-sleek flex max-h-[min(70vh,var(--radix-popover-content-available-height))] w-56 flex-col overflow-y-auto p-1"
+      >
+        {children}
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 export function BotRail({
   entries,
   bots,
-  facts,
+  marks,
   panel,
   setPanel,
+  flyout,
+  setFlyout,
+  isActiveHome,
+  activeGroupId,
+  folderProps,
   onOpenBot,
   onEdit,
   dialogs,
   children
 }: {
-  entries: readonly ReturnType<typeof getHostKeyedBotSidebarEntries>[number][]
+  entries: readonly (Entry | FolderRow<Entry>)[]
   bots: readonly Bot[]
-  facts: readonly { bot: Bot; sortSignal: BotPreviewSignal }[]
+  marks: BotMarks
   panel: BotPanel
   setPanel: React.Dispatch<React.SetStateAction<BotPanel>>
+  flyout: BotFlyout
+  setFlyout: React.Dispatch<React.SetStateAction<BotFlyout>>
+  isActiveHome: (bot: Bot, homeId: string) => boolean
+  activeGroupId: string | null | undefined
+  folderProps: Omit<React.ComponentProps<typeof BotFolderProvider>, 'children'>
   onOpenBot: () => void
   onEdit: (group: BotGroup) => void
   dialogs: React.ReactNode
   children: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
+  const markedName = useBotMarkedName()
   const title = t('bots.section.title', 'Bots')
-  const signals = new Map(facts.map((fact) => [botSidebarEntryKey(fact.bot), fact.sortSignal]))
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const anchor = useRef<HTMLDivElement>(null)
-  const cancel = () => clearTimeout(timer.current)
+  const panelRef = useRef<HTMLDivElement>(null)
+  // What the running timer will open, so moves over one target don't restart its first opening.
+  const next = useRef<string | null | undefined>(undefined)
+  const cancel = () => {
+    clearTimeout(timer.current)
+    next.current = undefined
+  }
   useEffect(() => () => clearTimeout(timer.current), [])
+  const later = (delay: number, run: () => void) => {
+    cancel()
+    timer.current = setTimeout(() => {
+      next.current = undefined
+      run()
+    }, delay)
+  }
+  const closeFlyout = () => setFlyout(null)
   const close = () => {
     cancel()
     setPanel(null)
+    closeFlyout()
   }
-  const leave = () => {
-    cancel()
-    timer.current = setTimeout(
-      () => setPanel((current) => (current === 'hover' ? null : current)),
-      300
-    )
-  }
+  const leave = () =>
+    later(CLOSE_DELAY_MS, () => {
+      setPanel((current) => (current === 'hover' ? null : current))
+      setFlyout((current) => (current?.pinned ? current : null))
+    })
   const pin = () => setPanel((current) => (current === 'hover' ? 'pinned' : current))
-  const group = panel && typeof panel === 'object' ? panel : null
-  const members = (item: BotGroup) =>
-    botGroupMemberBots(
-      item,
-      bots.filter((bot) => bot.hostId === item.hostId)
+  const pinFlyout = () =>
+    setFlyout((current) => (current && !current.pinned ? { ...current, pinned: true } : current))
+  const hoverRail = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse' || e.buttons || panel === 'pinned' || flyout?.pinned) {
+      return
+    }
+    const key = clusterKeyAt(e.target)
+    if (key ? flyout?.key === key : panel === 'hover') {
+      cancel()
+      return
+    }
+    const opened = panel !== null || flyout !== null
+    if (!opened && next.current === key) {
+      return
+    }
+    later(opened ? SWITCH_REST_MS : OPEN_DELAY_MS, () => {
+      setPanel(key ? null : 'hover')
+      setFlyout(key ? { key, from: 'rail', pinned: false } : null)
+    })
+    next.current = key
+  }
+  const hoverPanel = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse' || e.buttons || flyout?.pinned) {
+      return
+    }
+    const key = clusterKeyAt(e.target)
+    if (key === (flyout?.key ?? null)) {
+      cancel()
+      return
+    }
+    later(key ? SWITCH_REST_MS : CLOSE_DELAY_MS, () =>
+      setFlyout(key ? { key, from: 'panel', pinned: false } : null)
     )
-  const openBot = (bot: Bot) => {
-    void openBotWorkspace(bot)
-      .then((opened) => {
-        if (opened) {
-          onOpenBot()
-        }
-      })
-      .catch((error: unknown) => toast.error(botErrorMessage(error)))
   }
   const toggle = () => {
     cancel()
+    closeFlyout()
     setPanel((current) => (!current || current === 'hover' ? 'pinned' : null))
   }
+  const openEntry = entries.find((entry) => entry.id === flyout?.key)
+  const menu = flyout && openEntry && openEntry.kind !== 'bot' && (
+    <ClusterFlyout
+      key={flyout.key}
+      flyout={flyout}
+      edge={flyout.from === 'rail' ? anchor : panelRef}
+      entry={openEntry}
+      onClose={closeFlyout}
+      onPointerEnter={cancel}
+      onPointerLeave={leave}
+      onPin={pinFlyout}
+    >
+      <BotClusterMenu
+        entry={openEntry}
+        bots={bots}
+        marks={marks}
+        isActive={(entry) =>
+          entry.kind === 'bot'
+            ? isActiveHome(entry.bot, entry.home.id)
+            : activeGroupId === entry.group.id
+        }
+        renameId={flyout.renameId}
+        onRenameConsumed={() =>
+          setFlyout((current) => current && { ...current, renameId: undefined })
+        }
+        onOpened={onOpenBot}
+        onManageGroup={(group) => {
+          close()
+          onEdit(group)
+        }}
+      />
+    </ClusterFlyout>
+  )
   return (
-    <>
+    // The menus sit outside the list, so they need its folder actions; their dialog outlives them.
+    <BotFolderProvider {...folderProps}>
       <Popover
         open={!!panel}
         onOpenChange={(open) => {
@@ -119,12 +298,8 @@ export function BotRail({
           <div
             ref={anchor}
             className="mx-2 flex h-11 shrink-0 items-center gap-2 border-y border-sidebar-border px-1"
-            onPointerEnter={(e) => {
-              cancel()
-              if (e.pointerType === 'mouse' && !panel) {
-                timer.current = setTimeout(() => setPanel((current) => current ?? 'hover'), 150)
-              }
-            }}
+            onPointerEnter={cancel}
+            onPointerMove={hoverRail}
             onPointerLeave={leave}
             onPointerDown={cancel}
           >
@@ -137,50 +312,55 @@ export function BotRail({
               {title}
             </button>
             <div className="flex min-w-0 flex-1 items-center overflow-x-auto py-1 [scrollbar-width:none]">
-              <div className="ml-auto flex shrink-0 items-center gap-1">
+              <div className="ml-auto flex shrink-0 items-center gap-1.5">
                 {entries.map((entry) => {
-                  if (entry.kind === 'group') {
-                    const faces = botGroupFaces(members(entry.group).slice(0, 2), (bot) => bot.id)
+                  if (entry.kind === 'bot') {
+                    const mark = marks.get(entry.id)
                     return (
                       <button
                         key={entry.id}
                         type="button"
-                        className="shrink-0"
-                        aria-label={entry.group.name}
-                        aria-haspopup="dialog"
-                        onClick={() => setPanel(entry.group)}
+                        className="shrink-0 rounded-full"
+                        aria-label={markedName(entry.bot.name, mark)}
+                        onClick={() => openBotFromSidebar(entry.bot, onOpenBot)}
                       >
-                        {faces.length ? (
-                          <BotGroupFaces faces={faces} slot={24} className="size-6" />
-                        ) : (
-                          <Users className="size-5" />
-                        )}
+                        <BotMarkedPicture mark={mark} className="size-6">
+                          <BotAvatar bot={entry.bot} className="size-6 rounded-full text-2xs" />
+                        </BotMarkedPicture>
                       </button>
                     )
                   }
-                  const signal = signals.get(entry.id)
+                  const members = entry.kind === 'folder' ? entry.members : [entry]
+                  const faces = clusterBots(members, bots)
+                  // An empty folder is only managed from the panel.
+                  if (entry.kind === 'folder' && !faces.length) {
+                    return null
+                  }
+                  const mark = topBotMark(members, marks)
+                  const open = flyout?.key === entry.id
                   return (
                     <button
                       key={entry.id}
                       type="button"
-                      className="relative shrink-0"
-                      aria-label={entry.bot.name}
-                      onClick={() => openBot(entry.bot)}
-                    >
-                      <BotAvatar bot={entry.bot} className="size-6 rounded-full text-2xs" />
-                      {signal && (
-                        <span
-                          className="absolute bottom-0 right-0 size-1.5 rounded-full ring-2 ring-worktree-sidebar"
-                          style={{
-                            background:
-                              signal === 'attention'
-                                ? 'var(--color-status-warning-text)'
-                                : signal === 'working'
-                                  ? 'var(--color-agent-working)'
-                                  : 'var(--color-blue-400)'
-                          }}
-                        />
+                      data-bot-cluster={entry.id}
+                      className="shrink-0 rounded-full hover:[&_[data-bot-cluster-disc]]:bg-foreground/20 aria-expanded:[&_[data-bot-cluster-disc]]:bg-foreground/20"
+                      aria-label={markedName(
+                        entry.kind === 'folder' ? entry.folder.name : entry.group.name,
+                        mark
                       )}
+                      aria-haspopup="dialog"
+                      aria-expanded={open}
+                      onClick={() => {
+                        cancel()
+                        setPanel(null)
+                        setFlyout({ key: entry.id, from: 'rail', pinned: true })
+                      }}
+                    >
+                      <BotCluster
+                        bots={faces}
+                        mark={mark}
+                        fallback={<Users className="size-4" />}
+                      />
                     </button>
                   )
                 })}
@@ -198,6 +378,7 @@ export function BotRail({
           </div>
         </PopoverAnchor>
         <PopoverContent
+          ref={panelRef}
           tone="panel"
           side="right"
           align="start"
@@ -216,76 +397,20 @@ export function BotRail({
             }
           }}
           onPointerEnter={cancel}
+          onPointerMove={hoverPanel}
           onPointerLeave={leave}
           onPointerDownCapture={pin}
           onFocusCapture={pin}
           onKeyDown={moveFocus}
           className="flex max-h-[min(70vh,var(--radix-popover-content-available-height))] w-72 max-w-[calc(100vw-16px)] flex-col bg-worktree-sidebar text-worktree-sidebar-foreground"
         >
-          <Popover
-            open={!!group}
-            onOpenChange={(open) => {
-              if (!open) {
-                setPanel((current) => (current && typeof current === 'object' ? 'pinned' : current))
-              }
-            }}
-          >
-            <PopoverAnchor className="flex min-h-0 flex-col">{children}</PopoverAnchor>
-            {group && (
-              <PopoverContent
-                tone="menu"
-                side="right"
-                sideOffset={6}
-                align="start"
-                collisionPadding={8}
-                onKeyDown={moveFocus}
-                className="scrollbar-sleek flex max-h-[min(70vh,var(--radix-popover-content-available-height))] w-56 flex-col overflow-y-auto p-1"
-              >
-                <div className="truncate px-2 py-1.5 text-xs font-semibold">{group.name}</div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="shrink-0 justify-start"
-                  onClick={() =>
-                    void openBotGroup(group)
-                      .then(onOpenBot)
-                      .catch((error: unknown) => toast.error(botErrorMessage(error)))
-                  }
-                >
-                  <MessageCircle className="size-4" />
-                  {t('sidebar.rail.room', 'Group conversation')}
-                </Button>
-                {members(group).map((bot) => (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    key={botSidebarEntryKey(bot)}
-                    className="shrink-0 justify-start"
-                    onClick={() => openBot(bot)}
-                  >
-                    <BotAvatar bot={bot} className="size-5 rounded-full text-2xs" />
-                    <span className="truncate">{bot.name}</span>
-                  </Button>
-                ))}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="shrink-0 justify-start"
-                  onClick={() => {
-                    close()
-                    onEdit(group)
-                  }}
-                >
-                  <Users className="size-4" />
-                  {t('sidebar.rail.edit', 'Edit group')}
-                </Button>
-              </PopoverContent>
-            )}
-          </Popover>
+          {children}
+          {flyout?.from === 'panel' && menu}
         </PopoverContent>
       </Popover>
+      {flyout?.from === 'rail' && menu}
       {/* Outside the panel, so a dialog stays up when the panel closes. */}
       {dialogs}
-    </>
+    </BotFolderProvider>
   )
 }

@@ -22,6 +22,7 @@ import { lazyWithPreload } from '@/app-shell/startup/lazy-with-retry'
 import { BotSidebarDragFrame, BotSidebarDragContext } from './BotSidebarDragFrame'
 import { BotGroupRow } from './BotGroupRow'
 import { BotRail, useBotRailPanel } from './BotRail'
+import { useBotRailClusters } from '../../../../custom/renderer/use-bot-rail-clusters'
 import { SharedBotRequestRows } from './sharing/SharedBotRequestRows'
 import { useSharedBotRequests } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { useBotGroupDelete } from './use-bot-group-delete'
@@ -77,7 +78,8 @@ export function SidebarBotsSectionContent({
   sidebarOpen?: boolean
   Entry?: React.ComponentType<React.ComponentProps<typeof BotEntry>>
 }): React.JSX.Element {
-  const { panel, setPanel, onOpenBot } = useBotRailPanel(onOpened)
+  const railPanel = useBotRailPanel(onOpened)
+  const { panel, setPanel, onOpenBot } = railPanel
   const hasRequests = useSharedBotRequests(!windowScoped).length > 0 && !windowScoped
   const savedCollapsed = useAppStoreKey('collapsedGroups', (s) => s.has(group.BOTS_GROUP_KEY))
   const activeRoomId = useAppStore(selectActiveBotGroupRoomId)
@@ -119,7 +121,8 @@ export function SidebarBotsSectionContent({
     botWorkspaceId,
     activeWorkspaceId,
     tabScoped,
-    foldersEnabled
+    foldersEnabled,
+    rail
   )
   const { entries, arranged, grouped, rows, facts, layout } = list
   const canReorder = !search.showingResults
@@ -183,6 +186,11 @@ export function SidebarBotsSectionContent({
     focusRequest?.entryId,
     cancelRename
   )
+  const folderProps = { listRef, order, savedEntries, selectionForEntry, endForReveal }
+  const clusters = useBotRailClusters(rail && railPanel, list, allBots, handleRenameEntry, {
+    ...folderProps,
+    enabled: foldersEnabled
+  })
   const toggleBots = (): void => {
     if (!collapsed) {
       pending.cancelBotsReveal()
@@ -202,18 +210,7 @@ export function SidebarBotsSectionContent({
   const section = (
     // The sidebar's SidebarBotsSplit owns this section's height cap.
     // While searching it fills the held split, so the search area can center an empty result.
-    <BotFolderProvider
-      startWithFolder={startWithFolder}
-      enabled={foldersEnabled}
-      listRef={listRef}
-      layout={list.sharedLayout}
-      shownFolders={layout.folders}
-      order={order}
-      manualRootIds={list.manual ? grouped?.rootIds : undefined}
-      savedEntries={savedEntries}
-      selectionForEntry={selectionForEntry}
-      endForReveal={endForReveal}
-    >
+    <BotFolderProvider startWithFolder={startWithFolder} {...clusters.folderProps}>
       <div
         data-bot-window-sidebar={windowScoped ? '' : undefined}
         data-bot-window-bot-id={primaryBotId}
@@ -242,7 +239,7 @@ export function SidebarBotsSectionContent({
             searchOpen={searchOpen}
             facts={facts}
             onOpenBot={onOpenBot}
-            onRenameBot={handleRenameEntry}
+            onRenameBot={clusters.renameEntry}
             hasEntries={hasEntries}
             savedEntries={savedEntries}
             searchButtonRef={search.buttonRef}
@@ -267,7 +264,7 @@ export function SidebarBotsSectionContent({
             entries: arranged,
             allEntries: savedEntries,
             bots: allBots,
-            onRenameEntry: handleRenameEntry,
+            onRenameEntry: clusters.renameEntry,
             onManageGroupMembers: setEditingGroup
           }}
         >
@@ -317,6 +314,7 @@ export function SidebarBotsSectionContent({
                               showFilterHint={arranged.length > 0}
                               dragging={draggingId === entry.id}
                               onPointerDown={canDragFolders ? onPointerDown : undefined}
+                              cluster={clusters.folderCluster(entry)}
                             />
                           )
                         }
@@ -345,7 +343,7 @@ export function SidebarBotsSectionContent({
                                 members={botGroupMemberBots(entry.group, allBots)}
                                 isActive={!keyboardPreview && activeGroupId === entry.group.id}
                                 onOpen={onOpenBot}
-                                onShowGroup={rail ? () => setPanel(entry.group) : undefined}
+                                onShowGroup={clusters.onShowGroup(entry.id)}
                                 onManageMembers={() => setEditingGroup(entry.group)}
                                 onDelete={() => void deleteGroup(entry.group)}
                                 dragHandle={canReorder}
@@ -404,8 +402,10 @@ export function SidebarBotsSectionContent({
     <BotSidebarDragContext value={canReorder ? drag : null}>
       {rail ? (
         <BotRail
-          {...{ facts, panel, setPanel, onOpenBot, dialogs }}
-          entries={arranged}
+          {...railPanel}
+          {...clusters.rail}
+          {...{ isActiveHome, activeGroupId, dialogs }}
+          entries={rows}
           bots={allBots}
           onEdit={setEditingGroup}
         >

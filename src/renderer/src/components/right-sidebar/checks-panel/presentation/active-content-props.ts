@@ -7,12 +7,19 @@ import type { ChecksPanelEntryRefreshAndTitleActionsState } from '../refresh/use
 import type { ChecksPanelCheckAndReviewActionsState } from '../review-actions/use-checks-panel-check-and-review-actions'
 import type { ChecksPanelRefreshState } from '../refresh/use-checks-panel-manual-refresh'
 import type { ChecksPanelAiQueueState } from '../review-actions/use-checks-panel-ai-queue'
+import type { ChecksPanelBranchActionsState } from '../review-actions/use-checks-panel-branch-actions'
 import type { ChecksPanelReviewState } from '../review-state/use-checks-panel-review-state'
 import type { ChecksPanelComposerState } from '../review-actions/use-checks-panel-composer-state'
 
 export type ChecksPanelActiveContentModel = Pick<
   ChecksPanelControllerState,
   | 'activeConnectionId'
+  | 'branch'
+  | 'fetchPRForBranch'
+  | 'isPanelVisible'
+  | 'isRemoteOperationActive'
+  | 'ownerTarget'
+  | 'remoteStatusInvalidation'
   | 'activeSourceControlLaunchPlatform'
   | 'activeWorktree'
   | 'activeWorktreeId'
@@ -49,6 +56,8 @@ export type ChecksPanelActiveContentModel = Pick<
     | 'activeConflictReview'
     | 'activeGitLabReview'
     | 'activeReview'
+    | 'fallbackGitHubPRNumber'
+    | 'linkedPR'
     | 'pr'
     | 'setChecksPanelContentRef'
   > &
@@ -90,4 +99,8 @@ export type ChecksPanelActiveContentModel = Pick<
   Pick<ChecksPanelRefreshState, 'handleRefresh' | 'manualRefreshError'> &
   Pick<ChecksPanelAiQueueState, 'handleResolveCommentsWithAI' | 'handleResolveConflictsWithAI'> &
   Pick<ChecksPanelReviewState, 'sourceControlAiActionsVisible'> &
-  Pick<ChecksPanelComposerState, 'stateRequestKey'>
+  Pick<ChecksPanelComposerState, 'stateRequestKey'> &
+  Pick<
+    ChecksPanelBranchActionsState,
+    'handlePullBranch' | 'isPullingBranch' | 'pushBeforeCreatePullRequest'
+  >

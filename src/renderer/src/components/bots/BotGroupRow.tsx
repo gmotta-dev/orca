@@ -26,6 +26,7 @@ import { BotRowWindowMenuItems } from './BotRowWindowMenuItems'
 import { botErrorMessage, botErrorText } from './bot-presentation'
 import { botGroupFaces } from '../../../../shared/bots/bot-group-face-layout'
 import { BotGroupFaces } from './BotGroupFaces'
+import { BotCluster } from '../../../../custom/renderer/BotCluster'
 import { WindowMarkerBadge } from '@/components/window-ownership/WindowMarkerBadge'
 import { routeWorkspaceSelectionToOwner } from '@/lib/workspace/ownership/window-ownership-client'
 import {
@@ -90,11 +91,15 @@ export function BotGroupRow({
     place: null,
     ...selectBotGroupRowLine(group, members, t('bots.groups.you', 'You'))
   }
-  return (
+  const row = (
     <BotSidebarRow
       entryKey={botSidebarEntryKey(group)}
       avatar={
-        <BotGroupFaces faces={botGroupFaces(members, botRefKey)} className="size-8" slot={32} />
+        onShowGroup ? (
+          <BotCluster bots={members} />
+        ) : (
+          <BotGroupFaces faces={botGroupFaces(members, botRefKey)} className="size-8" slot={32} />
+        )
       }
       name={group.name}
       windowBadge={
@@ -141,6 +146,7 @@ export function BotGroupRow({
       line={
         windowMarkerKey ? null : <BotRowLineView line={line} unread={home.isUnread} now={now} />
       }
+      hoverCard={!onShowGroup}
       hoverDetails={() => (
         <BotGroupHoverDetails
           group={group}
@@ -174,6 +180,7 @@ export function BotGroupRow({
       selection={selection}
     />
   )
+  return onShowGroup ? <div data-bot-cluster={botSidebarEntryKey(group)}>{row}</div> : row
 }
 
 function BotGroupHoverDetails({

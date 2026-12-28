@@ -43,7 +43,8 @@ export function ChecksList(
     checkDetailsContextKey,
     detailsStickySurface = 'sidebar',
     getGitLabProjectRef,
-    githubRepository
+    githubRepository,
+    panelSection = false
   } = props
   const {
     resolvedWorktreeId,
@@ -70,10 +71,26 @@ export function ChecksList(
       {checks.length > 0 && (
         <button
           type="button"
-          className="flex w-full items-center gap-3 border-b border-border px-3 py-2 text-left text-[10px] text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+          className={cn(
+            'flex w-full items-center border-b border-border px-3 text-left text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground',
+            panelSection ? 'h-9 gap-2 text-2xs' : 'gap-3 py-2 text-[10px]'
+          )}
           onClick={() => setChecksExpanded((expanded) => !expanded)}
           aria-expanded={checksExpanded}
         >
+          {panelSection && (
+            <>
+              <ChevronRight
+                className={cn(
+                  'size-3 shrink-0 transition-transform motion-reduce:transition-none',
+                  checksExpanded && 'rotate-90'
+                )}
+              />
+              <span className="text-xs font-medium text-foreground">Checks</span>
+              <span className="tabular-nums">{checks.length}</span>
+              <span className="flex-1" />
+            </>
+          )}
           {passingCount > 0 && (
             <span className="flex items-center gap-1">
               <CircleCheck className={cn('size-3', CHECK_COLOR.success)} />
@@ -122,11 +139,16 @@ export function ChecksList(
               )}
             </span>
           )}
-          <span className="flex-1" />
+          {!panelSection && <span className="flex-1" />}
           {checksLoading && <LoaderCircle className="size-3 animate-spin text-muted-foreground" />}
-          <ChevronDown
-            className={cn('size-3 shrink-0 transition-transform', !checksExpanded && '-rotate-90')}
-          />
+          {!panelSection && (
+            <ChevronDown
+              className={cn(
+                'size-3 shrink-0 transition-transform',
+                !checksExpanded && '-rotate-90'
+              )}
+            />
+          )}
         </button>
       )}
 
@@ -145,7 +167,12 @@ export function ChecksList(
         </div>
       ) : checks.length === 0 ? (
         checksRead && (
-          <div className="px-4 py-8 text-[11px] text-muted-foreground">
+          <div
+            className={cn(
+              'text-[11px] text-muted-foreground',
+              panelSection ? 'border-b border-border py-2.5 pr-3 pl-8' : 'px-4 py-8'
+            )}
+          >
             {t(
               'auto.components.right.sidebar.checks.panel.content.991f50c7e4',
               'No checks configured'

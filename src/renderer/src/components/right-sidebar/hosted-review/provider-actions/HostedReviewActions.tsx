@@ -50,12 +50,15 @@ export default function HostedReviewActions({
   githubPR,
   repo,
   worktree,
+  checkingConflicts = false,
   onRefreshReview
 }: {
   review: HostedReviewActionInfo
   githubPR?: PRInfo | null
   repo: Repo
   worktree: Worktree
+  /** Holds a direct merge until the provider reports whether the branches conflict. */
+  checkingConflicts?: boolean
   onRefreshReview: () => Promise<void>
 }): React.JSX.Element | null {
   const t = useTranslate()
@@ -177,9 +180,11 @@ export default function HostedReviewActions({
   const primaryMergeDisabled =
     merging ||
     isUpdatingReviewState ||
-    (!mergePresentation.directMergeAvailable && !mergePresentation.autoMergeAction)
+    (mergePresentation.directMergeAvailable
+      ? checkingConflicts
+      : !mergePresentation.autoMergeAction)
   const directMergeDisabled =
-    merging || isUpdatingReviewState || !mergePresentation.directMergeAvailable
+    merging || isUpdatingReviewState || checkingConflicts || !mergePresentation.directMergeAvailable
   const menuDisabled = merging || isUpdatingReviewState
 
   const handleDeleteWorktree = useCallback(() => {
@@ -268,7 +273,9 @@ export default function HostedReviewActions({
               </TooltipTrigger>
               {primaryMergeDisabled && (
                 <TooltipContent side="bottom" sideOffset={4}>
-                  {mergePresentation.tooltip}
+                  {mergePresentation.directMergeAvailable && checkingConflicts
+                    ? 'Checking for conflicts…'
+                    : mergePresentation.tooltip}
                 </TooltipContent>
               )}
             </Tooltip>

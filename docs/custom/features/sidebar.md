@@ -8,7 +8,9 @@ In Custom card style, use Edit sidebar layout in the Projects header menu to ins
 
 ## Horizontal nav & Bot Rail
 
-In Custom style, top navigation shortcuts (`Tasks`, `Artifacts`, `Skills`, `Automations`, `Orca Mobile`) collapse into a single horizontal icon row (`SidebarHorizontalNav`, `SidebarTaskNavButton`), search stays right above Projects, and the Bots section renders as a compact inline avatar strip (`BotRail`) that opens the full Bots list in a side popover on hover or click (with nested group popovers).
+In Custom style, top navigation shortcuts (`Tasks`, `Artifacts`, `Skills`, `Automations`, `Orca Mobile`) collapse into a single horizontal icon row (`SidebarHorizontalNav`, `SidebarTaskNavButton`), search stays right above Projects, and the Bots section renders as a compact inline avatar strip (`BotRail`) that opens the full Bots list in a side popover on hover or click.
+
+Bot folders and group chats show as one circle holding up to three of their bots' faces in a sideways triangle (`BotCluster`), in the strip and in the panel; the folder's own icon shows only while it has no bots. The strip lists a folder once instead of each of its bots, and leaves out empty folders. Hovering a circle, or its row in the panel, opens a separate menu to the right with its bots (`BotClusterMenu`); clicking keeps it open. Folders never unfold inside the panel, whatever fold other styles saved, so a folder's bots have no chat tree there: open the bot to reach its chats. Right-click on a bot in the menu has the usual actions, Rename and Move to folder included. The pointer has to rest on another circle before the menu switches, so crossing one on the way does not. A corner badge shows the most urgent state among the bots: needs you (orange), working (spinner), then unread (blue); a working bot spins even when unread (`useBotMarks`). Preview with `pnpm fixtures:shot bots/BotRail`.
 
 ## Recent on prompt send
 
@@ -41,7 +43,8 @@ Custom headers retain inline counts and right-aligned collapse chevrons. Worktre
 ## Key files
 
 - `src/custom/renderer/{ProjectGroupRail,ProjectGroupPanel,ProjectGroupTree,ProjectGroupTreeHeader,ProjectGroupMenu,ProjectGroupStatusMark,ProjectsHeaderMenu}.tsx`, `src/custom/renderer/{project-group-entries,project-group-scope-store,projects-header-store}.ts`, `src/custom/shared/{project-group-scope,project-group-status,project-group-rail-fit}.ts`.
-- `src/renderer/src/components/sidebar/chrome/{SidebarNav,SidebarHorizontalNav,SidebarTaskNavButton}.tsx`, `SidebarMainBotsSlot.tsx`, `src/renderer/src/components/bots/{BotRail,BotNoFolderDropZone,SidebarBotsSection,SidebarBotsSectionContent,SidebarBotsSectionDialogs,SidebarBotsSectionGate,BotGroupRow}.tsx`.
+- `src/custom/renderer/{BotCluster,BotClusterMenu}.tsx`, `src/custom/renderer/{bot-marks,use-bot-rail-clusters}.ts`.
+- `src/renderer/src/components/sidebar/chrome/{SidebarNav,SidebarHorizontalNav,SidebarTaskNavButton}.tsx`, `SidebarMainBotsSlot.tsx`, `src/renderer/src/components/bots/{BotRail,BotNoFolderDropZone,SidebarBotsSection,SidebarBotsSectionContent,SidebarBotsSectionDialogs,SidebarBotsSectionGate,BotGroupRow,BotFolderRow,BotSidebarRow}.tsx`, `src/renderer/src/components/bots/use-bot-sidebar-list.ts`.
 - `src/renderer/src/components/sidebar/worktree-list/{listing/WorktreeList,rows/custom-project-boxes,rows/custom-group-appearance,rows/SectionHeader,rows/ProjectGroupHeaderMenuContent,rows/virtual-row-dispatch,rows/custom-row-layout,viewport/VirtualizedWorktreeViewport,viewport/WorktreeViewport,viewport/custom-header-height}.ts*`.
 - `src/renderer/src/components/sidebar/workspace-card/{activity/CustomWorktreeChatIcons,activity/WorktreeCardAgents,details/CustomWorktreeHoverContent,details/worktree-card-details-items,surface/worktree-card-surface,surface/worktree-card-title-status,surface/worktree-card-title-status-row,template/build-workspace-card-facts,template/card-identity-parts}.ts*`.
 - `src/renderer/src/components/repo/{IconLibraryPicker,LucideLibrary,repo-icon}.tsx`, `src/renderer/src/components/settings/repository/identity/{RepositoryIconPicker,RepositoryIconTabs}.tsx`.

@@ -1,5 +1,4 @@
 import React from 'react'
-import { MessageSquare } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import {
   SendNotesButton,
@@ -73,21 +72,21 @@ export function PRCommentsList(
   const showLoading = loadingSkeleton && !isAddingComment
   const emptyReadError = comments.length === 0 ? commentsError : null
   return (
-    <div className="border-t border-border">
+    <div>
       <div
         className={cn(
           presentation.sectionHeader,
+          'py-1.5',
           // Keep filters and Add Comment reachable while the sidebar scrolls through long threads.
           'sticky top-0 z-10 bg-sidebar/95 backdrop-blur-sm'
         )}
       >
         <div className="flex min-w-0 items-center gap-2">
-          <MessageSquare className="size-3.5 text-muted-foreground" />
-          <span className={presentation.sectionHeaderLabel}>
+          <span className="pl-5 text-xs font-medium text-foreground">
             {t('auto.components.right.sidebar.checks.panel.content.94557d68e2', 'Comments')}
           </span>
-          {comments.length > 0 && (
-            <span className={presentation.sectionCount}>{comments.length}</span>
+          {(comments.length > 0 || (commentsRead && !commentsError)) && (
+            <span className="text-2xs tabular-nums text-muted-foreground">{comments.length}</span>
           )}
           {canShowResolveWithAI && isSelectingForAI ? (
             <SendNotesSlot>

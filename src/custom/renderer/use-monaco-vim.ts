@@ -8,6 +8,7 @@ import {
 } from './ts-references-store'
 import { closeWorkspaceEditorTabs } from './vim-tab-close-commands'
 import { VimDeadKeyState } from './vim-dead-keys'
+import { switchToRecentEditorTab } from './vim-recent-tab-command'
 import { scanForBracketInLines, type BracketScanConfig } from './vim-bracket-scan'
 
 const TS_LANGUAGE_IDS = new Set(['typescript', 'javascript', 'typescriptreact', 'javascriptreact'])
@@ -66,6 +67,9 @@ type VimGlobalApi = {
 }
 
 let customVimBindingsInstalled = false
+let switchedToRecentTab = false
+// Each tab mounts its own editor, but the OS dead-key buffer survives the switch.
+let deadTailForNextEditor: string | null = null
 
 function isTsEditor(ed: editor.IStandaloneCodeEditor): boolean {
   const langId = ed.getModel()?.getLanguageId()
@@ -188,8 +192,13 @@ function ensureCustomVimBindings(): void {
   })
   vim.mapCommand('L', 'action', 'orcaNextTab', {}, { context: 'normal' })
 
-  // LazyVim-style leader (<Space>) buffer/tab closing in Normal mode.
+  // LazyVim-style leader (<Space>) buffer/tab commands in Normal mode.
   vim.unmap('<Space>')
+
+  vim.defineAction('orcaRecentTab', () => {
+    switchedToRecentTab = switchToRecentEditorTab()
+  })
+  vim.mapCommand('<Space>`', 'action', 'orcaRecentTab', {}, { context: 'normal' })
 
   vim.defineAction('orcaCloseOtherTabs', () => {
     closeWorkspaceEditorTabs('others')
@@ -242,7 +251,8 @@ export function attachCustomVimExtras(
         : vimInstanceOrGetter
     return (resolved as VimAdapterRuntime | null) ?? null
   }
-  const deadKeyState = new VimDeadKeyState()
+  const deadKeyState = new VimDeadKeyState(deadTailForNextEditor)
+  deadTailForNextEditor = null
 
   // Must register before `new VimMode(editor)` so monaco-vim's constructor-bound onKeyDown sees defaultPrevented on dead keys.
   const deadKeyDisposable = editorInstance.onKeyDown((e) => {
@@ -269,8 +279,12 @@ export function attachCustomVimExtras(
     e.browserEvent.preventDefault()
     e.stopPropagation()
     if (action.type === 'dispatch') {
+      switchedToRecentTab = false
       for (const char of action.chars) {
         dispatchCharToVimOrEditor(vimAdapter, editorInstance, char)
+      }
+      if (switchedToRecentTab) {
+        deadTailForNextEditor = deadKeyState.takePendingTail()
       }
     }
   })
