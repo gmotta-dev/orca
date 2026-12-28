@@ -25,7 +25,7 @@ export type CreatePrPopoverProps = {
   provider: HostedReviewProvider
   headBranch: string
   defaultBaseRef: string | null
-  /** The PR form below, when shown: the popover edits its base and submits its fields. */
+  /** The PR form, when ready but off screen: the popover edits its base and submits its fields. */
   composer: {
     base: string
     setBase: (base: string) => void
@@ -173,10 +173,10 @@ export function CreatePrBasePopover({
         {composer ? (
           <p className="text-[11px] text-muted-foreground">
             {composer.blocked
-              ? 'Finish the title and image uploads in the form below first.'
+              ? 'Finish the title and image uploads in the PR form under All changes first.'
               : stacked
-                ? 'Uses the title, description and stack chosen in the form below.'
-                : 'Uses the title and description from the form below.'}
+                ? 'Uses the title, description and stack from the PR form under All changes.'
+                : 'Uses the title and description from the PR form under All changes.'}
           </p>
         ) : null}
 

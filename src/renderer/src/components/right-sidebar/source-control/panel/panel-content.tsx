@@ -1,8 +1,6 @@
 import { useMemo, useRef, type ReactNode } from 'react'
 import { useStickyFilterScroll } from './filter-results-scroll'
-import { useGitCommitActionsSupport } from '@/runtime/source-control/git/git-commit-actions-capability'
 import { shouldShowSourceControlCompareUnavailableCard } from './header-toolbar'
-import { shouldRenderCommitArea } from '../commit/component-gates'
 import { SourceControlBranchSection, branchSectionCountTitle } from '../listing/branch-section'
 import { SourceControlContentStatus, SourceControlFilterFeedback } from '../listing/content-status'
 import { SourceControlUncommittedSections } from '../listing/uncommitted-sections'
@@ -15,6 +13,7 @@ import { useTranslate } from '@/i18n/use-translate'
 import { CommitScopeFilesStatus } from './commit-scope-files-status'
 import { useIsSourceControlCard } from './worktree-scope'
 import { cn } from '@/lib/class-names'
+import { useCommitSurfaceShown } from '../../../../../../custom/renderer/use-commit-surface-shown'
 
 const noCommentCount = () => 0
 
@@ -85,16 +84,12 @@ export function SourceControlPanelContent({
     toggleSubmodule,
     toggleTreeDir,
     unresolvedConflictReviewEntries,
-    unresolvedConflicts,
     unfilteredDisplaySectionsById,
     visibleBranchTreeRows,
     visibleListRowsBySection,
     visibleTreeRowsBySection
   } = model
 
-  const recovery = useGitCommitActionsSupport(
-    conflictOperation === 'revert' ? model.activeRepoTarget : null
-  )
   const workingTreeAbsentPaths = useMemo(() => getWorkingTreeAbsentPaths(entries), [entries])
   const hasFilteredUncommittedEntries = displaySections.length > 0
   const hasFilteredBranchEntries = filteredBranchEntries.length > 0
@@ -113,9 +108,7 @@ export function SourceControlPanelContent({
     normalizedFilter,
     stickyFilterActive
   )
-  const commitSurfaceShown =
-    scopeKind !== 'commit' &&
-    shouldRenderCommitArea(unresolvedConflicts.length, conflictOperation, recovery.supported)
+  const commitSurfaceShown = useCommitSurfaceShown(model)
   const showGenericEmptyState =
     scopeKind === 'all' &&
     statusReadError === undefined &&

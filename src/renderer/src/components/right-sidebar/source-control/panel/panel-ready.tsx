@@ -20,6 +20,7 @@ import { isEmbeddedSourceControlCard, useSourceControlScope } from './worktree-s
 import { SourceControlViewModeToggle } from './view-mode-toggle'
 import { SourceControlOperationRow } from './panel-operation-row'
 import { ProjectSecretsMissingBanner } from './ProjectSecretsMissingBanner'
+import { useCommitSurfaceShown } from '../../../../../../custom/renderer/use-commit-surface-shown'
 import { prCreateScope } from '../../../../../../custom/renderer/pr-create-options-store'
 import {
   handleSourceControlListKeyDown,
@@ -115,9 +116,14 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
     onFilterExpandedChange: setFilterExpanded
   }
 
+  const commitSurfaceShown = useCommitSurfaceShown(model)
+  // The PR form has its own Create PR, so the header offers one only while the form is off screen.
+  const headerCreatePrAction =
+    directCreatePrAction && commitSurfaceShown ? null : visibleCreatePrHeaderAction
+
   // A blocked Create PR keeps its plain button, whose click explains the blocker.
   const createPrPopover =
-    directCreatePrAction || visibleCreatePrHeaderAction?.kind === 'create_pr_intent'
+    directCreatePrAction || headerCreatePrAction?.kind === 'create_pr_intent'
       ? {
           scope: prCreateScope(props.activeRepo, branchName),
           repo: props.activeRepo,
@@ -192,7 +198,7 @@ export function SourceControlPanelReady(props: SourceControlPanelReadyProps) {
             ) : undefined
           }
           {...filter}
-          visibleCreatePrHeaderAction={visibleCreatePrHeaderAction}
+          visibleCreatePrHeaderAction={headerCreatePrAction}
           hostedReview={hostedReview}
           onCreatePrHeaderClick={() => handleCreatePrHeaderClick()}
           createPrPopover={createPrPopover}

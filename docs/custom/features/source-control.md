@@ -16,11 +16,12 @@ Merging, pulling, and choosing the PR base branch.
 
 - **How it works:**
   - **Project-Default Base Resolution:** Aligns PR base branch defaults in both Source Control and Checks tabs with the New Workspace composer strategy: prefers explicit `worktree.baseRef`, then `repo.worktreeBaseRef` (project default branch), then the primary ("home") worktree's checked-out branch (validated on remote by the backend), before falling back to Git's `origin/HEAD` / `main` / `master`.
-  - **One Create PR Popover:** The Source Control header `Create PR` button stays in place whether the branch still needs a commit/push or the full PR form is visible below, and always opens `CreatePrBasePopover` (`head → base`, `CreateFromPicker` with set-as-default, labels). With the form visible, the popover edits the form's base and submits its title, description, draft and stack choice. The commit area's `Create PR` button and the `Create PR` / `Push before PR` menu items open the same popover instead of creating immediately. A picked base that is not on the remote stops with a notice instead of silently falling back to the default branch.
+  - **One Create PR Button:** Source Control shows a single `Create PR` button. While the branch still needs a commit/push it sits in the header; once the full PR form is on screen, the form's own button replaces it. The header button opens `CreatePrBasePopover` (`head → base`, `CreateFromPicker` with set-as-default, labels). If the form is ready but hidden (viewing a single commit), the header button returns and its popover edits the form's base and submits its title, description, draft and stack choice. The commit area's `Create PR` button and the `Create PR` / `Push before PR` menu items open the same popover instead of creating immediately. A picked base that is not on the remote stops with a notice instead of silently falling back to the default branch.
   - **Open PR Branch Flow in Checks Tab:** Forwards `pr.baseRefName` onto `HostedReviewInfo` and renders a compact `head → base` indicator (`ChecksPanelReviewBranchFlow`) in the Checks tab header whenever a PR/MR is open.
 - **Files in `src/custom/`:**
   - `renderer/pr-default-base-ref.ts` — `resolveProjectDefaultPrBaseRef` and `findMainWorktreeBranchForRepo` helpers.
   - `renderer/CreatePrBasePopover.tsx` — confirmation popover with `CreateFromPicker` for the Source Control header `Create PR` button.
+  - `renderer/use-commit-surface-shown.ts` — whether the commit box or PR form is on screen, which decides if the header offers `Create PR`.
   - `renderer/ChecksPanelReviewBranchFlow.tsx` — `head → base` row for the Checks tab open PR header.
 
 ## PR Labels at Creation
