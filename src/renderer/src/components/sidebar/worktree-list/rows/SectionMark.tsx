@@ -1,5 +1,6 @@
 import React from 'react'
-import { RepoMarkView, useRepoMarkAppearance } from '@/components/repo/RepoMark'
+import { useRepoMarkAppearance } from '@/components/repo/RepoMark'
+import { RepoCircleMark } from '../../../../../../custom/renderer/RepoCircleMark'
 import type { GroupHeaderRow } from '../../../../../../shared/sidebar-list/row-types'
 import type { getSidebarHeaderVisual } from './header-visuals'
 import { SectionHeaderIcon } from './SectionHeaderIcon'
@@ -27,9 +28,5 @@ function CustomProjectMark({
   repo: NonNullable<GroupHeaderRow['repo']>
 }): React.JSX.Element {
   const appearance = useRepoMarkAppearance(repo)
-  return (
-    <span className="custom-project-mark" style={{ color: appearance.color }}>
-      <RepoMarkView appearance={appearance} size="md" />
-    </span>
-  )
+  return <RepoCircleMark appearance={appearance} />
 }

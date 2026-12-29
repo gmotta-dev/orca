@@ -1,3 +1,4 @@
+import { AgentWorkingDot } from '../../../../../../custom/renderer/AgentWorkingDot'
 import { useCallback, useId } from 'react'
 import { ChevronDown, Workflow } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -7,8 +8,6 @@ import { getWorktreeStatusLabel } from '@/lib/workspace/activity/worktree-status
 import type { WorktreeStatus } from '../../../../../../shared/worktree/row-display/worktree-status-rollup'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 import { cn } from '@/lib/class-names'
-import { observeOffscreenAnimation } from '@/lib/window-activity/offscreen-animation-pause'
-import { handlePulseAnimationStart } from '@/components/ui/shared-animation-clock'
 import StatusIndicator from '../surface/StatusIndicator'
 import { useHostScopedWorktreeActivityStatuses } from '../activity/use-worktree-activity-statuses'
 import { identityIndicatorHoverHandlers } from './worktree-card-header-items'
@@ -134,11 +133,7 @@ export function WorktreeLineageToggle({
                 >
                   {inline && status === 'working' ? (
                     <span className="inline-flex size-2.5 shrink-0 items-center justify-center">
-                      <span
-                        ref={observeOffscreenAnimation}
-                        onAnimationStart={handlePulseAnimationStart}
-                        className="block size-1.5 rounded-full bg-agent-working agent-working-pulse"
-                      />
+                      <AgentWorkingDot />
                     </span>
                   ) : (
                     <StatusIndicator status={status} showTooltip={false} />

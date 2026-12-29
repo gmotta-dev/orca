@@ -8,19 +8,28 @@ import { contentSnapshotId } from './content-snapshot-id'
 type CatalogRow = { repoIcon?: RepoIcon | null }
 
 // Each batch scans the current catalog. Avoid hashing the same upload for every batch.
-const iconIds = new WeakMap<RepoIcon, { src: string; source: string; label?: string; id: string }>()
+const iconIds = new WeakMap<
+  RepoIcon,
+  { src: string; source: string; label?: string; fill?: true; scale?: number; id: string }
+>()
 
 function inlineIconId(icon: RepoIcon): string | null {
   if (icon.type !== 'image' || !/^data:/i.test(icon.src)) {
     return null
   }
-  const { src, source, label } = icon
+  const { src, source, label, fill, scale } = icon
   const cached = iconIds.get(icon)
-  if (cached?.src === src && cached.source === source && cached.label === label) {
+  if (
+    cached?.src === src &&
+    cached.source === source &&
+    cached.label === label &&
+    cached.fill === fill &&
+    cached.scale === scale
+  ) {
     return cached.id
   }
-  const id = contentSnapshotId(JSON.stringify([src, source, label]))
-  iconIds.set(icon, { src, source, label, id })
+  const id = contentSnapshotId(JSON.stringify([src, source, label, fill, scale]))
+  iconIds.set(icon, { src, source, label, fill, scale, id })
   return id
 }
 

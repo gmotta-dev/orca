@@ -1,6 +1,10 @@
 import { getRepoExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { Repo } from '../../../shared/repository/repo-types'
-import { githubAvatarIcon, githubAvatarSlug } from '../../../shared/repository/appearance/repo-icon'
+import {
+  githubAvatarIcon,
+  githubAvatarSlug,
+  withRepoIconScale
+} from '../../../shared/repository/appearance/repo-icon'
 import { probeRepoUpstream } from '../../github/client/fetch/repo-slug-upstream'
 import { GhExecutableAbsenceBatch } from '../../git/command-runner/hosted-cli/gh-executable-absence-batch'
 import type { RuntimeStore } from '../construction/runtime-store-contract'
@@ -241,7 +245,12 @@ export class RuntimeRepositoryForkBackfill {
       // Defined null is an explicit origin choice or a proved negative, never the late parent.
       const upstream = current.upstream === undefined ? result.upstream : current.upstream
       const slug = githubAvatarSlug(result.origin, upstream)
-      const icon = slug ? githubAvatarIcon(slug) : undefined
+      const icon = slug
+        ? withRepoIconScale(
+            githubAvatarIcon(slug),
+            current.repoIcon?.type === 'image' ? current.repoIcon.scale : undefined
+          )
+        : undefined
       if (icon && JSON.stringify(icon) !== JSON.stringify(current.repoIcon)) {
         updates.repoIcon = icon
       }

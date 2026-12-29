@@ -17,7 +17,7 @@ const Library = lazyWithRetry(
 type Picked = Extract<RepoIcon, { type: 'lucide' | 'image' }>
 const formats = ['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']
 
-async function normalizedIcon(file: File): Promise<string> {
+async function normalizedIcon(file: File, fill: boolean): Promise<string> {
   if (!formats.includes(file.type) || file.size > MAX_REPO_ICON_UPLOAD_BYTES) {
     throw new Error('Unsupported icon')
   }
@@ -37,7 +37,7 @@ async function normalizedIcon(file: File): Promise<string> {
     if (!context) {
       throw new Error('Canvas unavailable')
     }
-    const scale = 128 / Math.max(w, h)
+    const scale = 128 / (fill ? Math.min(w, h) : Math.max(w, h))
     context.drawImage(image, (128 - w * scale) / 2, (128 - h * scale) / 2, w * scale, h * scale)
     return canvas.toDataURL('image/png')
   } finally {
@@ -45,7 +45,14 @@ async function normalizedIcon(file: File): Promise<string> {
   }
 }
 
-export function IconUpload({ onPick }: { onPick: (icon: Picked) => void }): React.JSX.Element {
+export function IconUpload({
+  onPick,
+  fill = false
+}: {
+  onPick: (icon: Picked) => void
+  /** Uploads an avatar that covers the mark instead of an icon inside it. */
+  fill?: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   const input = React.useRef<HTMLInputElement>(null)
   const mounted = useMountedRef()
@@ -54,9 +61,9 @@ export function IconUpload({ onPick }: { onPick: (icon: Picked) => void }): Reac
       return
     }
     try {
-      const src = await normalizedIcon(file)
+      const src = await normalizedIcon(file, fill)
       if (mounted.current) {
-        onPick({ type: 'image', source: 'upload', src, label: file.name })
+        onPick({ type: 'image', source: 'upload', src, label: file.name, ...(fill && { fill }) })
       }
     } catch {
       toast.error(t('railIcons.invalid', 'Choose a valid PNG, SVG, WebP or JPG up to 256 KB.'))
@@ -87,9 +94,11 @@ export function IconUpload({ onPick }: { onPick: (icon: Picked) => void }): Reac
         {t('railIcons.upload', 'Upload or drop an icon')}
       </Button>
       <p className="text-xs text-muted-foreground">PNG · SVG · WebP · JPG · 256 KB</p>
-      <p className="text-xs text-muted-foreground">
-        {t('railIcons.size', 'Recommended 128 × 128 px, displayed at 18 × 18 px')}
-      </p>
+      {!fill && (
+        <p className="text-xs text-muted-foreground">
+          {t('railIcons.size', 'Recommended 128 × 128 px, displayed at 18 × 18 px')}
+        </p>
+      )}
     </div>
   )
 }

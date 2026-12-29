@@ -36,7 +36,7 @@ pnpm custom:deploy           # build, install and relaunch Orca Custom (Windows)
 | `Ctrl+Shift+G`              | Open and focus Source Control                 |
 | `Shift+Alt+M`               | Open the chat model and effort picker         |
 
-The remaining Vim mappings are in [Editor and layout](./docs/custom/features/editor.md).
+`Ctrl+H`, `Ctrl+Alt+X`, `Ctrl+Shift+G` and `Shift+Alt+M` can be changed in Settings > Shortcuts. The remaining Vim mappings are in [Editor and layout](./docs/custom/features/editor.md).
 
 ## Maintaining the Fork
 

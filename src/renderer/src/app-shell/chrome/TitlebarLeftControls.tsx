@@ -163,7 +163,7 @@ export function TitlebarLeftControls({ layout }: { layout: AppChromeLayout }): R
             {/* Clears native buttons the desktop layout puts on the left (e.g. GNOME "close:"). */}
             <div className="window-controls-leading-spacer" aria-hidden />
             <img src={logo} alt="" aria-hidden className="titlebar-logo" />
-            <span className="select-none rounded bg-accent/80 px-1.5 py-0.5 text-[10px] font-medium leading-none text-muted-foreground">
+            <span className="select-none rounded bg-accent/80 px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none text-muted-foreground">
               Custom
             </span>
             <Tooltip>

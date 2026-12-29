@@ -87,7 +87,7 @@ export function RepositoryIconTabs({
             "Used by default — GitHub always provides one, even when the owner hasn't set a custom image."
           )}
         </p>
-        <IconUpload onPick={onSetIcon} />
+        <IconUpload fill onPick={onSetIcon} />
         <div className="flex gap-2">
           <Input
             {...websiteField.props}

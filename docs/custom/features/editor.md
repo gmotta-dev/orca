@@ -15,6 +15,12 @@ Vim, unsaved files, split panes and Markdown reading.
   - `renderer/EditorVimModeSetting.tsx` — Settings toggle for Line numbers (`Absolute` / `Relative`).
   - `shared/custom-editor-settings.ts` — custom settings type extension (`editorLineNumbers`).
 
+## Geist Mono
+
+- **How it works:** The interface stays in Geist, and Geist Mono ships with the app as the first font of `--font-mono` (code, paths, branches). It also draws tab titles, Custom worktree names, counts, times and line totals in both sidebars, shortcut keys and the titlebar badge. Section titles (Bots, Projects), project names and bot names stay in Geist. Terminal and editor fonts keep their own settings.
+- **Files in `src/custom/`:**
+  - `renderer/custom-fonts.css` — font faces and the places that switch to mono.
+
 ## Unsaved Changes Panel in the File Explorer
 
 - **How it works:** Displays a collapsible **Unsaved Changes** section at the top of the right-sidebar File Explorer whenever the active workspace has modified, unsaved tabs, allowing quick one-click navigation back to any unsaved file.
@@ -24,7 +30,7 @@ Vim, unsaved files, split panes and Markdown reading.
 ## Collapsible Left Split Pane (`Ctrl+Alt+X`)
 
 - **How it works:** Minimizes/hides the leftmost split column (typically AI chat + terminal) without closing tabs or killing running processes/PTYs/chats, letting the right-side IDE panes (single editor or stacked splits) fill the workspace width. Uses Orca's retained-pane visibility (`display: none`, `inert`, automatic terminal refit on restore) for zero idle overhead and shows a discreet left-edge strip with a tab count badge to restore with the mouse.
-- **Shortcuts:** `Ctrl+Alt+X` (toggle collapse/restore of the left split pane).
+- **Shortcuts:** `Ctrl+Alt+X` (toggle collapse/restore of the left split pane; change it in Settings > Shortcuts).
 - **Files in `src/custom/`:**
   - `renderer/left-pane-collapse-store.ts` — per-workspace collapse state, leftmost horizontal split resolution, focus handoff, and `useIsTabGroupHidden` hook.
   - `renderer/left-pane-collapse-shortcut.ts` — global `Ctrl+Alt+X` keyboard listener via `app-keyboard-router`.

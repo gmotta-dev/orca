@@ -1,7 +1,7 @@
 import type { WorktreeStatus } from '../../shared/worktree/row-display/worktree-status-rollup'
 
-/** Orca's workspace states, plus `unread`: finished since you last looked. */
-export type ProjectGroupStatus = Exclude<WorktreeStatus, 'active' | 'inactive'> | 'unread'
+/** Orca's workspace states, plus `unread`: finished since you last looked. Finished and seen shows nothing. */
+export type ProjectGroupStatus = Exclude<WorktreeStatus, 'active' | 'inactive' | 'done'> | 'unread'
 
 export type ProjectGroupStatusCount = { status: ProjectGroupStatus; count: number }
 
@@ -13,8 +13,7 @@ const STATUS_ORDER: readonly ProjectGroupStatus[] = [
   'monitoring',
   'unread',
   'unconfirmed',
-  'interrupted',
-  'done'
+  'interrupted'
 ]
 
 /** A finished workspace counts as unread until seen; busier states win over the unread mark. */
@@ -22,10 +21,10 @@ export function toProjectGroupStatus(
   status: WorktreeStatus,
   unread: boolean
 ): ProjectGroupStatus | null {
-  if (unread && (status === 'done' || status === 'active' || status === 'inactive')) {
-    return 'unread'
+  if (status === 'done' || status === 'active' || status === 'inactive') {
+    return unread ? 'unread' : null
   }
-  return status === 'active' || status === 'inactive' ? null : status
+  return status
 }
 
 /** One string per result, so a store selector returning it re-renders only on a real change. */

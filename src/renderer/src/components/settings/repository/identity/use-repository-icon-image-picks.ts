@@ -61,7 +61,13 @@ export function useRepositoryIconImagePicks(
         toast.error(repoIconPickFailureText(result))
         return
       }
-      onSetIcon({ type: 'image', src: result.dataUrl, source: 'upload', label: result.fileName })
+      onSetIcon({
+        type: 'image',
+        src: result.dataUrl,
+        source: 'upload',
+        label: result.fileName,
+        fill: true
+      })
     } catch (error) {
       toast.error(
         readIpcErrorDetail(error) ??

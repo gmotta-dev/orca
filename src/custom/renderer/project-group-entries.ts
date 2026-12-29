@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import { selectAgentRowsUnread } from '@/components/sidebar/workspace-card/activity/worktree-card-agent-ack-inputs'
+import type { AppState } from '@/store/types'
 import { createProjectAggregateCountsSelector } from '@/components/sidebar/worktree-list/rows/ProjectWindowMarkerRow'
 import { selectWorktreeActivityStatus } from '@/components/sidebar/workspace-card/activity/use-worktree-activity-status'
 import { useAppStore } from '@/store'
@@ -85,21 +87,51 @@ export function useProjectGroupEntries(defaultHostId: ExecutionHostId): ProjectG
   }, [allGroups, defaultHostId, folders, hostScope, repos, visibleHostIds, worktrees])
 }
 
+type UnseenAgentState = Pick<AppState, 'agentStatusByPaneKey' | 'acknowledgedAgentsByPaneKey'>
+
+/** One digit per workspace: 1 while it holds a chat turn not seen yet, the chat icons' own rule. */
+function createUnseenAgentsSelector(
+  refs: readonly WorkspaceRef[]
+): (state: UnseenAgentState) => string {
+  let statuses: UnseenAgentState['agentStatusByPaneKey'] | undefined
+  let acknowledged: UnseenAgentState['acknowledgedAgentsByPaneKey'] | undefined
+  let result = ''
+  return (state) => {
+    if (
+      state.agentStatusByPaneKey !== statuses ||
+      state.acknowledgedAgentsByPaneKey !== acknowledged
+    ) {
+      statuses = state.agentStatusByPaneKey
+      acknowledged = state.acknowledgedAgentsByPaneKey
+      const { projection } = state.agentStatusByPaneKey
+      result = refs
+        .map(({ worktreeId }) => {
+          const agents = projection.keys(worktreeId).map((paneKey) => ({ paneKey }))
+          return selectAgentRowsUnread(state, agents).includes(true) ? '1' : '0'
+        })
+        .join('')
+    }
+    return result
+  }
+}
+
 /** What the workspaces are doing, most urgent first; empty when all are quiet. */
 export function useProjectGroupStatuses(refs: readonly WorkspaceRef[]): ProjectGroupStatusCount[] {
+  const selectUnseen = useMemo(() => createUnseenAgentsSelector(refs), [refs])
+  const unseen = useAppStore(selectUnseen)
   const select = useMemo(
     () =>
       createProjectAggregateCountsSelector(refs, (state) =>
         encodeProjectGroupStatuses(
-          refs.map((ref) =>
+          refs.map((ref, index) =>
             toProjectGroupStatus(
               selectWorktreeActivityStatus(state, ref.worktreeId, ref.hostId),
-              ref.unread
+              ref.unread || unseen[index] === '1'
             )
           )
         )
       ),
-    [refs]
+    [refs, unseen]
   )
   const encoded = useAppStore(select)
   return useMemo(() => decodeProjectGroupStatuses(encoded), [encoded])

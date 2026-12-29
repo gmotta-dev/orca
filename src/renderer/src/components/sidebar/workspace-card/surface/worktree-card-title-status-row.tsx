@@ -34,7 +34,7 @@ export function WorktreeCardTitleStatus({
       return <WorktreeCardSlot signal={OFFLINE_SLOT_SIGNAL} now={0} />
     }
     return status.agentRows.length > 0 ? (
-      <CustomWorktreeChatIcons agents={status.agentRows} />
+      <CustomWorktreeChatIcons signals={status.slotAgentSignals} />
     ) : (
       <LiveTitleTime exceptions={status.exceptions} at={status.at} />
     )

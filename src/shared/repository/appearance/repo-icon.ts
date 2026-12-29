@@ -2,12 +2,25 @@ import { validateRasterImageDataUri } from '../../file-preview/image-data-uri'
 
 export type RepoIconImageSource = 'upload' | 'file' | 'favicon' | 'github'
 
+/** Size inside the sidebar circle, as a multiple of the default; absent means 1. */
+type RepoIconScale = { scale?: number }
+
 export type RepoIcon =
-  | { type: 'lucide'; name: string }
-  | { type: 'emoji'; emoji: string }
+  | ({ type: 'lucide'; name: string } & RepoIconScale)
+  | ({ type: 'emoji'; emoji: string } & RepoIconScale)
   /** One or two characters drawn on the project color, like an avatar monogram. */
   | { type: 'letters'; text: string }
-  | { type: 'image'; src: string; source: RepoIconImageSource; label?: string }
+  /** `fill` marks an upload picked as an avatar; other uploads are icons drawn inside the mark. */
+  | ({
+      type: 'image'
+      src: string
+      source: RepoIconImageSource
+      label?: string
+      fill?: true
+    } & RepoIconScale)
+
+export const MIN_REPO_ICON_SCALE = 0.5
+export const MAX_REPO_ICON_SCALE = 2.5
 
 export const MAX_REPO_ICON_UPLOAD_BYTES = 256 * 1024
 export const MAX_REPO_ICON_DATA_URL_LENGTH = 400 * 1024
@@ -15,6 +28,14 @@ export const MAX_REPO_ICON_DATA_URL_LENGTH = 400 * 1024
 const LUCIDE_ICON_NAME_PATTERN = /^[A-Za-z][A-Za-z0-9]*$/
 const isRepoIconImageSource = (value: string): value is RepoIconImageSource =>
   value === 'upload' || value === 'file' || value === 'favicon' || value === 'github'
+
+/** Avatars cover the whole mark; uploaded icons sit inside it. */
+export function isAvatarRepoIcon(icon: RepoIcon): boolean {
+  return (
+    icon.type === 'image' &&
+    (icon.fill === true || icon.source === 'github' || icon.source === 'favicon')
+  )
+}
 
 export function faviconUrlFromWebsite(rawUrl: string): string | null {
   const trimmed = rawUrl.trim()
@@ -161,6 +182,23 @@ export function sanitizeRepoMonogramText(value: unknown): string | null {
   return graphemes.length > 0 ? graphemes.slice(0, MAX_REPO_MONOGRAM_CHARACTERS).join('') : null
 }
 
+function scaleField(value: unknown): RepoIconScale {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return {}
+  }
+  const clamped = Math.min(MAX_REPO_ICON_SCALE, Math.max(MIN_REPO_ICON_SCALE, value))
+  const scale = Math.round(clamped * 100) / 100
+  return scale === 1 ? {} : { scale }
+}
+
+export function withRepoIconScale(icon: RepoIcon, value: number | undefined): RepoIcon {
+  if (icon.type === 'letters') {
+    return icon
+  }
+  const { scale: _previous, ...rest } = icon
+  return { ...rest, ...scaleField(value) }
+}
+
 export function sanitizeRepoIcon(value: unknown): RepoIcon | null | undefined {
   if (value === undefined) {
     return undefined
@@ -178,7 +216,7 @@ export function sanitizeRepoIcon(value: unknown): RepoIcon | null | undefined {
     if (!LUCIDE_ICON_NAME_PATTERN.test(name) || name.length > 40) {
       return undefined
     }
-    return { type: 'lucide', name }
+    return { type: 'lucide', name, ...scaleField(candidate.scale) }
   }
 
   if (candidate.type === 'emoji') {
@@ -186,7 +224,7 @@ export function sanitizeRepoIcon(value: unknown): RepoIcon | null | undefined {
     if (!emoji || emoji.length > 16) {
       return undefined
     }
-    return { type: 'emoji', emoji }
+    return { type: 'emoji', emoji, ...scaleField(candidate.scale) }
   }
 
   if (candidate.type === 'letters') {
@@ -208,7 +246,9 @@ export function sanitizeRepoIcon(value: unknown): RepoIcon | null | undefined {
       type: 'image',
       src,
       source: source as RepoIconImageSource,
-      ...(label ? { label } : {})
+      ...(label ? { label } : {}),
+      ...(candidate.fill === true ? { fill: true } : {}),
+      ...scaleField(candidate.scale)
     }
   }
 

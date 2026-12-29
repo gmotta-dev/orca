@@ -1,6 +1,7 @@
 import type { editor } from 'monaco-editor'
 import { addAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { useAppStore } from '@/store/index'
+import { matchesForkKeybinding } from './fork-keybinding-match'
 import { useTsProblemsStore } from './ts-problems-store'
 import { useTsReferencesStore } from './ts-references-store'
 
@@ -241,13 +242,7 @@ export function ensureSidebarFocusShortcutInstalled(): void {
         }
       }
 
-      if (
-        !event.ctrlKey ||
-        event.metaKey ||
-        event.altKey ||
-        event.shiftKey ||
-        event.key.toLowerCase() !== 'h'
-      ) {
+      if (!matchesForkKeybinding('sidebar.right.focus', event)) {
         return
       }
 

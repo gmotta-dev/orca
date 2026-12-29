@@ -137,6 +137,9 @@ export type KeybindingActionId =
   | 'botItem.back'
   | 'botItem.previous'
   | 'botItem.next'
+  | 'chat.modelPicker'
+  | 'pane.left.toggle'
+  | 'sidebar.right.focus'
   | PluginKeybindingActionId
 
 export type KeybindingOverrides = Partial<Record<KeybindingActionId, string[]>>

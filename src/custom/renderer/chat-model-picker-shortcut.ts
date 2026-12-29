@@ -1,5 +1,6 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { addAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
+import { matchesForkKeybinding } from './fork-keybinding-match'
 import type {
   AgentPickerDraft,
   AgentPickerEntry,
@@ -198,7 +199,7 @@ function findActiveModelPickerTrigger(): HTMLButtonElement | null {
   return all.find(isVisibleTrigger) ?? null
 }
 
-/** Installs Shift+Alt+M to open/toggle the active native chat's model & effort picker. */
+/** Installs the shortcut that opens/toggles the active native chat's model & effort picker. */
 export function ensureChatModelPickerShortcutInstalled(): void {
   if (shortcutInstalled) {
     return
@@ -211,14 +212,8 @@ export function ensureChatModelPickerShortcutInstalled(): void {
       if (
         event.defaultPrevented ||
         event.isComposing ||
-        !event.shiftKey ||
-        !event.altKey ||
-        event.ctrlKey ||
-        event.metaKey
+        !matchesForkKeybinding('chat.modelPicker', event)
       ) {
-        return
-      }
-      if (event.code !== 'KeyM' && event.key.toLowerCase() !== 'm') {
         return
       }
       const target = event.target instanceof Element ? event.target : document.activeElement

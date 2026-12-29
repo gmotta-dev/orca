@@ -60,7 +60,6 @@ export function BotMarkedPicture({
   className?: string
   children: React.ReactNode
 }): React.JSX.Element {
-  const radius = mark === 'working' ? 7 : 6
   return (
     <span className={cn('relative block shrink-0', className)}>
       <span
@@ -68,7 +67,7 @@ export function BotMarkedPicture({
         style={
           mark
             ? {
-                maskImage: `radial-gradient(circle at calc(100% - 4px) calc(100% - 4px), transparent ${radius}px, #000 ${radius + 0.5}px)`
+                maskImage: `radial-gradient(circle at calc(100% - 4px) calc(100% - 4px), transparent 6px, #000 6.5px)`
               }
             : undefined
         }

@@ -206,6 +206,12 @@ function Rail({
         )}
         onOpenAutoFocus={(event) => event.preventDefault()}
         onCloseAutoFocus={(event) => event.preventDefault()}
+        onFocusOutside={(event) => {
+          // A pane can take focus back mid-press; closing then would swallow the click.
+          if (panel.content.current?.matches(':hover') || rail.current?.matches(':hover')) {
+            event.preventDefault()
+          }
+        }}
         onInteractOutside={(event) => {
           if (event.target instanceof Node && rail.current?.contains(event.target)) {
             event.preventDefault()

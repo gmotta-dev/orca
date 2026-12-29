@@ -1,4 +1,5 @@
 import { cn } from '@/lib/class-names'
+import { AgentWorkingDot } from './AgentWorkingDot'
 import type { CustomWorktreeStatusDot } from '@/components/sidebar/worktree-list/rows/custom-project-boxes'
 
 export function CustomStatusDot({
@@ -6,13 +7,16 @@ export function CustomStatusDot({
 }: {
   status: CustomWorktreeStatusDot
 }): React.JSX.Element {
+  if (status === 'working') {
+    return <AgentWorkingDot data-custom-status-dot={status} />
+  }
   return (
     <span
       className={cn(
         'inline-block size-1.5 shrink-0 rounded-full',
-        status === 'working' && 'bg-agent-working custom-chat-icon-working',
         status === 'needs' && 'bg-agent-question',
-        status === 'done' && 'bg-status-success',
+        status === 'failed' && 'bg-destructive',
+        status === 'done' && 'bg-unread',
         status === 'idle' && 'bg-muted-foreground/45',
         status === 'none' && 'border border-muted-foreground/35 bg-transparent'
       )}

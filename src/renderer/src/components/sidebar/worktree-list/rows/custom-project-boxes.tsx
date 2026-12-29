@@ -129,34 +129,24 @@ export function getCustomProjectTreeRowInfo(
   }
 }
 
-export type CustomWorktreeStatusDot = 'working' | 'needs' | 'done' | 'idle' | 'none'
+export type CustomWorktreeStatusDot = 'working' | 'needs' | 'failed' | 'done' | 'idle' | 'none'
 
+/** `done` is finished and not seen yet; once seen, the row is `idle`. */
 export function resolveCustomWorktreeDot(
   custom: boolean,
-  liveWork: string | null | undefined,
-  ownAttention: 'needs' | 'failed' | null | undefined,
-  unread: boolean,
-  agents: readonly { state: string }[]
+  signals: readonly { kind: string }[],
+  unread: boolean
 ): CustomWorktreeStatusDot | null {
   if (!custom) {
     return null
   }
-  if (
-    liveWork === 'working' ||
-    liveWork === 'monitoring' ||
-    agents.some((a) => a.state === 'working')
-  ) {
-    return 'working'
-  }
-  if (
-    ownAttention === 'needs' ||
-    ownAttention === 'failed' ||
-    agents.some((a) => a.state === 'blocked' || a.state === 'waiting')
-  ) {
-    return 'needs'
+  for (const kind of ['working', 'needs', 'failed'] as const) {
+    if (signals.some((signal) => signal.kind === kind)) {
+      return kind
+    }
   }
   if (unread) {
     return 'done'
   }
-  return agents.length > 0 ? 'idle' : 'none'
+  return signals.length > 0 ? 'idle' : 'none'
 }

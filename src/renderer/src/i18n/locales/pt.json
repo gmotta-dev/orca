@@ -76,7 +76,9 @@
     "empty": "Nenhum ícone encontrado",
     "invalid": "Escolha um PNG, SVG, WebP ou JPG válido de até 256 KB.",
     "upload": "Enviar ou soltar um ícone",
-    "size": "Recomendado 128 × 128 px, exibido em 18 × 18 px"
+    "size": "Recomendado 128 × 128 px, exibido em 18 × 18 px",
+    "scale": "Tamanho na barra lateral",
+    "resetScale": "Restaurar tamanho"
   },
   "customGroup": {
     "auto": "Automático",
@@ -30240,6 +30242,9 @@
       "d286d1ab85": "Limpar Título do Painel",
       "botItemPrevious": "Item anterior",
       "botItemNext": "Próximo item",
+      "chatModelPicker": "Escolher modelo e esforço do chat",
+      "paneLeftToggle": "Recolher ou restaurar o painel esquerdo",
+      "sidebarRightFocus": "Alternar foco entre editor e barra lateral direita",
       "pageSearch": "Buscar nesta página",
       "botItemBack": "Voltar aos itens",
       "editorNavigateBack": "Navegar para trás",

@@ -1,6 +1,7 @@
 import type React from 'react'
 import { addAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
 import { useAppStore } from '@/store/index'
+import { matchesForkKeybinding } from './fork-keybinding-match'
 
 export const SOURCE_CONTROL_NAV_ROW_ATTR = 'data-source-control-nav-row'
 export const SOURCE_CONTROL_PANEL_ATTR = 'data-orca-source-control-panel'
@@ -123,13 +124,7 @@ export function ensureSourceControlFocusShortcutInstalled(): void {
   sourceControlFocusShortcutInstalled = true
 
   addAppKeyListener('keydown', (event: KeyboardEvent) => {
-    if (
-      event.isComposing ||
-      !event.shiftKey ||
-      event.altKey ||
-      !(event.ctrlKey || event.metaKey) ||
-      event.key.toLowerCase() !== 'g'
-    ) {
+    if (event.isComposing || !matchesForkKeybinding('sidebar.sourceControl.toggle', event)) {
       return
     }
     window.requestAnimationFrame(() => {

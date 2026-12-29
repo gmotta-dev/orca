@@ -58,7 +58,7 @@ const reposOf = (groups: ProjectGroup[]): Repo[] =>
     projectGroupId: item.id
   }))
 
-type Chat = [groupId: string, chat: Partial<AgentStatusEntry> | 'unread']
+type Chat = [groupId: string, chat: Partial<AgentStatusEntry> | 'unread' | 'seen']
 
 /** One folder workspace per chat, so each group reads real agent rows. */
 function activity(chats: Chat[]) {
@@ -95,10 +95,15 @@ function activity(chats: Chat[]) {
           updatedAt: Date.now(),
           stateStartedAt: Date.now(),
           stateHistory: [],
-          ...chat
+          ...(chat === 'seen' ? null : chat)
         }
         return [[entry.paneKey, entry] as const]
       })
+    ),
+    acknowledgedAgentsByPaneKey: Object.fromEntries(
+      chats.flatMap(([, chat], index) =>
+        chat === 'seen' ? [[chatPaneKey(id(index)), Date.now() + 60_000]] : []
+      )
     )
   }
 }
@@ -110,7 +115,8 @@ const chats: Chat[] = [
   ['b', { state: 'waiting' }],
   ['b', { state: 'working' }],
   ['c', 'unread'],
-  ['d', { state: 'done' }],
+  ['d', 'seen'],
+  ['g', { state: 'done' }],
   ['e', { state: 'working', workingMode: 'monitoring' }],
   ['f', { state: 'done', interrupted: true }]
 ]
@@ -181,11 +187,18 @@ export const panel = defineFixture({
   interact: hover('[aria-expanded]:not([aria-haspopup="menu"], [data-project-group-bubble])')
 })
 
+const picture = {
+  type: 'image',
+  source: 'upload',
+  src: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><path fill="#111" d="M0 0h64v64H0z"/><circle cx="32" cy="32" r="18" fill="#fff"/></svg>')}`
+} as const
+const avatar = { ...picture, fill: true } as const
 const treeRepos: Repo[] = ['storefront', 'billing-api'].map((name) => ({
   id: name,
   path: `/repos/${name}`,
   displayName: name,
   badgeColor: '#3b82f6',
+  repoIcon: name === 'storefront' ? avatar : picture,
   addedAt: 0,
   projectGroupId: 'b'
 }))

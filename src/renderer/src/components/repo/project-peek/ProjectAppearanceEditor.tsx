@@ -13,6 +13,7 @@ import {
 import type { ProjectRemoteDisplay } from './project-remote-display'
 import { useRepoMarkAppearance } from '../RepoMark'
 import { GlyphPanel, LettersPanel, useSuggestedMonogram } from './ProjectIconStylePanels'
+import { RepoIconSizeControl } from '../../../../../custom/renderer/RepoIconSizeControl'
 import { ProjectImageSourceList } from './ProjectImageSourceList'
 
 function SectionLabel({ children }: { children: React.ReactNode }): React.JSX.Element {
@@ -149,6 +150,7 @@ export function ProjectAppearanceEditor({
           />
         </TabsContent>
       </Tabs>
+      <RepoIconSizeControl repo={repo} onSetIcon={setIcon} />
     </div>
   )
 }

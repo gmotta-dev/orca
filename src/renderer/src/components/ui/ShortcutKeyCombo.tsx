@@ -13,7 +13,7 @@ function KeyCap({
   return (
     <span
       className={cn(
-        'inline-flex min-w-6 items-center justify-center rounded border border-border/80 bg-secondary/70 px-1.5 py-0.5 text-xs font-medium text-muted-foreground shadow-sm',
+        'inline-flex min-w-6 items-center justify-center rounded border border-border/80 bg-secondary/70 px-1.5 py-0.5 font-mono text-xs font-medium text-muted-foreground shadow-sm',
         className
       )}
     >

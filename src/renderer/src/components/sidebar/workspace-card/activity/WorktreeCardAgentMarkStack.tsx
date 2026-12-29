@@ -1,3 +1,4 @@
+import { AgentWorkingDot } from '../../../../../../custom/renderer/AgentWorkingDot'
 import React, { useCallback, useMemo } from 'react'
 import { Activity, ChevronDown, MoreHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -250,13 +251,20 @@ function MarkBadgeGlyph({ badge }: { badge: Exclude<MarkBadgeKind, null> }): Rea
       />
     )
   }
+  if (badge === 'working') {
+    return (
+      <AgentWorkingDot
+        data-agent-mark-badge={badge}
+        className="pointer-events-none absolute -right-0.5 -bottom-0.5"
+      />
+    )
+  }
   return (
     <span
       aria-hidden="true"
       data-agent-mark-badge={badge}
       className={cn(
         'pointer-events-none absolute -right-0.5 -bottom-0.5 block size-1.5 rounded-full',
-        badge === 'working' && 'bg-agent-working',
         badge === 'needs' && 'bg-agent-question',
         badge === 'failed' && 'bg-destructive'
       )}

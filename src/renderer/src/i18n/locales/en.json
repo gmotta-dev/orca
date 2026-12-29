@@ -76,7 +76,9 @@
     "empty": "No icons found",
     "invalid": "Choose a valid PNG, SVG, WebP or JPG up to 256 KB.",
     "upload": "Upload or drop an icon",
-    "size": "Recommended 128 × 128 px, displayed at 18 × 18 px"
+    "size": "Recommended 128 × 128 px, displayed at 18 × 18 px",
+    "scale": "Size in the sidebar",
+    "resetScale": "Reset size"
   },
   "customGroup": {
     "auto": "Automatic",
@@ -30249,6 +30251,9 @@
       "botItemBack": "Back to items",
       "botItemPrevious": "Previous item",
       "botItemNext": "Next item",
+      "chatModelPicker": "Choose chat model and effort",
+      "paneLeftToggle": "Collapse or restore left pane",
+      "sidebarRightFocus": "Switch focus between editor and right sidebar",
       "pageSearch": "Search this page",
       "editorNavigateBack": "Navigate back",
       "editorNavigateForward": "Navigate forward",

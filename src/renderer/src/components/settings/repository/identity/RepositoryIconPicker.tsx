@@ -1,5 +1,8 @@
 import type { Repo } from '../../../../../../shared/repository/repo-types'
-import type { RepoIcon } from '../../../../../../shared/repository/appearance/repo-icon'
+import {
+  isAvatarRepoIcon,
+  type RepoIcon
+} from '../../../../../../shared/repository/appearance/repo-icon'
 import { RotateCcw } from 'lucide-react'
 import { Button } from '../../../ui/button'
 import { Label } from '../../../ui/label'
@@ -7,6 +10,7 @@ import { getRepoLucideIconOptions } from '../../../repo/repo-icon'
 import { RepoMarkTile, useRepoMarkAppearance } from '../../../repo/RepoMark'
 import { RepositoryIconColorSection } from './RepositoryIconColorSection'
 import { RepositoryIconTabs } from './RepositoryIconTabs'
+import { RepoIconSizeControl } from '../../../../../../custom/renderer/RepoIconSizeControl'
 import { LettersPanel } from '../../../repo/project-peek/ProjectIconStylePanels'
 import { useRepositoryIconActions, type RepoAppearanceUpdate } from './use-repository-icon-actions'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
@@ -66,9 +70,9 @@ export function RepositoryIconPicker({
       ? 'letters'
       : appearance.icon.type === 'emoji'
         ? 'emoji'
-        : appearance.icon.type === 'lucide'
-          ? 'icon'
-          : 'avatar'
+        : isAvatarRepoIcon(appearance.icon)
+          ? 'avatar'
+          : 'icon'
   const currentIconLabel = getRepositoryIconLabel(appearance.icon, t)
 
   const setIcon = (repoIcon: RepoIcon | null) => updateRepo(repo.id, { repoIcon })
@@ -98,6 +102,8 @@ export function RepositoryIconPicker({
       </div>
 
       <RepositoryIconColorSection badgeColor={repo.badgeColor} onBadgeColorChange={setBadgeColor} />
+
+      <RepoIconSizeControl repo={repo} onSetIcon={setIcon} />
 
       <RepositoryIconTabs
         initialTab={initialTab}

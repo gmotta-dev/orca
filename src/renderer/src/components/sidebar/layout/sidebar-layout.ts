@@ -150,7 +150,7 @@ export const sections = {
         (t) => t('sidebarLayout.needsAttention', 'Needs attention'),
         '--agent-question'
       ),
-      color('done', (t) => t('sidebarLayout.done', 'Done'), '--status-success'),
+      color('done', (t) => t('sidebarLayout.done', 'Done'), '--unread'),
       color('idle', (t) => t('sidebarLayout.idle', 'Idle'), '--muted-foreground'),
       color('none', (t) => t('sidebarLayout.empty', 'Empty'), '--muted-foreground')
     ]

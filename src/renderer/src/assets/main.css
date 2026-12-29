@@ -7,6 +7,7 @@
 @import './text-shimmer.css';
 @import '../../../shared/styles/scrollbar-sleek.css';
 @import '../../../custom/renderer/custom-markdown-overrides.css';
+@import '../../../custom/renderer/custom-fonts.css';
 
 @font-face {
   font-family: 'Geist';
@@ -338,8 +339,8 @@
   --app-font-family: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-sans: var(--app-font-family);
   --font-mono:
-    'SF Mono', SFMono-Regular, 'Cascadia Mono', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono',
-    ui-monospace, 'Microsoft YaHei', 'Meiryo', 'Malgun Gothic', monospace;
+    'Geist Mono', 'SF Mono', SFMono-Regular, 'Cascadia Mono', 'Cascadia Code', Menlo, Consolas,
+    'Liberation Mono', ui-monospace, 'Microsoft YaHei', 'Meiryo', 'Malgun Gothic', monospace;
   --radius: 0.625rem;
   --orca-security-background: #fff;
   --orca-security-foreground: #0a0a0a;
@@ -3548,6 +3549,15 @@ html.native-shell body > .status-bar-change-notice-card {
   width: min(var(--sl-glyph-size, 16px), var(--diameter));
   height: min(var(--sl-glyph-size, 16px), var(--diameter));
 }
+/* An avatar is the whole mark: no tint, no inset. */
+.custom-project-mark[data-avatar-mark]:has(img) {
+  --sl-glyph-size: var(--diameter);
+  background: none;
+}
+.custom-project-mark[data-avatar-mark]:has(img) :is(span, img) {
+  border-radius: 9999px;
+  object-fit: cover;
+}
 [data-sl-keys~='glyph-size'] .custom-project-mark > span {
   font-size: calc(min(var(--sl-glyph-size), var(--diameter)) * 0.75);
 }
@@ -3742,7 +3752,7 @@ html.native-shell body > .status-bar-change-notice-card {
   width: calc(var(--sl-agent-size, 14px) + 1px);
   height: calc(var(--sl-agent-size, 14px) + 1px);
 }
-[data-worktree-custom-style] [data-custom-worktree-chat-icons] > span > * {
+[data-worktree-custom-style] [data-custom-worktree-chat-icons] [data-chat-icon] > * {
   width: var(--sl-agent-size, 14px) !important;
   height: var(--sl-agent-size, 14px) !important;
 }
@@ -3810,24 +3820,6 @@ html.native-shell body > .status-bar-change-notice-card {
   height: calc(50% + var(--tree-gap));
   border-bottom: var(--sl-branch-width, 1px) solid var(--branch);
   border-bottom-left-radius: var(--sl-curve, 6px);
-}
-
-@keyframes custom-chat-breathe {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.28;
-  }
-}
-.custom-chat-icon-working {
-  animation: custom-chat-breathe 1.6s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .custom-chat-icon-working {
-    animation: none;
-  }
 }
 
 [data-worktree-custom-style] [data-custom-agent-list] {
@@ -4424,12 +4416,17 @@ html.native-shell body > .status-bar-change-notice-card {
   95%,
   97%,
   99% {
-    opacity: 0.5;
+    opacity: var(--agent-pulse-low, 0.5);
   }
 }
 
 .agent-working-pulse {
   animation: agent-working-pulse 100s steps(6, end) infinite;
+}
+
+/* A plain dot needs a deeper fade than text to read as blinking. */
+[data-agent-working-dot] {
+  --agent-pulse-low: 0.2;
 }
 
 /* Offscreen subtrees pause their loops; spinners drop their animation instead so reveal re-anchors phase. */

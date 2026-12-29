@@ -1,4 +1,5 @@
 import { addAppKeyListener, removeAppKeyListener } from '@/lib/keyboard/app-keyboard-router'
+import { matchesForkKeybinding } from './fork-keybinding-match'
 import { toggleLeftPaneCollapse } from './left-pane-collapse-store'
 
 let shortcutInstalled = false
@@ -10,18 +11,11 @@ function shouldYieldShortcutToTarget(target: EventTarget | null): boolean {
   return Boolean(target.closest('[role="dialog"]') || target.closest('[data-keybinding-recorder]'))
 }
 
-function isToggleLeftPaneShortcut(event: KeyboardEvent): boolean {
-  if (!event.ctrlKey || !event.altKey || event.metaKey || event.shiftKey) {
-    return false
-  }
-  return event.code === 'KeyX' || event.key.toLowerCase() === 'x'
-}
-
 function handleToggleLeftPaneKeyDown(event: KeyboardEvent): void {
   if (event.defaultPrevented || event.isComposing || event.repeat) {
     return
   }
-  if (!isToggleLeftPaneShortcut(event)) {
+  if (!matchesForkKeybinding('pane.left.toggle', event)) {
     return
   }
   const target = event.target ?? document.activeElement

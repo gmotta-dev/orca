@@ -1,3 +1,4 @@
+import { AgentWorkingDot } from '../../../../../custom/renderer/AgentWorkingDot'
 import {
   AgentStateDot,
   agentStateLabel,
@@ -30,7 +31,7 @@ export function NativeChatSubagentStatusIcon({
         aria-label={agentStateLabel('working', t)}
         className="inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center"
       >
-        <span className="block size-1.5 rounded-full bg-agent-working" />
+        <AgentWorkingDot />
       </span>
     )
   }

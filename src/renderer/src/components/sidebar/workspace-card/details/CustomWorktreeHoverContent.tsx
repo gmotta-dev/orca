@@ -3,7 +3,6 @@ import { Check, ExternalLink, Terminal } from 'lucide-react'
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card'
 import { useActivityThreadHoverCardIntent } from '@/components/activity/thread-preview/activity-thread-hover-card-intent'
 import { useLatchedOpen } from '@/app-shell/root-surfaces/use-latched-open'
-import { AgentTypeIcon } from '@/components/agent/icons/agent-type-icon'
 import { ReviewIcon } from '@/components/github/review-status-icon'
 import { getReviewStateTone } from '@/components/github/review-state-presentation'
 import { getReviewLabel, getReviewStatusLabel } from '../review/worktree-review-presentation'
@@ -16,6 +15,13 @@ import { useAppStore } from '@/store'
 import { activateAndRevealWorkspace } from '@/lib/workspace/activation/worktree-activation'
 import { WORKTREE_NATIVE_CONTEXT_MENU_ATTR } from '../../workspace-actions/context-menu/worktree-context-menu-policy'
 import { cn } from '@/lib/class-names'
+import {
+  ChatIconStatus,
+  chatLines,
+  type ChatStatus
+} from '../../../../../../custom/renderer/ChatIconStatus'
+import { useWorktreeCardTitleStatus } from '../surface/worktree-card-title-status'
+import { buildSlotAgentSignals } from '../slots/worktree-card-slot-agent-signals'
 import type { DashboardAgentRow } from '@/components/dashboard/rows/dashboard-agent-row'
 import type { WorktreeCardController } from '../controller/use-worktree-card-controller'
 
@@ -35,32 +41,12 @@ function formatShortTime(timestamp: number, now: number): string {
   return `${Math.floor(diffHr / 24)}d`
 }
 
-function chatRank(state: DashboardAgentRow['state']): number {
-  if (state === 'working') {
-    return 0
-  }
-  if (state === 'blocked' || state === 'waiting') {
-    return 1
-  }
-  return 2
-}
-
-function statusMeta(state: DashboardAgentRow['state']): {
-  label: string
-  dotClass: string | null
-  subClass: string
-} {
-  if (state === 'working') {
-    return { label: 'Working', dotClass: 'bg-agent-working', subClass: 'text-agent-working-text' }
-  }
-  if (state === 'blocked' || state === 'waiting') {
-    return {
-      label: 'Needs you',
-      dotClass: 'bg-agent-question',
-      subClass: 'text-agent-question-text'
-    }
-  }
-  return { label: 'Idle', dotClass: null, subClass: 'text-muted-foreground' }
+const STATUS_META: Record<ChatStatus | 'idle', { label: string; subClass: string }> = {
+  working: { label: 'Working', subClass: 'text-agent-working-text' },
+  needs: { label: 'Needs you', subClass: 'text-agent-question-text' },
+  failed: { label: 'Failed', subClass: 'text-destructive' },
+  unread: { label: 'Finished', subClass: 'text-unread' },
+  idle: { label: 'Idle', subClass: 'text-muted-foreground' }
 }
 
 function chatPreview(row: DashboardAgentRow): string {
@@ -91,13 +77,14 @@ export function CustomWorktreeHoverContent({
   const activateAgent = useWorktreeAgentActivation(worktree.id, worktree.hostId)
   const now = useNow(30_000, agents.length > 0)
 
-  const ordered = React.useMemo(
-    () =>
-      [...agents]
-        .filter((row) => row.rowSource !== 'subagent')
-        .sort((a, b) => chatRank(a.state) - chatRank(b.state)),
-    [agents]
-  )
+  const cardLines = useWorktreeCardTitleStatus()?.slotAgentSignals.lines
+  const ordered = React.useMemo(() => {
+    const unreadKeys = new Set(
+      cardLines?.flatMap((line) => (line.signal.kind === 'unread' ? [line.agent.paneKey] : []))
+    )
+    const unread = agents.map((row) => unreadKeys.has(row.paneKey))
+    return chatLines(buildSlotAgentSignals(agents, unread).lines)
+  }, [agents, cardLines])
 
   const reviewLabel = hoverReview ? getReviewLabel(hoverReview) : null
   const reviewStatusText = hoverReview ? getReviewStatusLabel(hoverReview) : null
@@ -220,8 +207,8 @@ export function CustomWorktreeHoverContent({
       </div>
       <div className="scrollbar-sleek flex max-h-[250px] flex-col gap-0.5 overflow-y-auto px-1.5 pb-1.5">
         {ordered.length > 0 ? (
-          ordered.map((row) => {
-            const meta = statusMeta(row.state)
+          ordered.map(({ agent: row, status }) => {
+            const meta = STATUS_META[status ?? 'idle']
             const isActive = row.paneKey === focusedPaneKey
             const title =
               row.tab.title?.trim() ||
@@ -244,17 +231,9 @@ export function CustomWorktreeHoverContent({
                 )}
               >
                 <span className="relative mt-0.5 flex size-[22px] shrink-0 items-center justify-center rounded-md bg-muted">
-                  <span className={cn(row.state === 'working' && 'custom-chat-icon-working')}>
-                    <AgentTypeIcon agentType={row.agentType} size={13} />
+                  <span className="relative inline-flex">
+                    <ChatIconStatus agentType={row.agentType} status={status} size={13} />
                   </span>
-                  {meta.dotClass ? (
-                    <span
-                      className={cn(
-                        'absolute -bottom-0.5 -right-0.5 size-[6.5px] rounded-full ring-2 ring-popover',
-                        meta.dotClass
-                      )}
-                    />
-                  ) : null}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-1.5">

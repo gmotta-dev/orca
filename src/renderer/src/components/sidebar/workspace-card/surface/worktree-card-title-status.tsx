@@ -383,7 +383,7 @@ export function WorktreeCardTitleStatusProvider({
       agentRows: agents,
       slotAgentSignals: signals,
       custom,
-      customStatusDot: resolveCustomWorktreeDot(custom, liveWork, ownAttention, unread, agents)
+      customStatusDot: resolveCustomWorktreeDot(custom, signals.allSignals, unread)
     }),
     [
       agents,

@@ -1,6 +1,6 @@
-import { ChevronLeft, ChevronRight, CircleDashed } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { AgentWorkingSpinner } from '@/components/agent/status/AgentWorkingSpinner'
+import { AgentWorkingDot } from '../../../../custom/renderer/AgentWorkingDot'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import type { BotPreviewSignal } from '../../../../shared/bots/bot-collapsed-preview'
@@ -59,10 +59,10 @@ export function BotPreviewEdge({
   )
 }
 
-/** Spinning outer border around a working folded bot face, matching the attention ring's geometry. */
+/** Corner dot on a working folded bot face. */
 export function BotPreviewWorkingRing() {
   return (
-    <AgentWorkingSpinner className="pointer-events-none absolute -inset-[1.5px] border-[1.5px] motion-reduce:border-dashed" />
+    <AgentWorkingDot className="pointer-events-none absolute -right-px -bottom-px ring-2 ring-worktree-sidebar" />
   )
 }
 
@@ -75,7 +75,7 @@ function BotPreviewEdgePip({ signal }: { signal: BotPreviewSignal }) {
       aria-hidden="true"
       className="pointer-events-none absolute right-0 -bottom-1 z-10 flex size-3 items-center justify-center rounded-full bg-worktree-sidebar"
     >
-      <CircleDashed aria-hidden className="size-2.5 text-agent-working" />
+      <AgentWorkingDot />
     </span>
   )
 }

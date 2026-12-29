@@ -155,6 +155,15 @@ const STATIC_TITLE_COPY = {
   'botItem.back': () => translate('keybindings.title.botItemBack', 'Back to items'),
   'botItem.previous': () => translate('keybindings.title.botItemPrevious', 'Previous item'),
   'botItem.next': () => translate('keybindings.title.botItemNext', 'Next item'),
+  'chat.modelPicker': () =>
+    translate('keybindings.title.chatModelPicker', 'Choose chat model and effort'),
+  'pane.left.toggle': () =>
+    translate('keybindings.title.paneLeftToggle', 'Collapse or restore left pane'),
+  'sidebar.right.focus': () =>
+    translate(
+      'keybindings.title.sidebarRightFocus',
+      'Switch focus between editor and right sidebar'
+    ),
   'terminal.toggleNativeChat': () =>
     translate('keybindings.title.terminalToggleNativeChat', 'Switch between Chat UI and terminal'),
   'sidebar.childWorkspaces.toggle': () =>

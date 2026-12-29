@@ -1,3 +1,4 @@
+import { AgentWorkingDot } from '../../../../../../custom/renderer/AgentWorkingDot'
 import { Children, useContext, useId, useLayoutEffect, useRef, useState, type Ref } from 'react'
 import { Check, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
@@ -63,7 +64,7 @@ export function NativeChatEventIcon({
         >
           {badge === 'running' || badge === 'working' ? (
             staticWorkingBadge ? (
-              <span className="size-1.5 rounded-full bg-agent-working" />
+              <AgentWorkingDot />
             ) : (
               <AgentWorkingSpinner size={7} />
             )

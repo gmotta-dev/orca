@@ -1,3 +1,4 @@
+import { AgentWorkingDot } from '../../../../../../custom/renderer/AgentWorkingDot'
 import { useContext } from 'react'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
@@ -109,7 +110,7 @@ export function NativeChatBackgroundTaskRun({
             aria-hidden="true"
             className="inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center"
           >
-            <span className="block size-1.5 rounded-full bg-agent-working" />
+            <AgentWorkingDot />
           </span>
         ) : (
           <AgentStateDot state={row.dotState} size="sm" title={null} />
